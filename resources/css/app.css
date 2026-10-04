@@ -1,0 +1,302 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans:
+        'Manrope', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', Times, serif;
+    --font-headline: 'Newsreader', Georgia, serif;
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --font-label: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-full: 9999px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-container: var(--primary-container);
+    --color-on-primary: var(--on-primary);
+    --color-on-primary-container: var(--on-primary-container);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary-container: var(--secondary-container);
+    --color-on-secondary: var(--on-secondary);
+    --color-on-secondary-container: var(--on-secondary-container);
+
+    --color-tertiary: var(--tertiary);
+    --color-tertiary-container: var(--tertiary-container);
+    --color-on-tertiary: var(--on-tertiary);
+
+    --color-surface: var(--surface);
+    --color-surface-dim: var(--surface-dim);
+    --color-surface-bright: var(--surface-bright);
+    --color-surface-container-lowest: var(--surface-container-lowest);
+    --color-surface-container-low: var(--surface-container-low);
+    --color-surface-container: var(--surface-container);
+    --color-surface-container-high: var(--surface-container-high);
+    --color-surface-container-highest: var(--surface-container-highest);
+    --color-on-surface: var(--on-surface);
+    --color-on-surface-variant: var(--on-surface-variant);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-border-subtle: var(--border-subtle);
+    --color-border-glass: var(--border-glass);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --background: #f7f5f0;
+    --foreground: #1c1917;
+
+    --surface: #f7f5f0;
+    --surface-dim: #eeeae2;
+    --surface-bright: #ffffff;
+    --surface-container-lowest: #ffffff;
+    --surface-container-low: #f3efe7;
+    --surface-container: #ebe5dc;
+    --surface-container-high: #e3dcd1;
+    --surface-container-highest: #d8cfc3;
+    --on-surface: #1c1917;
+    --on-surface-variant: #6b6357;
+
+    --card: #ffffff;
+    --card-foreground: #1c1917;
+    --popover: #ffffff;
+    --popover-foreground: #1c1917;
+
+    --primary: #ff6400;
+    --primary-foreground: #ffffff;
+    --primary-container: #ff6400;
+    --on-primary: #ffffff;
+    --on-primary-container: #ffffff;
+
+    --secondary: #003223;
+    --secondary-foreground: #ffffff;
+    --secondary-container: #e6f4ee;
+    --on-secondary: #003223;
+    --on-secondary-container: #003223;
+
+    --tertiary: #00ac57;
+    --tertiary-container: #e6faf0;
+    --on-tertiary: #ffffff;
+
+    --muted: #f3efe7;
+    --muted-foreground: #78716c;
+    --accent: #ebe5dc;
+    --accent-foreground: #1c1917;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+
+    --border: #e7e0d5;
+    --border-subtle: rgba(28, 25, 23, 0.08);
+    --border-glass: rgba(28, 25, 23, 0.14);
+    --input: #e7e0d5;
+    --ring: #ff6400;
+
+    --chart-1: #ff6400;
+    --chart-2: #00ac57;
+    --chart-3: #003223;
+    --chart-4: #f59e0b;
+    --chart-5: #6366f1;
+
+    --radius: 0.75rem;
+
+    --sidebar: #f3efe7;
+    --sidebar-foreground: #1c1917;
+    --sidebar-primary: #ff6400;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ebe5dc;
+    --sidebar-accent-foreground: #ff6400;
+    --sidebar-border: #e7e0d5;
+    --sidebar-ring: #ff6400;
+}
+
+.dark {
+    /* Nocturnal Mineral Foundation */
+    --background: #040b08;
+    --foreground: #ebe1d7;
+
+    /* Surface Hierarchy */
+    --surface: #040b08;
+    --surface-dim: #040b08;
+    --surface-bright: #2e2923;
+    --surface-container-lowest: #0b1510;
+    --surface-container-low: #0f1d16;
+    --surface-container: #15261e;
+    --surface-container-high: #1c3328;
+    --surface-container-highest: #284437;
+    --on-surface: #ebe1d7;
+    --on-surface-variant: #b0a497;
+
+    /* Card & Popover */
+    --card: #0f1d16;
+    --card-foreground: #ebe1d7;
+    --popover: #15261e;
+    --popover-foreground: #ebe1d7;
+
+    /* Primary: Sunrise Pulse */
+    --primary: #ff6400;
+    --primary-foreground: #040b08;
+    --primary-container: #ff6400;
+    --on-primary: #040b08;
+    --on-primary-container: #ffffff;
+
+    /* Secondary: Pine Forest */
+    --secondary: #a2d1bb;
+    --secondary-foreground: #040b08;
+    --secondary-container: #1b382b;
+    --on-secondary: #073828;
+    --on-secondary-container: #a2d1bb;
+
+    /* Tertiary: Neon Emerald Glow */
+    --tertiary: #00e475;
+    --tertiary-container: #00ac57;
+    --on-tertiary: #003918;
+
+    /* Muted & Accent */
+    --muted: #15261e;
+    --muted-foreground: #8e877c;
+    --accent: #1c3328;
+    --accent-foreground: #ebe1d7;
+    --destructive: #ff5449;
+    --destructive-foreground: #ffffff;
+
+    /* Hairline Glass Borders */
+    --border: rgba(245, 235, 225, 0.10);
+    --border-subtle: rgba(245, 235, 225, 0.08);
+    --border-glass: rgba(245, 235, 225, 0.16);
+    --input: rgba(245, 235, 225, 0.12);
+    --ring: #ff6400;
+
+    /* Charts */
+    --chart-1: #ff6400;
+    --chart-2: #00e475;
+    --chart-3: #a2d1bb;
+    --chart-4: #ffb596;
+    --chart-5: #38bdf8;
+
+    /* Sidebar */
+    --sidebar: #0b1510;
+    --sidebar-foreground: #ebe1d7;
+    --sidebar-primary: #ff6400;
+    --sidebar-primary-foreground: #040b08;
+    --sidebar-accent: #1c3328;
+    --sidebar-accent-foreground: #ff6400;
+    --sidebar-border: rgba(245, 235, 225, 0.08);
+    --sidebar-ring: #ff6400;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-family: var(--font-sans);
+    }
+
+    h1, h2, h3, .font-serif-headline {
+        font-family: var(--font-headline);
+    }
+}
+
+@utility glass-panel {
+    background-color: var(--surface-container-low);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-subtle);
+}
+
+@utility glass-panel-elevated {
+    background-color: var(--surface-container-high);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--border-glass);
+    box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.6);
+}
+
+@utility shadow-top-rim {
+    box-shadow: inset 0 1px 0 0 rgba(245, 235, 225, 0.14);
+}
+
+@utility glow-sunrise {
+    box-shadow: 0 0 20px -2px rgba(255, 100, 0, 0.45);
+}
+
+@utility glow-emerald {
+    box-shadow: 0 0 16px 0 rgba(0, 228, 117, 0.4);
+}
+
+/* Barra de Rolagem Superior Customizada para Kanbans */
+.scrollbar-top {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 235, 225, 0.4) rgba(255, 255, 255, 0.05);
+}
+
+.scrollbar-top::-webkit-scrollbar {
+    height: 9px;
+}
+
+.scrollbar-top::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 9999px;
+}
+
+.scrollbar-top::-webkit-scrollbar-thumb {
+    background: rgba(245, 235, 225, 0.35);
+    border-radius: 9999px;
+    border: 2px solid rgba(4, 11, 8, 0.8);
+    background-clip: padding-box;
+}
+
+.scrollbar-top::-webkit-scrollbar-thumb:hover {
+    background: #ff6400;
+}
+

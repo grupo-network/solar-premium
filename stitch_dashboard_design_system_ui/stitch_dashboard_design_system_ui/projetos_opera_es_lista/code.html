@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"background":"#17130d","on-tertiary-fixed":"#00210b","primary-container":"#ff6400","tertiary-container":"#00ac57","inverse-surface":"#ebe1d7","tertiary-fixed":"#62ff96","secondary-fixed":"#bdedd6","on-secondary-fixed-variant":"#224f3e","tertiary-fixed-dim":"#00e475","surface":"#17130d","primary":"#ffb596","on-primary-container":"#551c00","on-secondary-fixed":"#002116","error-container":"#93000a","on-background":"#ebe1d7","inverse-primary":"#a43e00","on-surface":"#ebe1d7","secondary-fixed-dim":"#a2d1bb","surface-variant":"#39342d","on-primary-fixed-variant":"#7d2d00","surface-container":"#231f19","outline":"#aa8a7d","secondary":"#a2d1bb","on-surface-variant":"#e3bfb1","secondary-container":"#224f3e","surface-bright":"#3e3832","inverse-on-surface":"#353029","primary-fixed-dim":"#ffb596","tertiary":"#00e475","surface-dim":"#17130d","error":"#ffb4ab","on-secondary":"#073828","surface-container-low":"#1f1b15","on-tertiary-container":"#003617","surface-container-highest":"#39342d","on-tertiary":"#003918","on-tertiary-fixed-variant":"#005226","surface-tint":"#ffb596","surface-container-lowest":"#110e08","on-error":"#690005","surface-container-high":"#2e2923","on-primary-fixed":"#360f00","on-primary":"#581e00","outline-variant":"#5a4136","on-secondary-container":"#91bfaa","on-error-container":"#ffdad6","primary-fixed":"#ffdbcd"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","gutter-desktop":"2rem","space-lg":"1.5rem","margin-desktop":"3.5rem","gutter":"1.25rem","space-sm":"0.5rem","margin-tablet":"2rem","margin":"1.25rem","space-xl":"2.5rem","space-md":"1rem"},"fontFamily":{"headline":["Newsreader"],"display":["Newsreader"],"body":["Manrope"],"label":["Manrope"]}}}}</script></head><body class="bg-surface font-body text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between py-space-lg shadow-[0_4px_24px_rgba(0,0,0,0.45)]"><div class="flex flex-col gap-space-lg px-space-md"><div class="flex items-center gap-space-sm px-space-sm"><img alt="Rooted Sunrise Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UpAv3sH1NBWRn4aG8pswFsve5h8vcAdiUShEOmkFaEc7LQdYfvN8w8B9Sg03o4-Jw6e17z0LGVNT_Wp76osFqDaDxk0ocb7DplFe2fO2wBhvawEzam2Z42QNQAxPbL146xDc-kUolEZ_BaUHL7hAbul5nAFVlTXvXNhVpd4RV1lzmHiv9VDci8mCp-o5acM2twaV3zTqq9Wwp6nfgAWOoUOciH6RQWhE6Da96fwOUxELWr8-GthfHzHfY"/><div class="flex flex-col"><span class="font-headline text-lg font-semibold tracking-tight text-on-surface leading-snug">Rooted Sunrise</span><span class="font-label text-xs uppercase tracking-widest text-primary">Solar Premium Ops</span></div></div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-surface-container-high text-primary font-semibold"><a class="flex items-center px-space-md py-space-sm rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="dashboard" href="#"><span>Visão Geral</span></a><a aria-current="page" class="flex items-center px-space-md py-space-sm rounded-xl transition-all bg-surface-container-high text-primary font-semibold" data-path="projetos-e-operacoes" href="#"><span>Projetos &amp; Operações</span></a><a class="flex items-center px-space-md py-space-sm rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="cronograma-e-calendario" href="#"><span>Cronograma &amp; Calendário</span></a><a class="flex items-center px-space-md py-space-sm rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="analise-e-metricas" href="#"><span>Análise &amp; Métricas</span></a><a class="flex items-center px-space-md py-space-sm rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="equipe-e-recursos" href="#"><span>Equipe &amp; Recursos</span></a><a class="flex items-center px-space-md py-space-sm rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="configuracoes" href="#"><span>Configurações</span></a></nav></div><div class="px-space-md flex flex-col gap-space-sm"><div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-label text-xs uppercase tracking-wider text-secondary font-semibold">Status da Rede</span><span class="h-2 w-2 rounded-full bg-tertiary animate-pulse"></span></div><span class="text-xs text-on-surface-variant">Sincronizado • 99.98% solar grid</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/80 backdrop-blur-xl z-40 flex items-center justify-between px-space-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]"><div class="flex items-center gap-space-md w-full max-w-md"><div class="relative flex items-center w-full bg-surface-container-low rounded-xl px-space-sm py-1.5 focus-within:ring-1 focus-within:ring-primary-container"><span class="material-symbols-outlined text-on-surface-variant text-lg mr-space-xs">search</span><input class="bg-transparent border-0 outline-none text-on-surface placeholder:text-on-surface-variant text-xs w-full" placeholder="Buscar usinas, ordens de serviço, métricas..." type="text"/><kbd class="text-[10px] text-on-surface-variant bg-surface-container-high px-space-xs py-0.5 rounded font-mono">⌘K</kbd></div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1.5 rounded-xl cursor-pointer hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-base text-secondary">calendar_today</span><span class="text-xs font-semibold text-on-surface-variant">Últimos 30 dias</span><span class="material-symbols-outlined text-base text-on-surface-variant">expand_more</span></div><div class="relative flex items-center cursor-pointer p-space-xs rounded-xl hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface">notifications</span><span class="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"></span></div><div class="flex items-center gap-space-sm pl-space-sm"><div class="text-right hidden sm:flex flex-col"><span class="text-sm font-semibold leading-tight text-on-surface">Helena Ramos</span><span class="text-[10px] font-semibold uppercase tracking-wider text-secondary">Diretora de Operações</span></div><img alt="Diretora de Operações Helena Ramos" class="w-8 h-8 rounded-full object-cover ring-1 ring-primary-container/40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdYw59DYPWJk0TYAzV4lKwxOcHJBnV55k-Q0A_UfXzC0HgrwPWeZ9gSVfMeF1DpNglOLB7Cu06rzQh6m9aN4PEot7A-xW5nvNi3w8b83hqhrqC3BovdD6nzGSFChYX1ZuuJqY2ltBuilmN-zyly0U7Akx_ltbDyczvQ_bfKhRpaleDbFz6LcW2rZmlG9a4gNej7iDwr2ZVVJ71BFAXv47eaKxfDHqz3BRWjt_Ro_tAb-iKPk5I2BsDag"/></div></div></header><main class="w-full pt-16 px-space-xl pb-space-xl bg-surface min-h-screen"><div class="flex flex-col w-full gap-y-8">
+<!-- Top Ambient Glow -->
+<div class="relative w-full">
+<div class="absolute -top-10 left-1/4 w-96 h-32 bg-primary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -top-6 right-1/3 w-80 h-28 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<!-- Header Section -->
+<div class="relative flex flex-col xl:flex-row xl:items-end justify-between gap-6 pb-2">
+<div class="flex flex-col gap-2 max-w-3xl">
+<!-- Breadcrumbs -->
+<div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+<span>Operações</span>
+<span class="material-symbols-outlined text-[13px] text-outline">chevron_right</span>
+<span>Projetos &amp; Operações</span>
+<span class="material-symbols-outlined text-[13px] text-outline">chevron_right</span>
+<span class="text-primary font-bold">Lista Consolidada</span>
+</div>
+<!-- Title & Subtitle -->
+<div class="flex flex-col gap-1 mt-1">
+<h1 class="font-headline text-3xl lg:text-4xl text-on-surface font-normal tracking-tight">
+            Inventário de Operações &amp; Ativos
+          </h1>
+<p class="font-body text-sm lg:text-base text-on-surface-variant font-normal leading-relaxed">
+            Controle granular de matrizes fotovoltaicas, bacias hídricas e sensores de subsolo em monitoramento contínuo.
+          </p>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-wrap items-center gap-3">
+<button class="flex items-center gap-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-sm">
+<span class="material-symbols-outlined text-base text-secondary">checklist</span>
+<span>Ações em Massa</span>
+</button>
+<button class="flex items-center gap-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-sm">
+<span class="material-symbols-outlined text-base text-primary">download</span>
+<span>Exportar CSV/PDF</span>
+</button>
+<button class="flex items-center gap-2 bg-primary-container hover:bg-primary-fixed-dim text-on-primary-container text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-primary-container/20 active:scale-95">
+<span class="material-symbols-outlined text-base">add</span>
+<span>Nova Operação</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Atmospheric Operational Highlights Strip -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="relative overflow-hidden bg-surface-container-low rounded-2xl p-5 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Geração Consolidada</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline text-2xl lg:text-3xl font-semibold text-on-surface">1.82 GW</span>
+<span class="text-xs text-tertiary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">arrow_upward</span> +4.8%
+            </span>
+</div>
+<span class="text-[11px] text-on-surface-variant mt-1">142 polos ativos sob telemetria de alta fidelidade</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-2xl">solar_power</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-4 overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 78%"></div>
+</div>
+</div>
+<div class="relative overflow-hidden bg-surface-container-low rounded-2xl p-5 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Balanço Hídrico Bio-Restaurado</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline text-2xl lg:text-3xl font-semibold text-on-surface">24.6M m³</span>
+<span class="text-xs text-tertiary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">arrow_upward</span> +11.2%
+            </span>
+</div>
+<span class="text-[11px] text-on-surface-variant mt-1">Recarga freática monitorada por satélite</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-2xl">water_ec</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-4 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 64%"></div>
+</div>
+</div>
+<div class="relative overflow-hidden bg-surface-container-low rounded-2xl p-5 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Índice Geral de Conformidade</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline text-2xl lg:text-3xl font-semibold text-on-surface">98.4%</span>
+<span class="text-xs text-secondary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">verified</span> Estável
+            </span>
+</div>
+<span class="text-[11px] text-on-surface-variant mt-1">Auditado contra o padrão solar de impacto neutro</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-2xl">insights</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-4 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 98.4%"></div>
+</div>
+</div>
+</div>
+<!-- Filter & Controls Toolbar -->
+<div class="flex flex-col gap-4 bg-surface-container-low rounded-2xl p-4 shadow-sm">
+<!-- Top Filter Row: Search & View Toggles -->
+<div class="flex flex-col lg:flex-row items-center justify-between gap-3">
+<!-- Search Input -->
+<div class="relative w-full lg:w-96 flex items-center bg-surface-container rounded-xl px-3.5 py-2">
+<span class="material-symbols-outlined text-on-surface-variant text-lg mr-2">search</span>
+<input class="bg-transparent border-none outline-none text-xs text-on-surface placeholder:text-on-surface-variant/70 w-full" placeholder="Filtrar por código, bioma, parceiro ou líder..." type="text"/>
+<span class="text-[10px] font-mono text-on-surface-variant bg-surface-container-high px-1.5 py-0.5 rounded">/</span>
+</div>
+<!-- Quick Selector Pills -->
+<div class="flex items-center gap-1.5 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0 scrollbar-none">
+<button class="px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-container-high text-primary shadow-sm whitespace-nowrap">
+          Todos (142)
+        </button>
+<button class="px-3 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all whitespace-nowrap">
+          Em Andamento (84)
+        </button>
+<button class="px-3 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all whitespace-nowrap">
+          Concluídos (36)
+        </button>
+<button class="px-3 py-1.5 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all whitespace-nowrap">
+          Em Revisão (14)
+        </button>
+<button class="px-3 py-1.5 rounded-full text-xs font-medium text-error hover:bg-surface-container transition-all flex items-center gap-1 whitespace-nowrap">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+          Alerta Crítico (8)
+        </button>
+</div>
+<!-- View Switcher -->
+<div class="flex items-center gap-1 bg-surface-container p-1 rounded-xl shrink-0 self-end lg:self-center">
+<button class="p-1.5 rounded-lg bg-surface-container-high text-primary shadow-sm" title="Visualização em Lista">
+<span class="material-symbols-outlined text-lg leading-none">format_list_bulleted</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/50 transition-colors" title="Visualização Kanban">
+<span class="material-symbols-outlined text-lg leading-none">view_kanban</span>
+</button>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/50 transition-colors" title="Visualização de Cronograma">
+<span class="material-symbols-outlined text-lg leading-none">calendar_view_month</span>
+</button>
+</div>
+</div>
+<!-- Dropdowns Filter Strip -->
+<div class="flex flex-wrap items-center gap-2.5 pt-2">
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<span class="text-[11px] text-on-surface-variant font-medium">Bioma:</span>
+<span class="text-xs font-semibold text-on-surface">Todos os Biomas</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">keyboard_arrow_down</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<span class="text-[11px] text-on-surface-variant font-medium">Tipo de Ativo:</span>
+<span class="text-xs font-semibold text-on-surface">Solar 45MW, Hídrico &amp; IoT</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">keyboard_arrow_down</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<span class="text-[11px] text-on-surface-variant font-medium">Liderança:</span>
+<span class="text-xs font-semibold text-on-surface">Qualquer Responsável</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">keyboard_arrow_down</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<span class="text-[11px] text-on-surface-variant font-medium">Capacidade:</span>
+<span class="text-xs font-semibold text-on-surface">&gt; 10 MW</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant">keyboard_arrow_down</span>
+</div>
+<button class="ml-auto text-xs text-primary hover:text-on-surface transition-colors font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">restart_alt</span>
+        Limpar Filtros
+      </button>
+</div>
+</div>
+<!-- High-Density Rich Operations Table -->
+<div class="relative bg-surface-container-low rounded-2xl shadow-md overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-lowest text-on-surface-variant text-[11px] uppercase tracking-wider font-semibold">
+<th class="py-3.5 px-4 w-10 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</th>
+<th class="py-3.5 px-4 min-w-[280px]">Código &amp; Nome do Projeto</th>
+<th class="py-3.5 px-4 min-w-[150px]">Bioma / Região</th>
+<th class="py-3.5 px-4 min-w-[180px]">Liderança Operacional</th>
+<th class="py-3.5 px-4 min-w-[140px]">Status</th>
+<th class="py-3.5 px-4 min-w-[150px]">Capacidade / Impacto</th>
+<th class="py-3.5 px-4 min-w-[140px]">Eficiência</th>
+<th class="py-3.5 px-4 min-w-[130px]">Próxima Entrega</th>
+<th class="py-3.5 px-4 w-24 text-right">Ações</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-transparent font-body text-xs text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-lg">wb_sunny</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-704</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Expansão Solar Alvorada</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Matriz Fotovoltaica 45MW • Subestação 138kV</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Cerrado Central</span>
+<span class="text-[11px] text-on-surface-variant">Goiás, GO</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-secondary text-[11px] font-bold flex items-center justify-center ring-1 ring-secondary/30">
+                  MA
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Marcos Andrade</span>
+<span class="text-[10px] text-on-surface-variant">Equipe Alfa (18 tech)</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/20 text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                Em Andamento
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">45.0 MWp</span>
+<span class="text-[11px] text-on-surface-variant">1.250 ha preservados</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">96.4%</span>
+<span class="text-tertiary">+1.2%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 96.4%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">24 Mai 2025</span>
+<span class="text-[10px] text-secondary font-medium">Auditoria Fase 3</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group bg-surface-container-low/40">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-lg">water_drop</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-812</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Otimização Hídrica Fase 2</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Bacia do Baixo São Francisco • Bio-infiltração</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Caatinga / Sertão</span>
+<span class="text-[11px] text-on-surface-variant">Petrolina, PE</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-surface-container-high text-primary text-[11px] font-bold flex items-center justify-center ring-1 ring-primary/30">
+                  CC
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Carla Castro</span>
+<span class="text-[10px] text-on-surface-variant">Núcleo Hídrico (9 eng)</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/30 text-tertiary-fixed">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+                Concluído
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">12.4M m³/ano</span>
+<span class="text-[11px] text-on-surface-variant">32 microbacias</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">100.0%</span>
+<span class="text-secondary font-medium">Meta ok</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary-fixed h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Entregue</span>
+<span class="text-[10px] text-tertiary font-medium">Garantia Ativa</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-lg">sensors</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-309</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Automação de Drenagem Bio</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Telemetria de Subsolo • 840 Nodos LoRaWAN</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Pantanal Sul</span>
+<span class="text-[11px] text-on-surface-variant">Corumbá, MS</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-secondary text-[11px] font-bold flex items-center justify-center ring-1 ring-secondary/30">
+                  RS
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Rodrigo Soares</span>
+<span class="text-[10px] text-on-surface-variant">IoT &amp; Sensoriamento</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary-container/20 text-primary-fixed">
+<span class="material-symbols-outlined text-[13px]">published_with_changes</span>
+                Em Revisão
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">840 Sensores</span>
+<span class="text-[11px] text-on-surface-variant">4.800 km² cobertura</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">82.1%</span>
+<span class="text-primary-container">-3.4%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 82.1%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">18 Jun 2025</span>
+<span class="text-[10px] text-primary-fixed font-medium">Revalidação LoRa</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group bg-surface-container-low/40">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-error shrink-0">
+<span class="material-symbols-outlined text-lg">warning</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-991</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Central de Monitoramento Norte</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Inversor Centralizado B • Intermitência de Rede</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Amazônia Legal</span>
+<span class="text-[11px] text-on-surface-variant">Santarém, PA</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-error-container text-on-error-container text-[11px] font-bold flex items-center justify-center ring-1 ring-error/30">
+                  TB
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Thiago Braga</span>
+<span class="text-[10px] text-on-surface-variant">Operações Norte (5 tech)</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-error-container/30 text-error">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+                Atenção Crítica
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">30.0 MWp</span>
+<span class="text-[11px] text-error font-medium">Queda de 18% pot.</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-error font-semibold">68.2%</span>
+<span class="text-error">-14%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-error h-full rounded-full" style="width: 68.2%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-error">Imediato</span>
+<span class="text-[10px] text-on-surface-variant">Técnicos em trânsito</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-tertiary shrink-0">
+<span class="material-symbols-outlined text-lg">forest</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-115</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Reflorestamento de Borda Solar</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Barreira Eólica Nativa • Corredor Ecológico</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Cerrado Oriental</span>
+<span class="text-[11px] text-on-surface-variant">Barreiras, BA</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-secondary text-[11px] font-bold flex items-center justify-center ring-1 ring-secondary/30">
+                  LM
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Luana Moura</span>
+<span class="text-[10px] text-on-surface-variant">Agroecologia (12 tec)</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/20 text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                Em Andamento
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">180.000 Mudas</span>
+<span class="text-[11px] text-on-surface-variant">640 ha sequestro C</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">91.8%</span>
+<span class="text-tertiary">+0.8%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 91.8%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">30 Jul 2025</span>
+<span class="text-[10px] text-on-surface-variant">Plantio Etapa B</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group bg-surface-container-low/40">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-lg">electric_bolt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-442</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Micro-usina Híbrida Serra Vermelha</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Solar Concentrada + Baterias BESS 10MWh</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Caatinga Alta</span>
+<span class="text-[11px] text-on-surface-variant">São Raimundo, PI</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-secondary text-[11px] font-bold flex items-center justify-center ring-1 ring-secondary/30">
+                  DN
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Diego Nogueira</span>
+<span class="text-[10px] text-on-surface-variant">Armazenamento BESS</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/20 text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                Em Andamento
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">22.5 MW + BESS</span>
+<span class="text-[11px] text-on-surface-variant">Autonomia 6h pico</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">98.2%</span>
+<span class="text-tertiary">+2.1%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 98.2%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">12 Ago 2025</span>
+<span class="text-[10px] text-on-surface-variant">Comissionamento Carga</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 7 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-lg">grain</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-203</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Agrovoltaico Piloto Canastra</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Painéis Bifaciais + Cultura de Café Sombreado</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Mata Atlântica Alto</span>
+<span class="text-[11px] text-on-surface-variant">Passos, MG</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-surface-container-high text-primary text-[11px] font-bold flex items-center justify-center ring-1 ring-primary/30">
+                  FS
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Fernanda Sales</span>
+<span class="text-[10px] text-on-surface-variant">P&amp;D Agro-Solar (7 cient)</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/30 text-tertiary-fixed">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+                Concluído
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">8.4 MWp</span>
+<span class="text-[11px] text-on-surface-variant">220 ha agricultura</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">99.1%</span>
+<span class="text-tertiary">+0.4%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 99.1%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Entregue</span>
+<span class="text-[10px] text-tertiary font-medium">Relatório Final Emitido</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 8 -->
+<tr class="hover:bg-surface-container-high/60 transition-colors group bg-surface-container-low/40">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded bg-surface-container-high accent-primary-container cursor-pointer" type="checkbox"/>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-lg">cyclone</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="font-mono text-[10px] text-secondary bg-surface-container px-1.5 py-0.5 rounded font-medium">RS-557</span>
+<span class="font-semibold text-on-surface truncate group-hover:text-primary transition-colors">Complexo Eólico-Solar Ventos do Poente</span>
+</div>
+<span class="text-[11px] text-on-surface-variant truncate">Sinergia Híbrida 60MW Solar + 40MW Eólica</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-medium text-on-surface">Litoral Semiárido</span>
+<span class="text-[11px] text-on-surface-variant">Icapuí, CE</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-secondary text-[11px] font-bold flex items-center justify-center ring-1 ring-secondary/30">
+                  HR
+                </div>
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface leading-tight">Helena Ramos</span>
+<span class="text-[10px] text-secondary font-medium">Supervisão Geral</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-tertiary-container/20 text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+                Em Andamento
+              </span>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">100.0 MW Total</span>
+<span class="text-[11px] text-on-surface-variant">Fator Capacidade 52%</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col gap-1 w-28">
+<div class="flex justify-between text-[11px] font-mono">
+<span class="text-on-surface font-semibold">94.8%</span>
+<span class="text-tertiary">+1.5%</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 94.8%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">15 Set 2025</span>
+<span class="text-[10px] text-on-surface-variant">Interconexão ONS</span>
+</div>
+</td>
+<td class="py-3 px-4 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Editar Operação">
+<span class="material-symbols-outlined text-base">edit</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Métricas em Tempo Real">
+<span class="material-symbols-outlined text-base">monitoring</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface transition-colors" title="Mais Opções">
+<span class="material-symbols-outlined text-base">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Modern Pagination & Controls -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-5 py-4 bg-surface-container-lowest text-xs text-on-surface-variant">
+<!-- Showing Results Label -->
+<div class="flex items-center gap-4">
+<span>Mostrando <strong class="text-on-surface">1–8</strong> de <strong class="text-on-surface">142</strong> operações ativas</span>
+<div class="flex items-center gap-1.5 border-l border-surface-container-high pl-4">
+<span>Linhas por página:</span>
+<select class="bg-surface-container text-on-surface text-xs rounded-lg px-2 py-1 outline-none border-none cursor-pointer">
+<option>8</option>
+<option>10</option>
+<option>25</option>
+<option>50</option>
+</select>
+</div>
+</div>
+<!-- Pagination Buttons -->
+<div class="flex items-center gap-1">
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface disabled:opacity-30 transition-colors" disabled="">
+<span class="material-symbols-outlined text-base leading-none">chevron_left</span>
+</button>
+<button class="w-7 h-7 rounded-lg bg-primary-container text-on-primary-container font-bold text-xs flex items-center justify-center shadow-sm">
+          1
+        </button>
+<button class="w-7 h-7 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs flex items-center justify-center transition-colors">
+          2
+        </button>
+<button class="w-7 h-7 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs flex items-center justify-center transition-colors">
+          3
+        </button>
+<span class="px-1 text-on-surface-variant">...</span>
+<button class="w-7 h-7 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-semibold text-xs flex items-center justify-center transition-colors">
+          18
+        </button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-base leading-none">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Visual Intelligence Grid: Field Photo & Mini Summaries -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+<!-- Visual Feature: High Tech Solar Observation Site -->
+<div class="lg:col-span-4 relative rounded-2xl overflow-hidden bg-surface-container-low min-h-[220px] flex flex-col justify-end p-6 shadow-sm group">
+<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105" data-alt="Modern premium solar farm at dawn with dark crystalline photovoltaic panels reflecting an intense orange sunrise glow. Ultra-sharp industrial photography, dark soil and deep green vegetation contrasting against high-tech monitoring towers and soft atmospheric morning mist." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB2I1pA0VsRgsl9hWMk6rYt4qXZU5jlYHoHoTvc_cm8LoIRrUffHOHP8WinhFt_ZTZywPzFOo5UJ09vIfNpIAKuHwoYv7HzbFkbDqy91H_UYqYQxdL2sMLXgJM3g0jF4HtWR4rWP6avqgaRkJXqFEmXdudJOkqGRFTSI2oxlv9gCCIh1Y6Zm9qyg7MaP6xY9Z8wfyZDmza54FBz0jdZvfy3ciT2WuopZdMe6Gt6CBBgWOGBhKEKbkE2dA')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent"></div>
+<div class="relative z-10 flex flex-col gap-2">
+<span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-primary font-bold">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+          Telemetria Satelital Ativa
+        </span>
+<h2 class="font-headline text-lg font-semibold text-on-surface leading-snug">
+          Alvorada 45MW • Cerrado Central
+        </h2>
+<p class="font-body text-xs text-on-surface-variant line-clamp-2">
+          Insolação projetada de 5.8 kWh/m²/dia atingida com 99.4% de precisão de rastreamento azimutal.
+        </p>
+</div>
+</div>
+<!-- Summary Metrics Cards in Bento Array -->
+<div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+<!-- Mini Card 1 -->
+<div class="bg-surface-container-low rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-xs uppercase tracking-wider font-semibold">Total Alocado</span>
+<span class="material-symbols-outlined text-primary text-xl">payments</span>
+</div>
+<div class="mt-4">
+<div class="font-headline text-3xl font-semibold text-on-surface">R$ 48.6M</div>
+<div class="text-[11px] text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="text-tertiary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">trending_up</span> 100%
+            </span>
+<span>do capex contratado</span>
+</div>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-[11px] text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-xl">
+<span>Próxima liberação</span>
+<span class="font-semibold text-on-surface">R$ 6.2M em Jun</span>
+</div>
+</div>
+<!-- Mini Card 2 -->
+<div class="bg-surface-container-low rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-xs uppercase tracking-wider font-semibold">Capacidade Global</span>
+<span class="material-symbols-outlined text-secondary text-xl">bolt</span>
+</div>
+<div class="mt-4">
+<div class="font-headline text-3xl font-semibold text-on-surface">1.8 GW</div>
+<div class="text-[11px] text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="text-tertiary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">speed</span> 92%
+            </span>
+<span>em despacho simultâneo</span>
+</div>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-[11px] text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-xl">
+<span>Potência em obra</span>
+<span class="font-semibold text-secondary">+340 MWp</span>
+</div>
+</div>
+<!-- Mini Card 3 -->
+<div class="bg-surface-container-low rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-xs uppercase tracking-wider font-semibold">Conformidade ESG</span>
+<span class="material-symbols-outlined text-tertiary text-xl">nature_people</span>
+</div>
+<div class="mt-4">
+<div class="font-headline text-3xl font-semibold text-on-surface">98.4%</div>
+<div class="text-[11px] text-on-surface-variant mt-1 flex items-center gap-1">
+<span class="text-tertiary font-bold flex items-center">
+<span class="material-symbols-outlined text-xs">verified</span> A++
+            </span>
+<span>Certificação Padrão Ouro</span>
+</div>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between text-[11px] text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-xl">
+<span>Créditos emitidos</span>
+<span class="font-semibold text-tertiary">312.4k tCO₂e</span>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

@@ -1,0 +1,77 @@
+# Interface do Projeto — Solar Premium ERP
+
+<!-- markdownlint-disable MD013 -->
+
+Este arquivo é a fonte canônica para construir e reaproveitar a interface.
+Ele registra componentes, blocos e telas locais; as diretrizes gerais de design vivem em `DESIGNSYSTEM.MD`.
+
+---
+
+## 1. Base Observada
+
+- **Stack:** Laravel 12 + React 19 + Inertia.js v3 + Tailwind CSS v4.
+- **Identidade:** *Nocturnal Canopy & Sunrise Pulse* (Dark mode executivo para climate-tech/solar).
+- **Tipografia:** `Newsreader` (Editorial Serif) para títulos e `Manrope` (Geometric Sans) para interface e dados.
+- **Padrão de Layout:** Layout full-bleed imersivo sem barra superior estéril, com Sidebar minimalista retrátil organizada em 4 setores executivos (*Plataforma*, *Comercial & Marketing*, *Engenharia*, *Administrativo* com títulos de setor discretos e alta hierarquia operacional, botão de recolher/expandir no topo e no rodapé, e perfil sem card de status de rede), Faixa de KPIs persistente, PageHeader executivo com barra de ações, DataGrids densas, Kanbans regulatórios com barra de rolagem horizontal posicionada no topo das colunas e Painéis Laterais (Sheets) para simulação.
+
+---
+
+## 2. Inventário de Primitives e Componentes Reutilizáveis
+
+| Componente | Tipo | Arquivo | Finalidade e API Pública | Variantes Suportadas | Consumidores |
+| --- | --- | --- | --- | --- | --- |
+| `Button` | Primitive | `resources/js/components/ui/button.tsx` | Botão com transições táteis e efeitos luminosos | `sunrise` (primário), `glass`, `emerald`, `secondary`, `outline`, `ghost`, `destructive`. Tamanhos: `sm`, `default`, `lg`, `pill`, `icon`. | Todas as telas |
+| `Card` | Primitive | `resources/js/components/ui/card.tsx` | Contêiner com hierarquia de camadas e realce de borda | `lowest`, `low`, `default`, `high`, `highest`, `glass`, `elevated`. Prop `rimLight={true}` para iluminação de borda no topo. | Dashboard, CRM, Obras |
+| `Badge` | Primitive | `resources/js/components/ui/badge.tsx` | Emblema de identificação e categorias em formato cápsula | `default`, `sunrise`, `secondary`, `forest`, `emerald`, `live`, `destructive`, `warning`, `outline`. Prop `dot={true}`. | Todas as telas |
+| `StatusPill` | Primitive | `resources/js/components/ui/status-pill.tsx` | Pílula de status operacional com ponto luminoso piscante | `live`, `online`, `active`, `progress`, `completed`, `review`, `critical`, `warning`, `neutral`. Suporta `count` e `icon`. | Projetos, Homologação, Dashboard |
+| `MetricCard` | Primitive | `resources/js/components/ui/metric-card.tsx` | Cartão executivo para faixa de KPIs | Título, valor grande em `Newsreader`, badge de tendência com ícone, barra de progresso, mini-sparkline SVG e metadados. | Dashboard, CRM, Projetos |
+| `Table` | Primitive | `resources/js/components/ui/table.tsx` | Tabela em alta densidade com cantos arredondados e divisórias suaves | `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`. | Projetos, CRM, Documentos |
+| `ViewSwitcher` | Primitive | `resources/js/components/ui/view-switcher.tsx` | Controle segmentado para alternar modos de visualização | `value="list" \| "kanban" \| "calendar"`, `onChange`. | Projetos & Operações |
+| `Input` | Primitive | `resources/js/components/ui/input.tsx` | Campo de entrada com fundo escurecido florestal e anel de foco Sunrise | Classes padrão, anel de foco `ring-primary-container/20 border-primary-container`. | CRM, Obras, Engenharia, Almoxarifado |
+| `PageHeader` | Composição | `resources/js/components/page-header.tsx` | Cabeçalho executivo compacto em linha única com serifa editorial reduzida (`text-lg sm:text-xl`) e ações alinhadas à direita | Props `title`, `description` (opcional inline), `badge`, `statusBadge`, `actions`, `children`. | Todas as páginas autenticadas |
+| `InventoryDataGrid` | Bloco React | `resources/js/Pages/Inventory/InventoryDataGrid.tsx` | Listagem em alta densidade com coluna ID visível, busca rápida (tecla `/`), filtro por categoria e pílulas de estoque crítico | Props `items`, `onOpenNewMovement`, `onEditItem` | `Inventory/Index.tsx` |
+| `InventoryItemSheet` | Bloco React | `resources/js/Pages/Inventory/InventoryItemSheet.tsx` | Painel lateral retrátil para cadastro e edição ágil de insumos com suporte a estoque mínimo = 0 | Props `open`, `onOpenChange`, `itemToEdit`, `onSave` | `Inventory/Index.tsx` |
+| `InventoryMovementSheet` | Bloco React | `resources/js/Pages/Inventory/InventoryMovementSheet.tsx` | Lançamento de movimentações de entrada e saída com bloqueio rígido de saldo negativo e destinos múltiplos | Props `open`, `onOpenChange`, `items`, `projects`, `preselectedItemId`, `onConfirm` | `Inventory/Index.tsx` |
+| `InventoryImportModal` | Bloco React | `resources/js/Pages/Inventory/InventoryImportModal.tsx` | Assistente de importação em lote por planilha CSV/XLSX com validação prévia de linhas | Props `open`, `onOpenChange`, `onImportBatch` | `Inventory/Index.tsx` |
+| `ToolingDataGrid` | Bloco React | `resources/js/Pages/Tooling/ToolingDataGrid.tsx` | Catálogo patrimonial em alta densidade com coluna ID visível, busca rápida (tecla `/`), filtro por categoria/status e pílulas StatusPill | Props `tools`, `onOpenIssueTerm`, `onOpenReturnModal`, `onEditTool` | `Tooling/Index.tsx` |
+| `ToolSheet` | Bloco React | `resources/js/Pages/Tooling/ToolSheet.tsx` | Painel lateral retrátil para cadastro e edição ágil de ferramentas patrimoniais | Props `open`, `onOpenChange`, `toolToEdit`, `onSave` | `Tooling/Index.tsx` |
+| `ResponsibilityTermSheet` | Bloco React | `resources/js/Pages/Tooling/ResponsibilityTermSheet.tsx` | Emissão de Termo de Responsabilidade com seleção de ferramentas disponíveis, destinos múltiplos e geração/download instantâneo do PDF | Props `open`, `onOpenChange`, `availableTools`, `projects`, `preselectedToolId`, `onConfirm` | `Tooling/Index.tsx` |
+| `ToolReturnModal` | Bloco React | `resources/js/Pages/Tooling/ToolReturnModal.tsx` | Modal de baixa digital de devolução de ferramentas no balcão com triagem entre Íntegro e Avariado (com relatório de danos obrigatório) | Props `open`, `onOpenChange`, `tool`, `activeTerms`, `onConfirmReturn` | `Tooling/Index.tsx` |
+| `MaintenanceContractSheet` | Bloco React | `resources/js/Pages/Maintenance/MaintenanceContractSheet.tsx` | Painel lateral retrátil para contratação de O&M com tags de escopo, periodicidade e cálculo automático de renovação | Props `open`, `onOpenChange`, `projects`, `onSave` | `Maintenance/Index.tsx` |
+| `SupportTicketSheet` | Bloco React | `resources/js/Pages/Maintenance/SupportTicketSheet.tsx` | Painel retrátil para abertura de chamado corretivo com cálculo automático de SLA por gravidade (24h a 120h) | Props `open`, `onOpenChange`, `projects`, `onSave` | `Maintenance/Index.tsx` |
+| `TechnicalVisitReportSheet` | Bloco React | `resources/js/Pages/Maintenance/TechnicalVisitReportSheet.tsx` | Laudo técnico de campo com checklist de 5 pontos essenciais, grandezas elétricas medidas e conclusão automática | Props `open`, `onOpenChange`, `visit`, `ticket`, `onSave` | `Maintenance/Index.tsx` |
+
+---
+
+## 3. Telas Integradas ao Design System
+
+| Tela ou Rota | Arquivo | Componentes Utilizados | Recursos Visuais Aplicados |
+| --- | --- | --- | --- |
+| **Dashboard Operacional** | `resources/js/pages/dashboard.tsx` | `PageHeader`, `MetricCard`, `StatusPill`, `Card`, `Button` | Faixa de 4 KPIs com sparkline SVG e barras de progresso, banner de telemetria de rede, grade de 4 módulos com cartões noturnos interativos. |
+| **Usinas & Projetos** | `resources/js/Pages/Projects/ProjectDataGrid.tsx` | `PageHeader`, `MetricCard`, `Table`, `StatusPill`, `ViewSwitcher`, `Input`, `DropdownMenu`, `Dialog` | Visão padrão inicial em Kanban com 6 colunas de altura fixa (630px, acomodando ~3 cards com rolagem vertical interna) e largura ampliada em +20% (295px a 350px), barra de rolagem horizontal posicionada no topo das colunas com sincronização bidirecional, cabeçalho minimalista em linha única com botão "Novo Projeto" reposicionado, cards compactos com tipografia e espaçamentos otimizados horizontalmente, Drag & Drop nativo e alternância para Lista. |
+| **Quadro de Homologação** | `resources/js/Pages/Engineering/HomologationBoard.tsx` | `PageHeader`, `Card`, `StatusPill`, `Button`, `Dialog`, `Input` | Quadro Kanban de 7 etapas da concessionária com colunas de altura fixa (600px), largura ampliada em +20% (240px a 290px), barra de rolagem horizontal no topo das colunas, cabeçalhos de coluna noturnos com contadores em pílula, cartões com realce de borda e alerta de exigência técnica. |
+| **CRM & Propostas** | `resources/js/Pages/Crm/Index.tsx` e `ProposalSimulatorSheet.tsx` | `PageHeader`, `MetricCard`, `Table`, `StatusPill`, `Button`, `ViewSwitcher`, `Sheet`, `Dialog`, `Input` | Funil comercial com visão padrão inicial em Kanban de 6 etapas (Prospecção até Contrato Assinado/Perdido), colunas de altura fixa (630px, acomodando ~3 cards com rolagem interna) e largura ampliada (+20%, 295px a 350px), barra de rolagem horizontal no topo com sincronização bidirecional, Drag & Drop nativo entre etapas, simulador lateral fotovoltaico (Sheet) integrado por card e alternância para Lista. |
+| **Diário de Obra (RDO)** | `resources/js/Pages/Construction/RdoMobileEditor.tsx` | `PageHeader`, `Card`, `StatusPill`, `Button`, `Input` | Editor mobile-first para o canteiro com indicador de sincronização Online/Offline, barras de avanço físico ponderado e aprovação técnica. |
+| **Almoxarifado de Insumos** (`/inventory`) | `resources/js/Pages/Inventory/Index.tsx` | `PageHeader`, `MetricCard`, `Table`, `StatusPill`, `Button`, `Sheet`, `Dialog`, `Input` | Painel operacional com faixa de 4 KPIs, DataGrid de alta densidade em largura total com coluna ID visível, badges de alerta para estoque crítico (menor ou igual ao mínimo configurado), atalho de busca por teclado, cadastro via Sheet lateral e importação em lote por planilha. |
+| **Ferramentaria & Custódia** (`/tools`) | `resources/js/Pages/Tooling/Index.tsx` | `PageHeader`, `MetricCard`, `Table`, `StatusPill`, `Button`, `Sheet`, `Dialog`, `Input` | Painel operacional com faixa de 4 KPIs, DataGrid de alta densidade em largura total com coluna ID visível, badges cromáticos de status operacional (Disponível, Em Campo, Em Manutenção), emissão de termo com PDF diagramado para assinatura manual e conferência física de retorno. |
+| **Operação & Manutenção (O&M)** (`/maintenance`) | `resources/js/Pages/Maintenance/Index.tsx` | `PageHeader`, `MetricCard`, `Table`, `StatusPill`, `ViewSwitcher`, `Button`, `Sheet`, `Dialog`, `Input` | Painel operacional do setor Engenharia com faixa de 4 KPIs (Contratos Ativos, Chamados Abertos, Críticos/SLA, Visitas no Mês), ViewSwitcher de 4 abas (Chamados, Visitas Técnicas, Contratos O&M, Laudos), busca rápida com atalho `/`, badges cromáticos de severidade de SLA e renovação contratual (<= 30 dias), emissão de laudo técnico digital de campo com checklist de 5 itens e resolução guiada. |
+
+---
+
+## 4. Recomendações para Telas Futuras
+
+1. **Reutilize as Primitives Existentes:**
+   - Não crie novos botões com classes Tailwind ad-hoc (`bg-amber-500`, etc.); use sempre `<Button variant="sunrise">` para ações primárias e `<Button variant="glass">` para secundárias.
+2. **Utilize a Faixa de KPIs Executivos:**
+   - Telas de listagem ou controle devem começar com um `PageHeader` e de 2 a 4 `MetricCard`s resumindo o estado geral antes da tabela ou lista.
+3. **Mantenha a Consistência de Status:**
+   - Use `<StatusPill status="..." label="..." />` para garantir que as cores, pontos luminosos e tracking tipográfico sigam o padrão do sistema.
+4. **Respeite a Hierarquia de Camadas:**
+   - Superfície base: `bg-surface` (`#040b08`)
+   - Cards e painéis: `bg-surface-container-low` (`#0f1d16`) ou `<Card variant="low" rimLight>`
+   - Modais e menus: `bg-surface-container-high` (`#1c3328`)
+   - Textos: `text-on-surface` (`#ebe1d7`) para títulos/valores e `text-on-surface-variant` (`#b0a497`) para legendas.
+
+---
+
+<!-- markdownlint-enable MD013 -->

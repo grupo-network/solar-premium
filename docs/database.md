@@ -1,0 +1,28 @@
+# Banco de dados
+
+<!-- specsfy:documentator:start -->
+## Fontes de persistência
+
+| Arquivo |
+| --- |
+| .agents\skills\laravel-best-practices\rules\migrations.md |
+| database\migrations\0001_01_01_000000_create_users_table.php |
+| database\migrations\0001_01_01_000001_create_cache_table.php |
+| database\migrations\0001_01_01_000002_create_jobs_table.php |
+| database\migrations\2024_01_01_000000_create_passkeys_table.php |
+| database\migrations\2025_08_14_170933_add_two_factor_columns_to_users_table.php |
+| database\migrations\2026_01_27_000001_create_teams_table.php |
+| database\migrations\2026_01_27_000002_add_current_team_id_to_users_table.php |
+| database\migrations\2026_08_18_231449_create_telescope_entries_table.php |
+| database\migrations\2026_09_29_000001_create_solar_erp_tables.php |
+| database\migrations\2026_10_01_000001_create_inventory_items_table.php |
+| database\migrations\2026_10_01_000002_create_inventory_movements_table.php |
+| database\migrations\2026_10_01_000003_create_tools_table.php |
+| database\migrations\2026_10_02_000001_create_maintenance_tables.php |
+| Nenhuma estrutura confirmada além das fontes listadas. |
+
+```mermaid
+erDiagram
+  ENTITY { string id }
+```
+<!-- specsfy:documentator:end -->
