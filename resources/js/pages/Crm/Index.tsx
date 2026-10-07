@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { ProposalSimulatorSheet } from './ProposalSimulatorSheet';
+import { OpportunityDetailSheet } from './OpportunityDetailSheet';
 import { StatusPill } from '@/components/ui/status-pill';
 import { MetricCard } from '@/components/ui/metric-card';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,13 @@ export interface CommercialOpportunity {
     lead_source: 'Indicação' | 'Inbound' | 'Parceiro' | 'Outbound' | 'Evento';
     contact_name?: string;
     contact_phone?: string;
+    contact_email?: string;
+    consumer_unit_code?: string;
+    distributor?: string;
+    tariff_class?: string;
+    installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport';
+    contracted_demand?: string;
+    notes?: string;
     sales_rep: {
         id: number;
         name: string;
@@ -305,6 +313,7 @@ export default function CrmIndex() {
     const [dragOverStage, setDragOverStage] = useState<CrmStageId | null>(null);
     const [draggedOpportunityId, setDraggedOpportunityId] = useState<number | null>(null);
     const [isNewOpportunityModalOpen, setIsNewOpportunityModalOpen] = useState(false);
+    const [selectedOpportunity, setSelectedOpportunity] = useState<CommercialOpportunity | null>(null);
 
     // Form para Nova Oportunidade
     const [newClientName, setNewClientName] = useState('');
@@ -382,7 +391,7 @@ export default function CrmIndex() {
                 (op.contact_name && op.contact_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 op.sales_rep.name.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesStage = selectedStageFilter === 'todos' || op.stage === selectedStageFilter;
+            const matchesStage = viewMode === 'kanban' || selectedStageFilter === 'todos' || op.stage === selectedStageFilter;
 
             return matchesSearch && matchesStage;
         });
@@ -537,7 +546,6 @@ export default function CrmIndex() {
                     trendLabel="vs. ciclo anterior"
                     icon={Zap}
                     iconColor="primary"
-                    progress={82}
                     sparklineColor="primary"
                 />
 
@@ -548,7 +556,6 @@ export default function CrmIndex() {
                     trendLabel="Volume total em negociação"
                     icon={DollarSign}
                     iconColor="secondary"
-                    progress={68}
                     sparklineColor="secondary"
                 />
 
@@ -559,7 +566,6 @@ export default function CrmIndex() {
                     trendLabel="Conversão proposta -> contrato"
                     icon={ArrowUpRight}
                     iconColor="tertiary"
-                    progress={parseFloat(metrics.conversionRate) || 34}
                     sparklineColor="tertiary"
                 />
 
@@ -590,38 +596,40 @@ export default function CrmIndex() {
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                    {/* Quick Stage Pills */}
-                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-none">
-                        <button
-                            type="button"
-                            onClick={() => setSelectedStageFilter('todos')}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                                selectedStageFilter === 'todos'
-                                    ? 'bg-surface-container-high text-primary shadow-xs border border-primary/30'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-                            }`}
-                        >
-                            Todos ({opportunities.length})
-                        </button>
-                        {CRM_STAGES.map((st) => {
-                            const count = opportunities.filter((o) => o.stage === st.id).length;
-                            const isSelected = selectedStageFilter === st.id;
-                            return (
-                                <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => setSelectedStageFilter(st.id)}
-                                    className={`px-2 py-1 rounded-full text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer ${
-                                        isSelected
-                                            ? 'bg-surface-container-high text-primary font-semibold shadow-xs border border-primary/30'
-                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-                                    }`}
-                                >
-                                    {st.title} ({count})
-                                </button>
-                            );
-                        })}
-                    </div>
+                    {/* Quick Stage Pills - exibidos exclusivamente no modo lista */}
+                    {viewMode === 'list' && (
+                        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-none">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedStageFilter('todos')}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                                    selectedStageFilter === 'todos'
+                                        ? 'bg-surface-container-high text-primary shadow-xs border border-primary/30'
+                                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                                }`}
+                            >
+                                Todos ({opportunities.length})
+                            </button>
+                            {CRM_STAGES.map((st) => {
+                                const count = opportunities.filter((o) => o.stage === st.id).length;
+                                const isSelected = selectedStageFilter === st.id;
+                                return (
+                                    <button
+                                        key={st.id}
+                                        type="button"
+                                        onClick={() => setSelectedStageFilter(st.id)}
+                                        className={`px-2 py-1 rounded-full text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer ${
+                                            isSelected
+                                                ? 'bg-surface-container-high text-primary font-semibold shadow-xs border border-primary/30'
+                                                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                                        }`}
+                                    >
+                                        {st.title} ({count})
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     {/* View Switcher (Kanban como padrão inicial) */}
                     <ViewSwitcher
@@ -734,6 +742,7 @@ export default function CrmIndex() {
                                                                 setDraggedOpportunityId(null);
                                                                 setDragOverStage(null);
                                                             }}
+                                                            onClick={() => setSelectedOpportunity(op)}
                                                             className="group relative bg-surface-container-low rounded-xl p-3 shadow-xs hover:border-primary/40 hover:bg-surface-container transition-all cursor-pointer border border-border-subtle flex flex-col gap-2.5"
                                                         >
                                                             {/* Topo do Card: Código, Potência e Origem */}
@@ -778,36 +787,6 @@ export default function CrmIndex() {
                                                                         {op.contact_name}
                                                                     </span>
                                                                 )}
-                                                            </div>
-
-                                                            {/* Barra de Probabilidade do Funil */}
-                                                            <div className="space-y-1">
-                                                                <div className="flex items-center justify-between text-[10px] text-on-surface-variant font-mono">
-                                                                    <span>Probabilidade</span>
-                                                                    <span className="font-bold text-on-surface">
-                                                                        {col.probability}%
-                                                                    </span>
-                                                                </div>
-                                                                <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                                                                    <div
-                                                                        className="h-full rounded-full transition-all duration-300"
-                                                                        style={{
-                                                                            width: `${col.probability}%`,
-                                                                            backgroundColor:
-                                                                                col.id === 'Contrato Assinado'
-                                                                                    ? '#00e475'
-                                                                                    : col.id === 'Negociação'
-                                                                                    ? '#ff6400'
-                                                                                    : col.id === 'Proposta Enviada'
-                                                                                    ? '#ffb596'
-                                                                                    : col.id === 'Visita Técnica'
-                                                                                    ? '#38bdf8'
-                                                                                    : col.id === 'Perdido'
-                                                                                    ? '#ff5449'
-                                                                                    : '#a2d1bb',
-                                                                        }}
-                                                                    />
-                                                                </div>
                                                             </div>
 
                                                             {/* Rodapé do Card: Vendedor e Ações Rápidas */}
@@ -901,7 +880,11 @@ export default function CrmIndex() {
                                 </TableRow>
                             ) : (
                                 filteredOpportunities.map((op) => (
-                                    <TableRow key={op.id} className="hover:bg-surface-container/60 transition-colors">
+                                    <TableRow
+                                        key={op.id}
+                                        onClick={() => setSelectedOpportunity(op)}
+                                        className="hover:bg-surface-container/60 transition-colors cursor-pointer"
+                                    >
                                         <TableCell>
                                             <div className="font-mono font-bold text-primary text-xs">
                                                 {op.code}
@@ -933,7 +916,7 @@ export default function CrmIndex() {
                                         <TableCell className="text-xs text-on-surface-variant">
                                             {op.sales_rep.name}
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                             <ProposalSimulatorSheet
                                                 leadName={op.client_name}
                                                 initialConsumptionKwh={op.consumption_kwh}
@@ -1090,6 +1073,24 @@ export default function CrmIndex() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Aba Lateral (Drawer / Sheet) de Detalhes da Oportunidade */}
+            <OpportunityDetailSheet
+                opportunity={selectedOpportunity}
+                open={Boolean(selectedOpportunity)}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedOpportunity(null);
+                }}
+                onUpdateStage={(opId, newStage) => {
+                    handleStageTransition(opId, newStage);
+                    setSelectedOpportunity((prev) => (prev && prev.id === opId ? { ...prev, stage: newStage } : prev));
+                }}
+                onSaveOpportunity={(updated) => {
+                    setOpportunities((prev) => prev.map((op) => (op.id === updated.id ? updated : op)));
+                    setSelectedOpportunity(updated);
+                }}
+                crmStages={CRM_STAGES}
+            />
         </div>
     );
 }

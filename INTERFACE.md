@@ -40,6 +40,7 @@ Ele registra componentes, blocos e telas locais; as diretrizes gerais de design 
 | `MaintenanceContractSheet` | Bloco React | `resources/js/Pages/Maintenance/MaintenanceContractSheet.tsx` | Painel lateral retrátil para contratação de O&M com tags de escopo, periodicidade e cálculo automático de renovação | Props `open`, `onOpenChange`, `projects`, `onSave` | `Maintenance/Index.tsx` |
 | `SupportTicketSheet` | Bloco React | `resources/js/Pages/Maintenance/SupportTicketSheet.tsx` | Painel retrátil para abertura de chamado corretivo com cálculo automático de SLA por gravidade (24h a 120h) | Props `open`, `onOpenChange`, `projects`, `onSave` | `Maintenance/Index.tsx` |
 | `TechnicalVisitReportSheet` | Bloco React | `resources/js/Pages/Maintenance/TechnicalVisitReportSheet.tsx` | Laudo técnico de campo com checklist de 5 pontos essenciais, grandezas elétricas medidas e conclusão automática | Props `open`, `onOpenChange`, `visit`, `ticket`, `onSave` | `Maintenance/Index.tsx` |
+| `OpportunityDetailSheet` | Bloco React | `resources/js/pages/Crm/OpportunityDetailSheet.tsx` | Painel lateral retrátil (Sheet à direita) da oportunidade com 4 abas compactas e sempre visíveis (Visão Geral, Dados UC, Propostas, Histórico), campos editáveis e sincronização com CRM | Props `opportunity`, `open`, `onOpenChange`, `onUpdateStage`, `onSaveOpportunity`, `crmStages` | `Crm/Index.tsx` |
 
 ---
 
