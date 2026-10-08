@@ -20,6 +20,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Data/UserTeam.php | UserTeam, __construct |
 | Outras fontes | app/Enums/TeamPermission.php | TeamPermission |
 | Outras fontes | app/Enums/TeamRole.php | TeamRole, label, permissions, hasPermission, level, isAtLeast, assignable |
+| Outras fontes | app/Http/Controllers/Admin/UserManagementController.php | UserManagementController, index, store, update, destroy |
 | Outras fontes | app/Http/Controllers/Controller.php | Controller |
 | Outras fontes | app/Http/Controllers/DashboardController.php | DashboardController, __invoke |
 | Outras fontes | app/Http/Controllers/Settings/ProfileController.php | ProfileController, edit, update, destroy |
@@ -28,6 +29,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Http/Controllers/Teams/TeamInvitationController.php | TeamInvitationController, store, destroy, accept, decline |
 | Outras fontes | app/Http/Controllers/Teams/TeamMemberController.php | TeamMemberController, update, destroy |
 | Outras fontes | app/Http/Middleware/EnsureTeamMembership.php | EnsureTeamMembership, handle, ensureTeamMemberHasRequiredRole, team |
+| Outras fontes | app/Http/Middleware/EnsureUserRole.php | EnsureUserRole, handle |
 | Outras fontes | app/Http/Middleware/HandleAppearance.php | HandleAppearance, handle |
 | Outras fontes | app/Http/Middleware/HandleInertiaRequests.php | HandleInertiaRequests, version, share |
 | Outras fontes | app/Http/Middleware/SetTeamUrlDefaults.php | SetTeamUrlDefaults, handle |
@@ -49,7 +51,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Models/Membership.php | Membership, team, user, casts |
 | Outras fontes | app/Models/Team.php | Team, boot, owner, members, memberships, invitations, casts, getRouteKeyName |
 | Outras fontes | app/Models/TeamInvitation.php | TeamInvitation, boot, team, inviter, isAccepted, isPending, isExpired, casts |
-| Outras fontes | app/Models/User.php | User, casts |
+| Outras fontes | app/Models/User.php | User, casts, isSuperAdmin, hasRole |
 | Outras fontes | app/Modules/Construction/Controllers/RdoController.php | RdoController, __construct, index, submit, review |
 | Outras fontes | app/Modules/Construction/Models/ConstructionMilestone.php | ConstructionMilestone, project |
 | Outras fontes | app/Modules/Construction/Models/DailyWorkReport.php | DailyWorkReport, project, submitter, reviewer, photoRecords |
@@ -144,10 +146,13 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_10_01_000002_create_inventory_movements_table.php | extends, up, down |
 | Outras fontes | database/migrations/2026_10_01_000003_create_tools_table.php | extends, up, down |
 | Outras fontes | database/migrations/2026_10_02_000001_create_maintenance_tables.php | extends, up, down |
+| Outras fontes | database/migrations/2026_10_08_000001_add_role_to_users_table.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | eslint.config.js | — |
 | Outras fontes | public/index.php | — |
 | Outras fontes | resources/css/app.css | — |
+| Páginas | resources/js/actions/App/Http/Controllers/Admin/index.ts | Admin |
+| Páginas | resources/js/actions/App/Http/Controllers/Admin/UserManagementController.ts | UserManagementController |
 | Páginas | resources/js/actions/App/Http/Controllers/DashboardController.ts | DashboardController, DashboardControllerForm |
 | Páginas | resources/js/actions/App/Http/Controllers/index.ts | Controllers |
 | Páginas | resources/js/actions/App/Http/Controllers/Settings/index.ts | Settings |
@@ -174,7 +179,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | resources/js/actions/Illuminate/index.ts | Illuminate |
 | Outras fontes | resources/js/actions/Illuminate/Routing/index.ts | Routing |
 | Outras fontes | resources/js/actions/Illuminate/Routing/RedirectController.ts | RedirectController, RedirectControllerForm |
-| Outras fontes | resources/js/actions/Inertia/Controller.ts | Controller980bb49ee7ae63891f1d891d2fbcf1c9, Controller980bb49ee7ae63891f1d891d2fbcf1c9Form, Controllere19ee86e9cf603ce1a59a1ec5d21dec5, Controllere19ee86e9cf603ce1a59a1ec5d21dec5Form, Controller |
+| Outras fontes | resources/js/actions/Inertia/Controller.ts | Controller, ControllerForm |
 | Outras fontes | resources/js/actions/Inertia/DevTools/Http/EntriesController.ts | EntriesController |
 | Outras fontes | resources/js/actions/Inertia/DevTools/Http/index.ts | Http |
 | Outras fontes | resources/js/actions/Inertia/DevTools/index.ts | DevTools |
@@ -189,7 +194,6 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/NewPasswordController.ts | NewPasswordController |
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/PasswordResetLinkController.ts | PasswordResetLinkController |
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/RecoveryCodeController.ts | RecoveryCodeController |
-| Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/RegisteredUserController.ts | RegisteredUserController |
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/TwoFactorAuthenticatedSessionController.ts | TwoFactorAuthenticatedSessionController |
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/TwoFactorAuthenticationController.ts | TwoFactorAuthenticationController |
 | Outras fontes | resources/js/actions/Laravel/Fortify/Http/Controllers/TwoFactorQrCodeController.ts | TwoFactorQrCodeController |
@@ -255,8 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Componentes | resources/js/components/nav-footer.tsx | NavFooter |
 | Componentes | resources/js/components/nav-main.tsx | NavMain |
 | Componentes | resources/js/components/nav-user.tsx | NavUser |
-| Componentes | resources/js/components/page-header.tsx | PageHeaderProps, PageHeader |
-| Componentes | resources/js/components/passkey-item.tsx | PasskeyItem |
-| Componentes | resources/js/components/passkey-register.tsx | PasskeyRegistration |
-| Componentes | resources/js/components/passkey-verify.tsx | PasskeyVerify |
 <!-- specsfy:documentator:end -->

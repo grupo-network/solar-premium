@@ -39,6 +39,7 @@ Confirme os manifests e as fronteiras principais antes de completar o modelo gen
 | maintenance_visits | Tabela | id, team_id, project_id, contract_id, technician_id, technician_name, scheduled_date, completed_at, status, notes, timestamps | BelongsTo Team, BelongsTo Project, BelongsTo MaintenanceContract, HasOne TechnicalVisitReport | database/migrations/2026_10_02_000001_create_maintenance_tables.php |
 | support_tickets | Tabela | id, team_id, project_id, ticket_number, title, description, origin_channel, priority, sla_due_at, technician_id, status, resolved_at, resolution_notes, timestamps | BelongsTo Team, BelongsTo Project, BelongsTo User (technician), HasOne TechnicalVisitReport | database/migrations/2026_10_02_000001_create_maintenance_tables.php |
 | technical_visit_reports | Tabela | id, team_id, visit_id, ticket_id, technician_id, checklist, measurements, general_condition, technical_notes, conclusion, signed_at, timestamps | BelongsTo Team, BelongsTo MaintenanceVisit, BelongsTo SupportTicket, BelongsTo User (technician) | database/migrations/2026_10_02_000001_create_maintenance_tables.php |
+| users | Tabela | id, name, email, email_verified_at, password, role, phone, is_active, remember_token, two_factor_secret, two_factor_recovery_codes, two_factor_confirmed_at, current_team_id, timestamps | BelongsToMany Team (members), HasMany Opportunities, Projects, RdoReports, InventoryMovements, ResponsibilityTerms | database/migrations/2026_10_08_000001_add_role_to_users_table.php |
 <!-- specsfy:database:end -->
 
 ## Decisões, ownership e retenção

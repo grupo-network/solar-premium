@@ -19,6 +19,7 @@
 | database\migrations\2026_10_01_000002_create_inventory_movements_table.php |
 | database\migrations\2026_10_01_000003_create_tools_table.php |
 | database\migrations\2026_10_02_000001_create_maintenance_tables.php |
+| database\migrations\2026_10_08_000001_add_role_to_users_table.php |
 | Nenhuma estrutura confirmada além das fontes listadas. |
 
 ```mermaid

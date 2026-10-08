@@ -5,8 +5,8 @@
 
 | Tipo | Quantidade |
 | --- | --- |
-| Código | 431 |
-| Testes | 39 |
+| Código | 440 |
+| Testes | 41 |
 
 ## Diagramas
 

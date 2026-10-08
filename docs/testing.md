@@ -3,17 +3,19 @@
 <!-- specsfy:documentator:start -->
 ## Resumo
 
-- Arquivos de teste: 39.
+- Arquivos de teste: 41.
 - Runner: Pest.
 - Scripts: build: vite build; build:ssr: vite build && vite build --ssr; dev: comando composto; format: prettier --write resources/; format:check: prettier --check resources/; lint: comando composto; lint:check: comando composto; types:check: comando composto; setup: comando composto; ci:check: comando composto; test: comando composto; post-autoload-dump: comando composto; post-update-cmd: comando composto; post-root-package-install: comando composto; post-create-project-cmd: comando composto; pre-package-uninstall: comando composto.
 
 | Arquivo |
 | --- |
+| tests\Feature\Admin\UserManagementTest.php |
 | tests\Feature\Auth\AuthenticationTest.php |
 | tests\Feature\Auth\EmailVerificationTest.php |
 | tests\Feature\Auth\PasswordConfirmationTest.php |
 | tests\Feature\Auth\PasswordResetTest.php |
 | tests\Feature\Auth\RegistrationTest.php |
+| tests\Feature\Auth\RoleBasedAccessControlTest.php |
 | tests\Feature\Auth\TwoFactorChallengeTest.php |
 | tests\Feature\Auth\VerificationNotificationTest.php |
 | tests\Feature\ConstructionMilestoneProgressTest.php |

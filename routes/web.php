@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Teams\TeamInvitationController;
-use App\Http\Middleware\EnsureTeamMembership;
 use App\Modules\Inventory\Controllers\InventoryItemController;
 use App\Modules\Inventory\Controllers\InventoryMovementController;
 use App\Modules\Maintenance\Controllers\MaintenanceController;
@@ -11,9 +11,16 @@ use App\Modules\Tooling\Controllers\ToolController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::inertia('/', 'welcome')->name('home');
+// Redirecionamento da Raiz (Visitantes para /login, Autenticados para /dashboard)
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
 
-// Acesso Direto de Demonstração (Para Teste das Telas no Navegador sem Bloqueio de Auth)
+    return redirect()->route('login');
+})->name('home');
+
+// Acesso Direto de Demonstração Visual (Apenas para Testes no Navegador)
 Route::prefix('demo')->group(function () {
     Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('demo.projects');
     Route::get('crm', fn () => Inertia::render('Crm/Index'))->name('demo.crm');
@@ -22,27 +29,60 @@ Route::prefix('demo')->group(function () {
     Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('demo.inventory');
     Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('demo.tools');
     Route::get('maintenance', [MaintenanceController::class, 'index'])->name('demo.maintenance');
+    Route::get('users', [UserManagementController::class, 'index'])->name('demo.users');
 });
 
-// Acesso Direto Conveniente (/inventory, /tools e /maintenance)
-Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('inventory.direct');
-Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('tools.direct');
-Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.direct');
+// Redirecionamento 301 Permanente de Rotas Legadas com Slug do Time para URLs Limpas
+Route::get('{current_team}/{path}', function (string $currentTeam, string $path) {
+    return redirect("/{$path}", 301);
+})->where('path', 'dashboard|projects|crm|engineering/homologation|construction/rdo|inventory|tools|maintenance|users');
 
-Route::prefix('{current_team}')
-    ->middleware(['auth', 'verified', EnsureTeamMembership::class])
-    ->group(function () {
-        Route::get('dashboard', DashboardController::class)->name('dashboard');
+// =========================================================================
+// Módulos Autenticados com Controle de Acesso Baseado em Perfis (RBAC)
+// =========================================================================
+Route::middleware(['auth', 'verified', 'role'])->group(function () {
+    // Dashboard Operacional (Acesso Geral para todos os colaboradores ativos)
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-        // Módulos ERP Solar (Autenticados)
-        Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('projects.index');
+    // 1. Gestão de Usuários (Super Admin Exclusivo)
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::put('users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+        Route::delete('users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+    });
+
+    // 2. Comercial & CRM (Super Admin e Comercial)
+    Route::middleware('role:commercial,super_admin')->group(function () {
         Route::get('crm', fn () => Inertia::render('Crm/Index'))->name('crm.index');
+    });
+
+    // 3. Usinas & Projetos (Super Admin, Engenharia e Comercial)
+    Route::middleware('role:engineer,commercial,super_admin')->group(function () {
+        Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('projects.index');
+    });
+
+    // 4. Engenharia & Homologação (Super Admin e Engenharia)
+    Route::middleware('role:engineer,super_admin')->group(function () {
         Route::get('engineering/homologation', fn () => Inertia::render('Engineering/HomologationBoard'))->name('engineering.homologation');
+    });
+
+    // 5. Obras & Campo / O&M (Super Admin, Engenharia e Operador de Campo)
+    Route::middleware('role:engineer,field_operator,super_admin')->group(function () {
         Route::get('construction/rdo', fn () => Inertia::render('Construction/RdoMobileEditor'))->name('construction.rdo');
-        Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('inventory.index');
-        Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('tools.index');
         Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
     });
+
+    // 6. Administrativo: Almoxarifado & Ferramentaria (Super Admin e Administrativo)
+    Route::middleware('role:administrative,super_admin')->group(function () {
+        Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('inventory.index');
+        Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('tools.index');
+    });
+
+    // Convites de Time
+    Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
+    Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
+});
 
 // APIs RESTful para Almoxarifado, Ferramentaria e Operação & Manutenção
 Route::prefix('api')->group(function () {
@@ -74,11 +114,6 @@ Route::prefix('api')->group(function () {
     Route::get('maintenance/reports', [MaintenanceController::class, 'reports'])->name('api.maintenance.reports.index');
     Route::post('maintenance/reports', [MaintenanceController::class, 'storeReport'])->name('api.maintenance.reports.store');
     Route::get('maintenance/kpis', [MaintenanceController::class, 'kpis'])->name('api.maintenance.kpis');
-});
-
-Route::middleware(['auth'])->group(function () {
-    Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
-    Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
 
 require __DIR__.'/settings.php';

@@ -9,7 +9,7 @@ use Carbon\Carbon;
 
 test('carrega tela inicial de operacao e manutencao e calcula kpis corretamente', function () {
     // SPECSFY: FR-005 NFR-001 NFR-002 NFR-003 AC-001 AC-007
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'engineer']);
     $team = Team::forceCreate([
         'name' => 'Solar EPC Teste',
         'slug' => 'solar-epc-teste',
@@ -48,7 +48,7 @@ test('carrega tela inicial de operacao e manutencao e calcula kpis corretamente'
         'status' => 'aberto',
     ]);
 
-    $response = $this->actingAs($user)->get("/{$team->slug}/maintenance");
+    $response = $this->actingAs($user)->get('/maintenance');
     $response->assertStatus(200);
 
     // Endpoint de KPIs

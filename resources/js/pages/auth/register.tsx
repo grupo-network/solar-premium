@@ -1,143 +1,41 @@
-import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import TeamInvitationAlert from '@/components/team-invitation-alert';
-import TextLink from '@/components/text-link';
+import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { login } from '@/routes';
-import { store } from '@/routes/register';
-import type { TeamInvitationContext } from '@/types';
 
-type Props = {
-    passwordRules: string;
-    teamInvitation?: TeamInvitationContext | null;
-};
-
-export default function Register({ passwordRules, teamInvitation }: Props) {
+export default function Register() {
     return (
-        <>
-            <Head title="Register" />
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        {teamInvitation && (
-                            <TeamInvitationAlert
-                                invitation={teamInvitation}
-                                action="Register"
-                            />
-                        )}
+        <div className="flex flex-col items-center justify-center text-center space-y-6 py-8">
+            <Head title="Cadastro Restrito" />
 
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
-                                />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
-                            </div>
+            <div className="size-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary shadow-[0_0_20px_rgba(255,100,0,0.15)]">
+                <ShieldAlert className="size-8" />
+            </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="email"
-                                    name="email"
-                                    placeholder="email@example.com"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
+            <div className="space-y-2 max-w-sm">
+                <h1 className="text-xl font-headline font-semibold text-on-surface">
+                    Auto-cadastro Desativado
+                </h1>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                    Por razões de governança e segurança corporativa da Solar Premium, novos acessos à plataforma são provisionados exclusivamente pelo Super Administrador.
+                </p>
+            </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
-                                <PasswordInput
-                                    id="password"
-                                    required
-                                    tabIndex={3}
-                                    autoComplete="new-password"
-                                    name="password"
-                                    placeholder="Password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
+            <div className="rounded-lg border border-border-subtle bg-surface-container-high/40 p-4 text-xs text-on-surface-variant/80 max-w-sm">
+                Entre em contato com o gestor de TI ou com a administração da sua unidade para solicitar a criação de suas credenciais de acesso.
+            </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
-                                    Confirm password
-                                </Label>
-                                <PasswordInput
-                                    id="password_confirmation"
-                                    required
-                                    tabIndex={4}
-                                    autoComplete="new-password"
-                                    name="password_confirmation"
-                                    placeholder="Confirm password"
-                                    passwordrules={passwordRules}
-                                />
-                                <InputError
-                                    message={errors.password_confirmation}
-                                />
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                tabIndex={5}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
-                        </div>
-
-                        <div className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink
-                                href={
-                                    teamInvitation
-                                        ? login.url({
-                                              query: {
-                                                  invitation:
-                                                      teamInvitation.code,
-                                              },
-                                          })
-                                        : login()
-                                }
-                                data-test="team-invitation-login-link"
-                                tabIndex={6}
-                            >
-                                Log in
-                            </TextLink>
-                        </div>
-                    </>
-                )}
-            </Form>
-        </>
+            <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+                <Link href={login()} className="flex items-center gap-2">
+                    <ArrowLeft className="size-4" />
+                    Voltar para o Login
+                </Link>
+            </Button>
+        </div>
     );
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Cadastro Restrito',
+    description: 'Acesso corporativo controlado por administradores',
 };

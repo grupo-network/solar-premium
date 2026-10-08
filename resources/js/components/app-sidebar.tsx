@@ -8,6 +8,7 @@ import {
     Package,
     Wrench,
     Activity,
+    Users,
     PanelLeftClose,
     PanelLeftOpen,
 } from 'lucide-react';
@@ -25,18 +26,28 @@ import {
     SidebarRail,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
 import type { NavSector } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
     const { toggleSidebar, state } = useSidebar();
-    const currentTeam = (page.props as any).currentTeam;
-    const teamSlug = currentTeam?.slug;
-    const dashboardUrl = currentTeam ? dashboard(teamSlug) : '/';
-    const basePrefix = teamSlug ? `/${teamSlug}` : '/demo';
 
-    const navSectors: NavSector[] = [
+    // Usuário autenticado e seu perfil no sistema
+    const authUser = (page.props as any)?.auth?.user;
+    const userRole = authUser?.role || 'member';
+
+    // Regra de autorização por perfil (Super Admin possui acesso irrestrito)
+    const canAccess = (allowedRoles: string[]) => {
+        if (!authUser) return false;
+        if (userRole === 'super_admin') return true;
+        return allowedRoles.includes(userRole);
+    };
+
+    // URL limpa do Dashboard (sem slug de time na URL)
+    const dashboardUrl = '/dashboard';
+
+    // Setores operacionais com URLs 100% limpas e mapeamento de perfis autorizados
+    const rawSectors = [
         {
             title: 'Plataforma',
             items: [
@@ -44,6 +55,14 @@ export function AppSidebar() {
                     title: 'Dashboard',
                     href: dashboardUrl,
                     icon: LayoutGrid,
+                    allowedRoles: [
+                        'super_admin',
+                        'engineer',
+                        'commercial',
+                        'field_operator',
+                        'administrative',
+                        'member',
+                    ],
                 },
             ],
         },
@@ -52,8 +71,9 @@ export function AppSidebar() {
             items: [
                 {
                     title: 'CRM',
-                    href: `${basePrefix}/crm`,
+                    href: '/crm',
                     icon: Sun,
+                    allowedRoles: ['super_admin', 'commercial'],
                 },
             ],
         },
@@ -62,23 +82,27 @@ export function AppSidebar() {
             items: [
                 {
                     title: 'Usinas & Projetos',
-                    href: `${basePrefix}/projects`,
+                    href: '/projects',
                     icon: Building2,
+                    allowedRoles: ['super_admin', 'engineer', 'commercial'],
                 },
                 {
                     title: 'Homologação',
-                    href: `${basePrefix}/engineering/homologation`,
+                    href: '/engineering/homologation',
                     icon: FileCheck,
+                    allowedRoles: ['super_admin', 'engineer'],
                 },
                 {
                     title: 'Diário de Obra',
-                    href: `${basePrefix}/construction/rdo`,
+                    href: '/construction/rdo',
                     icon: HardHat,
+                    allowedRoles: ['super_admin', 'engineer', 'field_operator'],
                 },
                 {
                     title: 'Operação e Manutenção',
-                    href: `${basePrefix}/maintenance`,
+                    href: '/maintenance',
                     icon: Activity,
+                    allowedRoles: ['super_admin', 'engineer', 'field_operator'],
                 },
             ],
         },
@@ -87,17 +111,33 @@ export function AppSidebar() {
             items: [
                 {
                     title: 'Almoxarifado',
-                    href: `${basePrefix}/inventory`,
+                    href: '/inventory',
                     icon: Package,
+                    allowedRoles: ['super_admin', 'administrative'],
                 },
                 {
                     title: 'Ferramentaria',
-                    href: `${basePrefix}/tools`,
+                    href: '/tools',
                     icon: Wrench,
+                    allowedRoles: ['super_admin', 'administrative'],
+                },
+                {
+                    title: 'Gestão de Usuários',
+                    href: '/users',
+                    icon: Users,
+                    allowedRoles: ['super_admin'],
                 },
             ],
         },
     ];
+
+    // Filtra os itens autorizados e remove setores vazios
+    const navSectors: NavSector[] = rawSectors
+        .map((sector) => ({
+            title: sector.title,
+            items: sector.items.filter((item) => canAccess(item.allowedRoles)),
+        }))
+        .filter((sector) => sector.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
