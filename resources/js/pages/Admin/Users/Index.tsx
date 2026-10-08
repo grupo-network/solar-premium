@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { MetricCard } from '@/components/ui/metric-card';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +26,6 @@ import {
     Wrench,
     Plus,
     Search,
-    Shield,
     Mail,
     Phone,
     Edit2,
@@ -39,12 +37,12 @@ import {
     CheckCircle2,
     AlertTriangle,
 } from 'lucide-react';
-import { router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { UserSheet, type AdminUser, type RoleOption } from './UserSheet';
 
 interface UsersIndexProps {
     users: AdminUser[];
-    stats: {
+    stats?: {
         total: number;
         super_admins: number;
         engineers: number;
@@ -61,7 +59,6 @@ interface UsersIndexProps {
 
 export default function UsersIndex({
     users,
-    stats,
     filters,
     availableRoles,
 }: UsersIndexProps) {
@@ -211,7 +208,9 @@ export default function UsersIndex({
         Boolean(searchTerm) || selectedRole !== 'all' || selectedStatus !== 'all';
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 max-w-full mx-auto w-full p-4 sm:p-6 pb-12">
+            <Head title="Gestão de Usuários" />
+
             {/* Cabeçalho da Página */}
             <PageHeader
                 title="Gestão de Usuários"
@@ -228,59 +227,6 @@ export default function UsersIndex({
                     </Button>
                 }
             />
-
-            {/* Banner de Política de Segurança / Auto-Cadastro Restrito */}
-            <div className="relative overflow-hidden rounded-xl border border-primary/30 bg-primary/5 p-4 backdrop-blur-sm">
-                <div className="flex items-start gap-3.5">
-                    <div className="size-9 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center shrink-0 text-primary">
-                        <Shield className="size-5" />
-                    </div>
-                    <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-on-surface flex items-center gap-2">
-                            Acesso Restrito & Provisionamento Corporativo
-                            <span className="px-2 py-0.2 rounded text-[10px] font-mono uppercase tracking-wider bg-primary/20 text-primary border border-primary/30">
-                                Cadastro Público Desativado
-                            </span>
-                        </h3>
-                        <p className="text-xs text-on-surface-variant leading-relaxed">
-                            Por diretriz de conformidade e segurança da Solar Premium, usuários comuns não possuem permissão de auto-cadastro público.
-                            Novos acessos à plataforma devem ser provisionados exclusivamente por Super Administradores nesta tela.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* KPI Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <MetricCard
-                    title="Total de Usuários"
-                    value={stats.total}
-                    icon={Users}
-                    iconColor="primary"
-                    trendLabel={`${stats.active} ativos no sistema`}
-                />
-                <MetricCard
-                    title="Super Administradores"
-                    value={stats.super_admins}
-                    icon={ShieldCheck}
-                    iconColor="warning"
-                    trendLabel="Governança global"
-                />
-                <MetricCard
-                    title="Engenharia & Campo"
-                    value={stats.engineers}
-                    icon={Wrench}
-                    iconColor="secondary"
-                    trendLabel="Projetos e Usinas"
-                />
-                <MetricCard
-                    title="Comercial & CRM"
-                    value={stats.commercial}
-                    icon={Briefcase}
-                    iconColor="tertiary"
-                    trendLabel="Funil & Negociações"
-                />
-            </div>
 
             {/* Filtros e Busca */}
             <div className="rounded-xl border border-border-subtle bg-surface-container-low p-4 space-y-3">
