@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
+import { KanbanCard } from '@/components/kanban/kanban-card';
 import {
     Table,
     TableBody,
@@ -731,7 +732,7 @@ export default function CrmIndex() {
                                                             : null;
 
                                                     return (
-                                                        <div
+                                                        <KanbanCard
                                                             key={op.id}
                                                             draggable
                                                             onDragStart={(e) => {
@@ -743,107 +744,44 @@ export default function CrmIndex() {
                                                                 setDragOverStage(null);
                                                             }}
                                                             onClick={() => setSelectedOpportunity(op)}
-                                                            className="group relative bg-surface-container-low rounded-xl p-3 shadow-xs hover:border-primary/40 hover:bg-surface-container transition-all cursor-pointer border border-border-subtle flex flex-col gap-2.5"
-                                                        >
-                                                            {/* Topo do Card: Código, Potência e Origem */}
-                                                            <div className="flex items-center justify-between gap-1">
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <span className="font-mono text-xs font-bold text-primary">
-                                                                        {op.code}
+                                                            clientName={<span className="font-mono text-xs font-bold text-primary">{op.code}</span>}
+                                                            subtitle={`${op.lead_source} • ${op.city}/${op.state}`}
+                                                            alertTooltip={`Oportunidade ${op.code} • ${op.estimated_kwp.toFixed(1)} kWp`}
+                                                            onOpenDetails={() => setSelectedOpportunity(op)}
+                                                            heroIcon={<Sun className="size-5 text-primary" />}
+                                                            title={op.client_name}
+                                                            metricLabel="Valor"
+                                                            metricValue={formatCurrency(op.estimated_value)}
+                                                            extraContent={
+                                                                <div className="flex items-center justify-between text-[11px] text-on-surface-variant font-mono">
+                                                                    <span className="flex items-center gap-1 text-secondary font-semibold">
+                                                                        <Zap className="size-3 text-secondary shrink-0" />
+                                                                        <span>{op.estimated_kwp.toFixed(1)} kWp</span>
                                                                     </span>
-                                                                    <span className="text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.2 rounded bg-surface-container text-on-surface-variant/80 border border-border-subtle">
-                                                                        {op.lead_source}
-                                                                    </span>
-                                                                </div>
-                                                                <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-secondary border border-border-subtle">
-                                                                    {op.estimated_kwp.toFixed(1)} kWp
-                                                                </span>
-                                                            </div>
-
-                                                            {/* Nome do Cliente e Valor */}
-                                                            <div>
-                                                                <h3 className="text-xs font-semibold text-on-surface leading-snug group-hover:text-primary transition-colors line-clamp-1">
-                                                                    {op.client_name}
-                                                                </h3>
-                                                                <div className="flex items-center justify-between mt-1">
-                                                                    <span className="font-mono text-xs font-bold text-on-surface">
-                                                                        {formatCurrency(op.estimated_value)}
-                                                                    </span>
-                                                                    <span className="text-[10px] text-on-surface-variant font-mono flex items-center gap-1">
-                                                                        <Zap className="size-2.5 text-amber-400" />
-                                                                        <span>{op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês</span>
+                                                                    <span className="text-[10px] text-on-surface-variant/80">
+                                                                        {op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
                                                                     </span>
                                                                 </div>
-                                                            </div>
-
-                                                            {/* Localização e Contato */}
-                                                            <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
-                                                                <span className="flex items-center gap-1 truncate max-w-[130px]">
-                                                                    <Building2 className="size-3 text-secondary shrink-0" />
-                                                                    <span className="truncate">{op.city}/{op.state}</span>
-                                                                </span>
-                                                                {op.contact_name && (
-                                                                    <span className="text-[10px] truncate max-w-[110px] text-on-surface-variant/70">
-                                                                        {op.contact_name}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-
-                                                            {/* Rodapé do Card: Vendedor e Ações Rápidas */}
-                                                            <div
-                                                                className="flex items-center justify-between pt-2 border-t border-border-subtle/60"
-                                                                onClick={(e) => e.stopPropagation()}
-                                                            >
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <div className="size-5 rounded-full bg-secondary-container text-secondary text-[9px] font-bold flex items-center justify-center border border-secondary/30">
-                                                                        {op.sales_rep.initials}
-                                                                    </div>
-                                                                    <span className="text-[11px] text-on-surface-variant font-medium truncate max-w-[85px]">
-                                                                        {op.sales_rep.name.split(' ')[0]}
-                                                                    </span>
-                                                                </div>
-
-                                                                <div className="flex items-center gap-1.5">
-                                                                    {/* Botão de Simulação de Proposta Integrado */}
-                                                                    <ProposalSimulatorSheet
-                                                                        leadName={op.client_name}
-                                                                        initialConsumptionKwh={op.consumption_kwh}
-                                                                        trigger={
-                                                                            <button
-                                                                                type="button"
-                                                                                title="Simular Proposta A/B/C"
-                                                                                className="h-6 px-2 rounded-md bg-surface-container text-on-surface-variant hover:text-primary hover:bg-surface-container-high border border-border-subtle text-[10px] font-medium flex items-center gap-1 transition-all cursor-pointer"
-                                                                            >
-                                                                                <Sun className="size-2.5 text-primary" />
-                                                                                <span>Simular</span>
-                                                                            </button>
-                                                                        }
-                                                                    />
-
-                                                                    {/* Botão de Avanço Rápido */}
-                                                                    {nextStage && (
+                                                            }
+                                                            statusLabel="Status do Funil"
+                                                            statusText={op.stage}
+                                                            onStatusClick={nextStage ? () => handleAdvanceStage(op) : undefined}
+                                                            primaryAction={
+                                                                <ProposalSimulatorSheet
+                                                                    leadName={op.client_name}
+                                                                    initialConsumptionKwh={op.consumption_kwh}
+                                                                    trigger={
                                                                         <button
                                                                             type="button"
-                                                                            title={`Avançar para ${nextStage}`}
-                                                                            onClick={() => handleAdvanceStage(op)}
-                                                                            className="h-6 w-6 rounded-md bg-primary-container text-white hover:bg-primary flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                                                                            title="Simular Proposta A/B/C"
+                                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
                                                                         >
-                                                                            <ChevronRight className="size-3.5" />
+                                                                            <Sun className="size-5 text-amber-500 shrink-0" />
                                                                         </button>
-                                                                    )}
-
-                                                                    {op.stage === 'Contrato Assinado' && (
-                                                                        <span
-                                                                            title="Contrato Assinado: Usina gerada no pipeline de engenharia"
-                                                                            className="text-[9px] font-mono text-tertiary bg-tertiary/10 border border-tertiary/30 px-1.5 py-0.5 rounded flex items-center gap-1"
-                                                                        >
-                                                                            <CheckCircle2 className="size-2.5" />
-                                                                            <span>Usina Pronta</span>
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
+                                                                    }
+                                                                />
+                                                            }
+                                                        />
                                                     );
                                                 })
                                             )}

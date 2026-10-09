@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatusPill } from '@/components/ui/status-pill';
+import { KanbanCard } from '@/components/kanban/kanban-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -277,87 +278,69 @@ export function HomologationBoard() {
                                         </div>
                                     ) : (
                                         stageCards.map((card) => (
-                                            <div
+                                            <KanbanCard
                                                 key={card.id}
-                                                className={`rounded-lg p-2.5 bg-surface-container border transition-all duration-150 shadow-xs ${
-                                                    card.is_in_requirement
-                                                        ? 'border-destructive/60 bg-destructive/10'
-                                                        : 'border-border-subtle hover:border-primary/40 hover:shadow-sm'
-                                                }`}
-                                            >
-                                                <div className="space-y-2">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="font-mono font-bold text-primary text-xs">
-                                                            {card.project_code}
-                                                        </span>
-                                                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
-                                                            {card.power_kwp} kWp
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="font-medium text-on-surface text-xs line-clamp-1">
-                                                        {card.client_name}
-                                                    </div>
-
-                                                    <div className="text-[11px] text-on-surface-variant flex items-center gap-1.5">
-                                                        <Building2 className="size-3 text-secondary" />
-                                                        <span>{card.distributor}</span>
-                                                    </div>
-
-                                                    {/* Alerta de Exigência */}
-                                                    {card.is_in_requirement && (
-                                                        <div className="mt-2 p-2.5 rounded-xl bg-destructive/15 border border-destructive/30 space-y-1.5">
-                                                            <div className="flex items-center gap-1.5 text-destructive font-semibold text-[11px]">
-                                                                <AlertTriangle className="size-3.5 shrink-0" />
-                                                                <span>Em Exigência Técnica</span>
-                                                            </div>
-                                                            <div className="flex items-center gap-1.5 text-destructive text-[10px] font-mono">
-                                                                <Clock className="size-3 shrink-0" />
-                                                                <span>{card.days_remaining} dias restantes</span>
+                                                clientName={card.client_name}
+                                                subtitle={`${card.distributor} • ${card.project_code}`}
+                                                clientAvatar={
+                                                    <span className="text-secondary font-bold text-xs">
+                                                        {card.distributor.slice(0, 2).toUpperCase()}
+                                                    </span>
+                                                }
+                                                hasAlert={card.is_in_requirement}
+                                                alertTooltip={card.is_in_requirement ? `${card.days_remaining} dias restantes de exigência` : 'Notificar Exigência'}
+                                                onAlertClick={() => handleOpenRequirementModal(card)}
+                                                onOpenDetails={() => !card.is_in_requirement && handleOpenRequirementModal(card)}
+                                                heroIcon={<FileText className="size-5 text-secondary" />}
+                                                title={card.project_code}
+                                                metricLabel="Potência"
+                                                metricValue={`${card.power_kwp} kWp`}
+                                                isRequirement={card.is_in_requirement}
+                                                extraContent={
+                                                    card.is_in_requirement ? (
+                                                        <div className="mt-1 p-2 rounded-xl bg-destructive/15 border border-destructive/30 space-y-1">
+                                                            <div className="flex items-center justify-between text-[11px] font-semibold text-destructive">
+                                                                <span className="flex items-center gap-1">
+                                                                    <AlertTriangle className="size-3 shrink-0" />
+                                                                    <span>Exigência Técnica</span>
+                                                                </span>
+                                                                <span className="font-mono text-[10px]">
+                                                                    {card.days_remaining} dias
+                                                                </span>
                                                             </div>
                                                             {card.requirement_notes && (
                                                                 <p className="text-[10px] text-on-surface-variant line-clamp-2">
                                                                     {card.requirement_notes}
                                                                 </p>
                                                             )}
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                className="w-full h-7 text-[10px] text-tertiary border-tertiary/40 bg-secondary-container/50 hover:bg-secondary-container mt-1"
-                                                                onClick={() => handleResolveRequirement(card.id)}
-                                                            >
-                                                                <CheckCircle2 className="size-3 mr-1" />
-                                                                Concluir Exigência
-                                                            </Button>
                                                         </div>
-                                                    )}
-
-                                                    {/* Ações */}
-                                                    <div className="pt-2 flex items-center justify-between border-t border-border-subtle">
-                                                        {!card.is_in_requirement && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                className="h-6 px-2 text-[10px] text-destructive hover:bg-destructive/15"
-                                                                onClick={() => handleOpenRequirementModal(card)}
-                                                            >
-                                                                <ShieldAlert className="size-3 mr-1" />
-                                                                Notificar
-                                                            </Button>
-                                                        )}
-
-                                                        <Button
-                                                            variant="glass"
-                                                            size="sm"
-                                                            className="h-6 px-2.5 text-[10px] ml-auto text-primary hover:text-white"
-                                                            onClick={() => handleAdvanceStage(card.id, card.current_stage)}
+                                                    ) : null
+                                                }
+                                                statusLabel="Etapa Regulatória"
+                                                statusText={card.current_stage}
+                                                assigneeAvatar={<span className="text-[9px] font-mono">REG</span>}
+                                                primaryAction={
+                                                    card.is_in_requirement ? (
+                                                        <button
+                                                            type="button"
+                                                            title="Concluir Exigência Técnica"
+                                                            onClick={() => handleResolveRequirement(card.id)}
+                                                            className="size-10 rounded-full bg-tertiary text-surface-container-lowest hover:bg-emerald-400 flex items-center justify-center shadow-[0_4px_16px_rgba(0,228,117,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-tertiary/40"
                                                         >
-                                                            <span>Avançar</span>
-                                                            <ArrowRight className="size-3 ml-1" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                            <CheckCircle2 className="size-4 text-emerald-950 shrink-0 font-bold" />
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            title="Avançar Etapa"
+                                                            onClick={() => handleAdvanceStage(card.id, card.current_stage)}
+                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
+                                                        >
+                                                            <ArrowRight className="size-4 shrink-0" />
+                                                        </button>
+                                                    )
+                                                }
+                                            />
                                         ))
                                     )}
                                 </div>

@@ -5,6 +5,7 @@ import { MetricCard } from '@/components/ui/metric-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
+import { KanbanCard } from '@/components/kanban/kanban-card';
 import {
     Table,
     TableBody,
@@ -634,7 +635,7 @@ export function ProjectDataGrid({
                                                         : null;
 
                                                 return (
-                                                    <div
+                                                    <KanbanCard
                                                         key={project.id}
                                                         draggable
                                                         onDragStart={(e) => {
@@ -649,94 +650,66 @@ export function ProjectDataGrid({
                                                             setSelectedProjectForDetail(project);
                                                             if (onSelectProject) onSelectProject(project);
                                                         }}
-                                                        className="group relative bg-surface-container-low rounded-xl p-3 shadow-xs hover:border-primary/40 hover:bg-surface-container transition-all cursor-pointer border border-border-subtle flex flex-col gap-2.5"
-                                                    >
-                                                        {/* Topo do Card: Código e Potência */}
-                                                        <div className="flex items-center justify-between gap-1">
-                                                            <span className="font-mono text-xs font-bold text-primary">
-                                                                {project.code}
-                                                            </span>
-                                                            <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-secondary border border-border-subtle">
-                                                                {project.power_kwp} kWp
-                                                            </span>
-                                                        </div>
-
-                                                        {/* Nome do Cliente */}
-                                                        <div>
-                                                            <h3 className="text-xs font-semibold text-on-surface leading-snug group-hover:text-primary transition-colors line-clamp-1">
-                                                                {project.client_name}
-                                                            </h3>
-                                                            <div className="flex items-center justify-between text-[11px] text-on-surface-variant mt-1">
-                                                                <span className="flex items-center gap-1 truncate max-w-[120px]">
-                                                                    <Building2 className="size-3 text-secondary shrink-0" />
-                                                                    <span className="truncate">{project.city}/{project.state}</span>
-                                                                </span>
-                                                                <span className="font-mono text-[10px] bg-surface-container px-1.5 py-0.5 rounded border border-border-subtle text-on-surface-variant/90">
-                                                                    {project.consumer_unit_code || 'Sem UC'}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Barra de Avanço da Etapa */}
-                                                        <div className="space-y-1">
-                                                            <div className="flex items-center justify-between text-[10px] text-on-surface-variant font-mono">
-                                                                <span>Avanço</span>
-                                                                <span className="font-bold text-on-surface">
-                                                                    {col.progressPercentage}%
-                                                                </span>
-                                                            </div>
-                                                            <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                                                                <div
-                                                                    className="h-full rounded-full transition-all duration-300"
-                                                                    style={{
-                                                                        width: `${col.progressPercentage}%`,
-                                                                        backgroundColor:
-                                                                            col.id === 'Em Obra'
-                                                                                ? '#ff6400'
-                                                                                : col.id === 'Comissionamento' || col.id === 'Concluido'
-                                                                                ? '#00e475'
-                                                                                : '#a2d1bb',
-                                                                    }}
-                                                                />
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Rodapé do Card: Engenheiro Responsável e Ações Rápidas */}
-                                                        <div
-                                                            className="flex items-center justify-between pt-2 border-t border-border-subtle/60"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                        >
-                                                            <div className="flex items-center gap-1.5">
-                                                                <div className="size-5 rounded-full bg-secondary-container text-secondary text-[9px] font-bold flex items-center justify-center border border-secondary/30">
-                                                                    {getEngineerInitials(project.responsible_engineer?.name)}
+                                                        clientName={<span className="font-mono text-xs font-bold text-primary">{project.code}</span>}
+                                                        subtitle={`${project.city || ''}/${project.state || ''} • UC: ${project.consumer_unit_code || 'Sem UC'}`}
+                                                        alertTooltip={`Usina ${project.code} • ${project.power_kwp} kWp`}
+                                                        onOpenDetails={() => {
+                                                            setSelectedProjectForDetail(project);
+                                                            if (onSelectProject) onSelectProject(project);
+                                                        }}
+                                                        heroIcon={<Building2 className="size-5 text-secondary" />}
+                                                        title={project.client_name}
+                                                        metricLabel="Potência"
+                                                        metricValue={`${project.power_kwp} kWp`}
+                                                        extraContent={
+                                                            <div className="space-y-1">
+                                                                <div className="flex items-center justify-between text-[10px] text-on-surface-variant font-mono">
+                                                                    <span>Avanço Físico</span>
+                                                                    <span className="font-bold text-on-surface">
+                                                                        {col.progressPercentage}%
+                                                                    </span>
                                                                 </div>
-                                                                <span className="text-[11px] text-on-surface-variant font-medium truncate max-w-[85px]">
-                                                                    {project.responsible_engineer?.name?.replace('Eng. ', '') || 'Designar'}
-                                                                </span>
+                                                                <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+                                                                    <div
+                                                                        className="h-full rounded-full transition-all duration-300"
+                                                                        style={{
+                                                                            width: `${col.progressPercentage}%`,
+                                                                            backgroundColor:
+                                                                                col.id === 'Em Obra'
+                                                                                    ? '#ff6400'
+                                                                                    : col.id === 'Comissionamento' || col.id === 'Concluido'
+                                                                                    ? '#00e475'
+                                                                                    : '#a2d1bb',
+                                                                        }}
+                                                                    />
+                                                                </div>
                                                             </div>
-
-                                                            <div className="flex items-center gap-1">
-                                                                {nextStage && (
-                                                                    <button
-                                                                        type="button"
-                                                                        title={`Avançar para ${nextStage}`}
-                                                                        onClick={() => handleAdvanceStage(project)}
-                                                                        className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
-                                                                    >
-                                                                        <ArrowRight className="size-3.5" />
-                                                                    </button>
-                                                                )}
-
+                                                        }
+                                                        statusLabel="Status Operacional"
+                                                        statusText={project.status}
+                                                        primaryAction={
+                                                            nextStage ? (
+                                                                <button
+                                                                    type="button"
+                                                                    title={`Avançar para ${nextStage}`}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleAdvanceStage(project);
+                                                                    }}
+                                                                    className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
+                                                                >
+                                                                    <ArrowRight className="size-4 shrink-0" />
+                                                                </button>
+                                                            ) : (
                                                                 <DropdownMenu>
                                                                     <DropdownMenuTrigger asChild>
-                                                                        <Button
-                                                                            variant="ghost"
-                                                                            size="sm"
-                                                                            className="h-6 px-1.5 text-[10px] text-on-surface-variant hover:text-primary hover:bg-surface-container-high gap-0.5"
+                                                                        <button
+                                                                            type="button"
+                                                                            title="Alterar Status"
+                                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
                                                                         >
-                                                                            <span>Mover</span>
-                                                                            <ChevronDown className="size-3" />
-                                                                        </Button>
+                                                                            <ChevronDown className="size-4 shrink-0" />
+                                                                        </button>
                                                                     </DropdownMenuTrigger>
                                                                     <DropdownMenuContent
                                                                         align="end"
@@ -754,9 +727,9 @@ export function ProjectDataGrid({
                                                                         ))}
                                                                     </DropdownMenuContent>
                                                                 </DropdownMenu>
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                                            )
+                                                        }
+                                                    />
                                                 );
                                             })
                                         )}
