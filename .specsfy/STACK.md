@@ -13,7 +13,7 @@ uma. Preserve decisões humanas nas seções livres deste arquivo.
 
 ## Decisões e observações do projeto
 
-- **Backend:** Laravel (PHP) servido via Laravel Octane com Open Swoole para alta performance.
+- **Backend:** Laravel (PHP ^8.5 / runtime 8.5.12) servido via Laravel Octane com Open Swoole para alta performance.
 - **Frontend:** React com Tailwind CSS e componentes shadcn/ui.
 - **Padrão de Interface:** Ações rápidas (novo RDO, nova revisão, novo lead) abrem em Painéis Laterais (Sheets/Drawers), enquanto o Dashboard do Projeto e os Funis utilizam páginas dedicadas com DataGrid e Kanbans.
 - **Persistência de Dados:** PostgreSQL hospedado e gerenciado no Supabase, conectado via Transaction Pooler (porta 6543 / PgBouncer) para compatibilidade ideal com os workers persistentes do Laravel Octane, com migrations versionadas obrigatórias.

@@ -61,7 +61,7 @@
 | Terceiro | opcional | @tailwindcss/oxide-win32-x64-msvc | ^4.0.1 | Finalidade não descrita nos metadados locais. | https://github.com/tailwindlabs/tailwindcss | https://github.com/tailwindlabs/tailwindcss |
 | Terceiro | opcional | lightningcss-linux-x64-gnu | ^1.29.1 | Finalidade não descrita nos metadados locais. |  | — |
 | Terceiro | opcional | lightningcss-win32-x64-msvc | ^1.29.1 | A CSS parser, transformer, and minifier written in Rust | https://github.com/parcel-bundler/lightningcss | https://github.com/parcel-bundler/lightningcss |
-| Composer | produção | php | ^8.3 | Finalidade não descrita nos metadados locais. |  | — |
+| Composer | produção | php | ^8.5 | Finalidade não descrita nos metadados locais. |  | — |
 | Composer | produção | inertiajs/inertia-laravel | ^3.0 | Finalidade não descrita nos metadados locais. |  | — |
 | Composer | produção | laravel/chisel | ^0.1.0 | Finalidade não descrita nos metadados locais. |  | — |
 | Composer | produção | laravel/fortify | ^1.37.2 | Finalidade não descrita nos metadados locais. |  | — |

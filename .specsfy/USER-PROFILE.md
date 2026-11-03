@@ -45,6 +45,7 @@ produção.
 | Almoxarifado / Destino | Destino das saídas e retiradas | Usina/Projeto ativa (com apropriação de custos), Consumo Interno / Galpão, ou Outro Fim (com justificativa textual livre) | Conversa atual | 2026-10-01 |
 | Almoxarifado / Cadastro | Cadastro e carga inicial de itens | Cadastro individual ágil via painel lateral (Sheet) e suporte a importação em lote via planilha (CSV/Excel) | Conversa atual | 2026-10-01 |
 | Projetos / Interface | Colunas do Kanban de Usinas & Projetos | Versão simplificada com 4 colunas: Engenharia, Em Obra, Concluído e Pós-Venda | Conversa atual | 2026-11-03 |
+| Stack / Runtime | Versão do PHP | Atualizado para PHP 8.5.12 (workspace herd-lite) e dependência no composer.json para ^8.5 | Conversa atual | 2026-11-03 |
 
 ## Uso pelo setup
 
