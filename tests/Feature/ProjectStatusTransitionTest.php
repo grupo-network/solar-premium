@@ -43,3 +43,16 @@ test('assegura tempo de resposta da transicao inferior a 200ms para NFR-003', fu
 
     expect($durationMs)->toBeLessThan(200.0);
 });
+
+test('suporta o ciclo simplificado de 4 colunas do Kanban de Usinas e Projetos', function () {
+    // SPECSFY: US-002 FR-002 NFR-003 AC-006
+    $service = new ProjectStatusTransitionService;
+    $engineer = new User(['id' => 12, 'name' => 'Engenheiro Carlos']);
+    $project = new Project(['id' => 1, 'status' => 'Engenharia']);
+
+    foreach (['Em Obra', 'Concluído', 'Pós-Venda'] as $stage) {
+        $result = $service->transitionStatus($project, $stage, $engineer, "Avanco para {$stage}");
+        expect($project->status)->toBe($stage);
+        expect($result['new_status'])->toBe($stage);
+    }
+});

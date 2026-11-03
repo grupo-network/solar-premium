@@ -34,12 +34,17 @@ class Project extends Model
     ];
 
     public const MACRO_STATUSES = [
+        'Engenharia',
+        'Em Obra',
+        'Concluído',
+        'Pós-Venda',
+        // Compatibilidade retroativa de status macro
         'Em Engenharia',
         'Em Homologacao',
         'Em Suprimentos',
-        'Em Obra',
         'Comissionamento',
         'Concluido',
+        'Pos-Venda',
     ];
 
     public function responsibleEngineer(): BelongsTo

@@ -68,7 +68,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Agropecuária Santa Maria',
         consumer_unit_code: 'UC-98765432',
         power_kwp: 50.0,
-        status: 'Em Homologacao',
+        status: 'Engenharia',
         responsible_engineer: { id: 12, name: 'Eng. Carlos Eduardo' },
         responsible_engineer_id: 12,
         city: 'Ribeirão Preto',
@@ -92,7 +92,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Posto e Conveniência Rota Solar',
         consumer_unit_code: 'UC-55443322',
         power_kwp: 30.5,
-        status: 'Em Engenharia',
+        status: 'Engenharia',
         responsible_engineer: { id: 12, name: 'Eng. Carlos Eduardo' },
         responsible_engineer_id: 12,
         city: 'Sorocaba',
@@ -104,7 +104,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Condomínio Residencial Bella Vista',
         consumer_unit_code: 'UC-99887766',
         power_kwp: 120.0,
-        status: 'Comissionamento',
+        status: 'Concluído',
         responsible_engineer: { id: 99, name: 'Eng. Fernando Souza' },
         responsible_engineer_id: 99,
         city: 'São Carlos',
@@ -116,7 +116,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Cooperativa Agrícola Holambra',
         consumer_unit_code: 'UC-33445566',
         power_kwp: 65.0,
-        status: 'Em Suprimentos',
+        status: 'Em Obra',
         responsible_engineer: { id: 12, name: 'Eng. Carlos Eduardo' },
         responsible_engineer_id: 12,
         city: 'Holambra',
@@ -128,7 +128,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Centro Logístico Anhanguera',
         consumer_unit_code: 'UC-77889900',
         power_kwp: 250.0,
-        status: 'Concluido',
+        status: 'Pós-Venda',
         responsible_engineer: { id: 99, name: 'Eng. Fernando Souza' },
         responsible_engineer_id: 99,
         city: 'Jundiaí',
@@ -140,7 +140,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Vinícola Serra da Mantiqueira',
         consumer_unit_code: 'UC-44556677',
         power_kwp: 85.0,
-        status: 'Em Engenharia',
+        status: 'Concluído',
         responsible_engineer: { id: 12, name: 'Eng. Carlos Eduardo' },
         responsible_engineer_id: 12,
         city: 'São Bento do Sapucaí',
@@ -152,7 +152,7 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
         client_name: 'Frigorífico Boi Gordo',
         consumer_unit_code: 'UC-88990011',
         power_kwp: 180.0,
-        status: 'Em Obra',
+        status: 'Pós-Venda',
         responsible_engineer: { id: 99, name: 'Eng. Fernando Souza' },
         responsible_engineer_id: 99,
         city: 'Barretos',
@@ -161,13 +161,32 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
 ];
 
 const MACRO_STATUSES = [
-    'Em Engenharia',
-    'Em Homologacao',
-    'Em Suprimentos',
+    'Engenharia',
     'Em Obra',
-    'Comissionamento',
-    'Concluido',
+    'Concluído',
+    'Pós-Venda',
 ];
+
+function normalizeProjectStatus(status: string): string {
+    switch (status) {
+        case 'Engenharia':
+        case 'Em Engenharia':
+        case 'Em Homologacao':
+        case 'Em Suprimentos':
+            return 'Engenharia';
+        case 'Em Obra':
+        case 'Comissionamento':
+            return 'Em Obra';
+        case 'Concluído':
+        case 'Concluido':
+            return 'Concluído';
+        case 'Pós-Venda':
+        case 'Pos-Venda':
+            return 'Pós-Venda';
+        default:
+            return 'Engenharia';
+    }
+}
 
 interface KanbanColumnConfig {
     id: string;
@@ -180,48 +199,33 @@ interface KanbanColumnConfig {
 
 const KANBAN_COLUMNS: KanbanColumnConfig[] = [
     {
-        id: 'Em Engenharia',
+        id: 'Engenharia',
         title: 'Engenharia',
-        subtitle: 'Projetos & Memoriais',
+        subtitle: 'Projetos & Homologação',
         dotColor: 'bg-secondary',
-        progressPercentage: 20,
-    },
-    {
-        id: 'Em Homologacao',
-        title: 'Homologação',
-        subtitle: 'Distribuidora',
-        dotColor: 'bg-primary',
-        glowClass: 'shadow-[0_0_8px_rgba(255,100,0,0.5)]',
-        progressPercentage: 40,
-    },
-    {
-        id: 'Em Suprimentos',
-        title: 'Suprimentos',
-        subtitle: 'Logística & Módulos',
-        dotColor: 'bg-amber-400',
-        progressPercentage: 60,
+        progressPercentage: 25,
     },
     {
         id: 'Em Obra',
         title: 'Em Obra',
-        subtitle: 'Montagem Canteiro',
+        subtitle: 'Montagem & Canteiro',
         dotColor: 'bg-primary-container',
         glowClass: 'shadow-[0_0_8px_#ff6400]',
-        progressPercentage: 75,
+        progressPercentage: 65,
     },
     {
-        id: 'Comissionamento',
-        title: 'Comissionamento',
-        subtitle: 'Testes de Carga',
-        dotColor: 'bg-tertiary',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
-        progressPercentage: 90,
-    },
-    {
-        id: 'Concluido',
+        id: 'Concluído',
         title: 'Concluído',
         subtitle: 'Operando no Grid',
         dotColor: 'bg-emerald-400',
+        glowClass: 'shadow-[0_0_8px_#00e475]',
+        progressPercentage: 100,
+    },
+    {
+        id: 'Pós-Venda',
+        title: 'Pós-Venda',
+        subtitle: 'O&M & Garantia',
+        dotColor: 'bg-tertiary',
         glowClass: 'shadow-[0_0_8px_#00e475]',
         progressPercentage: 100,
     },
@@ -237,7 +241,9 @@ export function ProjectDataGrid({
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('todos');
     const [viewMode, setViewMode] = useState<ViewMode>('kanban');
-    const [localProjects, setLocalProjects] = useState<ProjectItem[]>(projects);
+    const [localProjects, setLocalProjects] = useState<ProjectItem[]>(() =>
+        projects.map((p) => ({ ...p, status: normalizeProjectStatus(p.status) }))
+    );
     const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
     const [draggedProjectId, setDraggedProjectId] = useState<number | null>(null);
     const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<ProjectItem | null>(null);
@@ -249,14 +255,14 @@ export function ProjectDataGrid({
     const [newPower, setNewPower] = useState('');
     const [newUc, setNewUc] = useState('');
     const [newCity, setNewCity] = useState('');
-    const [newStatus, setNewStatus] = useState('Em Engenharia');
+    const [newStatus, setNewStatus] = useState('Engenharia');
 
     // Sincronização da barra de rolagem horizontal superior das colunas Kanban
     const topScrollRef = useRef<HTMLDivElement>(null);
     const mainScrollRef = useRef<HTMLDivElement>(null);
     const isSyncingTopScroll = useRef(false);
     const isSyncingMainScroll = useRef(false);
-    const [scrollTrackWidth, setScrollTrackWidth] = useState(1850);
+    const [scrollTrackWidth, setScrollTrackWidth] = useState(1220);
 
     useEffect(() => {
         if (viewMode !== 'kanban') return;
@@ -336,11 +342,10 @@ export function ProjectDataGrid({
     const metrics = useMemo(() => {
         const total = scopedProjects.length;
         const totalPower = scopedProjects.reduce((acc, p) => acc + (p.power_kwp || 0), 0);
-        const inEngineering = scopedProjects.filter((p) => p.status === 'Em Engenharia').length;
-        const inHomologation = scopedProjects.filter((p) => p.status === 'Em Homologacao').length;
+        const inEngineering = scopedProjects.filter((p) => p.status === 'Engenharia').length;
         const inConstruction = scopedProjects.filter((p) => p.status === 'Em Obra').length;
 
-        return { total, totalPower: totalPower.toFixed(1), inEngineering, inHomologation, inConstruction };
+        return { total, totalPower: totalPower.toFixed(1), inEngineering, inConstruction };
     }, [scopedProjects]);
 
     const handleStatusTransition = (projectId: number, newStatusVal: string) => {
@@ -389,18 +394,17 @@ export function ProjectDataGrid({
 
     const getStatusPill = (status: string) => {
         switch (status) {
+            case 'Engenharia':
             case 'Em Engenharia':
-                return <StatusPill status="review" label="Em Engenharia" />;
-            case 'Em Homologacao':
-                return <StatusPill status="active" label="Em Homologação" />;
-            case 'Em Suprimentos':
-                return <StatusPill status="warning" label="Em Suprimentos" />;
+                return <StatusPill status="review" label="Engenharia" />;
             case 'Em Obra':
                 return <StatusPill status="progress" label="Em Obra" />;
-            case 'Comissionamento':
-                return <StatusPill status="live" label="Comissionamento" />;
+            case 'Concluído':
             case 'Concluido':
                 return <StatusPill status="completed" label="Concluído" />;
+            case 'Pós-Venda':
+            case 'Pos-Venda':
+                return <StatusPill status="live" label="Pós-Venda" />;
             default:
                 return <StatusPill status="neutral" label={status} />;
         }
@@ -461,10 +465,10 @@ export function ProjectDataGrid({
 
                 <MetricCard
                     className="p-3"
-                    title="Fase de Homologação"
-                    value={metrics.inHomologation}
+                    title="Engenharia"
+                    value={metrics.inEngineering}
                     trend="No Prazo"
-                    trendLabel="Distribuidora"
+                    trendLabel="Projetos & Homologação"
                     icon={FileCheck}
                     iconColor="tertiary"
                     progress={100}
@@ -528,7 +532,7 @@ export function ProjectDataGrid({
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                                     }`}
                                 >
-                                    {status.replace('Em ', '')} ({count})
+                                    {status} ({count})
                                 </button>
                             );
                         })}
@@ -543,7 +547,7 @@ export function ProjectDataGrid({
                 </div>
             </div>
 
-            {/* VISÃO KANBAN COM BARRA DE ROLAGEM NO TOPO, LARGURA +20% (295px-350px) E ALTURA FIXA (630px) */}
+            {/* VISÃO KANBAN SIMPLIFICADA COM 4 COLUNAS, BARRA DE ROLAGEM NO TOPO E ALTURA FIXA (630px) */}
             {viewMode === 'kanban' ? (
                 <div className="space-y-1.5">
                     {/* Barra de Rolagem Horizontal no TOPO das Colunas */}
@@ -562,7 +566,7 @@ export function ProjectDataGrid({
                         onScroll={handleMainScroll}
                         className="overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                        <div className="flex gap-3.5 min-w-[1850px] 2xl:min-w-0 items-start">
+                        <div className="flex gap-3.5 min-w-[1220px] xl:min-w-0 items-start">
                             {KANBAN_COLUMNS.map((col) => {
                             const stageProjects = filteredProjects.filter((p) => p.status === col.id);
                             const stagePower = stageProjects
@@ -586,7 +590,7 @@ export function ProjectDataGrid({
                                             handleStatusTransition(pId, col.id);
                                         }
                                     }}
-                                    className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] max-w-[350px] shadow-xs transition-all duration-150 overflow-hidden ${
+                                    className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] shadow-xs transition-all duration-150 overflow-hidden ${
                                         isDropTarget
                                             ? 'border-primary shadow-md bg-surface-container-high/40 ring-1 ring-primary/40'
                                             : 'border-border-subtle'
@@ -598,7 +602,7 @@ export function ProjectDataGrid({
                                             <div className="flex items-center gap-1.5 truncate">
                                                 <span
                                                     className={`size-2 rounded-full shrink-0 ${col.dotColor} ${col.glowClass || ''} ${
-                                                        col.id === 'Em Obra' || col.id === 'Comissionamento'
+                                                        col.id === 'Em Obra' || col.id === 'Pós-Venda'
                                                             ? 'animate-pulse'
                                                             : ''
                                                     }`}
@@ -677,7 +681,7 @@ export function ProjectDataGrid({
                                                                             backgroundColor:
                                                                                 col.id === 'Em Obra'
                                                                                     ? '#ff6400'
-                                                                                    : col.id === 'Comissionamento' || col.id === 'Concluido'
+                                                                                    : col.id === 'Concluído' || col.id === 'Pós-Venda'
                                                                                     ? '#00e475'
                                                                                     : '#a2d1bb',
                                                                         }}

@@ -253,10 +253,10 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Componentes | resources/js/components/heading.tsx | Heading |
 | Componentes | resources/js/components/input-error.tsx | InputError |
 | Componentes | resources/js/components/invite-member-modal.tsx | InviteMemberModal |
+| Componentes | resources/js/components/kanban/kanban-card.tsx | KanbanCardProps, KanbanCard, KanbanCardActionButton |
 | Componentes | resources/js/components/leave-team-modal.tsx | LeaveTeamModal |
 | Componentes | resources/js/components/manage-passkeys.tsx | EmptyState, ManagePasskeys |
 | Componentes | resources/js/components/manage-two-factor.tsx | ManageTwoFactor |
 | Componentes | resources/js/components/nav-footer.tsx | NavFooter |
 | Componentes | resources/js/components/nav-main.tsx | NavMain |
-| Componentes | resources/js/components/nav-user.tsx | NavUser |
 <!-- specsfy:documentator:end -->
