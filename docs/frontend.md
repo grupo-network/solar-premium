@@ -128,3 +128,12 @@
 | resources\js\pages\Tooling\ToolSheet.tsx |
 | resources\js\pages\welcome.tsx |
 <!-- specsfy:documentator:end -->
+
+## Notas de Evolução dos Componentes
+
+### CRM - OpportunityDetailSheet
+- **Edição em Linha Isolada**: Substituída a ativação em massa de todos os campos por edição atômica pontual (`editingField`).
+- **Acionamento por Duplo Clique**: Cada campo editável suporta duplo clique (`onDoubleClick`) para entrar em modo de edição diretamente no componente alvo.
+- **Teclas de Atalho e Ações**: Confirmação via tecla `Enter` (ou `Ctrl+Enter` para observações) e cancelamento via `Escape` ou botões inline de confirmação (`Check`) e descarte (`X`).
+- **Limpeza Visual da Aba Lateral**: Removido o bloco redundante de seletor de etapa e badge de edição do cabeçalho superior, bem como o rodapé inferior fixo (ações e textos institucionais), proporcionando uma interface mais limpa e focada no conteúdo.
+- **Reorganização dos Indicadores Técnicos**: Card "Consultor" removido da faixa executiva e ordem dos indicadores ajustada para fluxo técnico: 1º Consumo Médio, 2º Potência Estimada e 3º Valor Previsto, distribuídos em grid equilibrado de 3 colunas.
