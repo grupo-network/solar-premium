@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import {
     Sheet,
     SheetContent,
@@ -8,11 +8,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { StatusPill, type StatusPillProps } from '@/components/ui/status-pill';
 import { ProposalSimulatorSheet } from './ProposalSimulatorSheet';
 import {
     Zap,
-    DollarSign,
-    Calendar,
     Phone,
     Mail,
     User,
@@ -27,6 +26,11 @@ import {
     Pencil,
     Check,
     X,
+    Filter,
+    XCircle,
+    CalendarCheck,
+    Sparkles,
+    TrendingUp,
 } from 'lucide-react';
 import type { CommercialOpportunity, CrmStageId } from './Index';
 
@@ -41,20 +45,66 @@ interface OpportunityDetailSheetProps {
 
 type SheetTab = 'visao_geral' | 'unidade_consumidora' | 'propostas' | 'timeline';
 
-export function OpportunityDetailSheet({
-    opportunity,
-    open,
-    onOpenChange,
-    onSaveOpportunity,
-}: OpportunityDetailSheetProps) {
-    if (!opportunity) return null;
+interface OpportunityFormData {
+    client_name: string;
+    estimated_value: number;
+    estimated_kwp: number;
+    consumption_kwh: number;
+    city: string;
+    state: string;
+    contact_name: string;
+    contact_phone: string;
+    contact_email: string;
+    distributor: string;
+    consumer_unit_code: string;
+    tariff_class: string;
+    installation_type: CommercialOpportunity['installation_type'];
+    contracted_demand: string;
+    notes: string;
+}
 
-    const [activeTab, setActiveTab] = useState<SheetTab>('visao_geral');
-    const [editingField, setEditingField] = useState<string | null>(null);
-    const [savedNotice, setSavedNotice] = useState(false);
+const STAGE_STATUS_MAP: Record<CrmStageId, NonNullable<StatusPillProps['status']>> = {
+    Prospecção: 'neutral',
+    'Visita Técnica': 'review',
+    'Proposta Enviada': 'progress',
+    Negociação: 'active',
+    'Contrato Assinado': 'live',
+    Perdido: 'critical',
+};
 
-    // Estado do formulário de dados editáveis da oportunidade
-    const [formData, setFormData] = useState({
+const TAB_ITEMS: Array<{ id: SheetTab; label: string }> = [
+    { id: 'visao_geral', label: 'Visão Geral' },
+    { id: 'unidade_consumidora', label: 'Dados UC & Fatura' },
+    { id: 'propostas', label: 'Propostas' },
+    { id: 'timeline', label: 'Histórico' },
+];
+
+/**
+ * Monta o estado inicial do formulário editável a partir dos dados da oportunidade,
+ * preenchendo valores padrão coerentes quando os campos opcionais estiverem vazios.
+ */
+function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFormData {
+    if (!opportunity) {
+        return {
+            client_name: '',
+            estimated_value: 0,
+            estimated_kwp: 0,
+            consumption_kwh: 0,
+            city: '',
+            state: '',
+            contact_name: '',
+            contact_phone: '',
+            contact_email: '',
+            distributor: '',
+            consumer_unit_code: '',
+            tariff_class: 'Grupo B3 (Comercial BT)',
+            installation_type: 'Telhado Metálico',
+            contracted_demand: '',
+            notes: '',
+        };
+    }
+
+    return {
         client_name: opportunity.client_name,
         estimated_value: opportunity.estimated_value,
         estimated_kwp: opportunity.estimated_kwp,
@@ -87,73 +137,106 @@ export function OpportunityDetailSheet({
         notes:
             opportunity.notes ||
             'Cliente demonstrou forte interesse em redução de custo operacional da conta de energia. Possui telhado com boa orientação norte e disponibilidade de espaço no solo para expansão futura. Apresentada simulação com opções de financiamento bancário com carência de 90 dias.',
-    });
+    };
+}
 
-    // Sincroniza o estado do formulário sempre que a oportunidade selecionada mudar
-    useEffect(() => {
-        if (opportunity) {
-            setFormData({
-                client_name: opportunity.client_name,
-                estimated_value: opportunity.estimated_value,
-                estimated_kwp: opportunity.estimated_kwp,
-                consumption_kwh: opportunity.consumption_kwh,
-                city: opportunity.city,
-                state: opportunity.state,
-                contact_name: opportunity.contact_name || '',
-                contact_phone: opportunity.contact_phone || '(16) 99842-1200',
-                contact_email:
-                    opportunity.contact_email ||
-                    `comercial@${opportunity.client_name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.br`,
-                distributor:
-                    opportunity.distributor ||
-                    (opportunity.state === 'SP' ? 'CPFL Paulista' : 'Enel Distribuição'),
-                consumer_unit_code:
-                    opportunity.consumer_unit_code || `UC-${opportunity.id}93821`,
-                tariff_class:
-                    opportunity.tariff_class ||
-                    (opportunity.consumption_kwh > 10000
-                        ? 'Grupo A4 (Verde Comercial)'
-                        : 'Grupo B3 (Comercial BT)'),
-                installation_type:
-                    opportunity.installation_type ||
-                    (opportunity.estimated_kwp > 75 ? 'Solo' : 'Telhado Metálico'),
-                contracted_demand:
-                    opportunity.contracted_demand ||
-                    (opportunity.consumption_kwh > 10000
-                        ? '75 kW (Ponta/Fora Ponta)'
-                        : 'Trifásico 100A (220/127V)'),
-                notes:
-                    opportunity.notes ||
-                    'Cliente demonstrou forte interesse em redução de custo operacional da conta de energia. Possui telhado com boa orientação norte e disponibilidade de espaço no solo para expansão futura. Apresentada simulação com opções de financiamento bancário com carência de 90 dias.',
-            });
-            setEditingField(null);
-        }
-    }, [opportunity]);
+/**
+ * Botões inline reutilizáveis para confirmar ou descartar a edição pontual de um campo.
+ */
+function InlineFieldActions({
+    onSave,
+    onCancel,
+    compact = false,
+}: {
+    onSave: () => void;
+    onCancel: () => void;
+    compact?: boolean;
+}) {
+    const pad = compact ? 'p-1' : 'p-1.5';
+    return (
+        <>
+            <button
+                type="button"
+                onClick={onSave}
+                className={`${pad} text-tertiary hover:bg-tertiary/10 rounded cursor-pointer shrink-0 transition-colors`}
+                title="Salvar (Enter)"
+                aria-label="Salvar alteração"
+            >
+                <Check className="size-3.5" />
+            </button>
+            <button
+                type="button"
+                onClick={onCancel}
+                className={`${pad} text-destructive hover:bg-destructive/10 rounded cursor-pointer shrink-0 transition-colors`}
+                title="Cancelar (Esc)"
+                aria-label="Cancelar alteração"
+            >
+                <X className="size-3.5" />
+            </button>
+        </>
+    );
+}
 
+/**
+ * Drawer lateral de detalhes da oportunidade comercial do CRM em layout Cockpit dividido.
+ * Suporta edição isolada em linha via duplo clique em cada campo técnico, comercial ou de UC.
+ */
+export function OpportunityDetailSheet({
+    opportunity,
+    open,
+    onOpenChange,
+    onUpdateStage,
+    onSaveOpportunity,
+}: OpportunityDetailSheetProps) {
+    const [activeTab, setActiveTab] = useState<SheetTab>('visao_geral');
+    const [editingField, setEditingField] = useState<string | null>(null);
+    const [savedNotice, setSavedNotice] = useState(false);
+    const [formData, setFormData] = useState<OpportunityFormData>(() => buildFormData(opportunity));
     const [newComment, setNewComment] = useState('');
     const [localComments, setLocalComments] = useState<
         Array<{ id: number; author: string; text: string; time: string; type: string }>
-    >([
-        {
-            id: 1,
-            author: opportunity.sales_rep.name,
-            text: `Oportunidade cadastrada via ${opportunity.lead_source}. Primeiro contato realizado com sucesso.`,
-            time: '2 dias atrás',
-            type: 'contato',
-        },
-        {
-            id: 2,
-            author: 'Engenharia Fotovoltaica',
-            text: `Pré-dimensionamento realizado para ${opportunity.estimated_kwp.toFixed(1)} kWp considerando consumo de ${opportunity.consumption_kwh.toLocaleString('pt-BR')} kWh/mês.`,
-            time: '1 dia atrás',
-            type: 'proposta',
-        },
-    ]);
+    >([]);
+    const tabRefs = useRef<Partial<Record<SheetTab, HTMLButtonElement | null>>>({});
+
+    // Sincroniza formulário e timeline local sempre que a oportunidade selecionada mudar
+    useEffect(() => {
+        if (!opportunity) {
+            return;
+        }
+        setFormData(buildFormData(opportunity));
+        setEditingField(null);
+        setLocalComments([
+            {
+                id: 1,
+                author: opportunity.sales_rep.name,
+                text: `Oportunidade cadastrada via ${opportunity.lead_source}. Primeiro contato realizado com sucesso.`,
+                time: '2 dias atrás',
+                type: 'contato',
+            },
+            {
+                id: 2,
+                author: 'Engenharia Fotovoltaica',
+                text: `Pré-dimensionamento realizado para ${opportunity.estimated_kwp.toFixed(1)} kWp considerando consumo de ${opportunity.consumption_kwh.toLocaleString('pt-BR')} kWh/mês.`,
+                time: '1 dia atrás',
+                type: 'proposta',
+            },
+        ]);
+    }, [opportunity]);
+
+    if (!opportunity) {
+        return null;
+    }
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('pt-BR', {
             style: 'currency',
             currency: 'BRL',
+            maximumFractionDigits: 0,
+        }).format(value);
+    };
+
+    const formatCurrencyValue = (value: number) => {
+        return new Intl.NumberFormat('pt-BR', {
             maximumFractionDigits: 0,
         }).format(value);
     };
@@ -173,7 +256,7 @@ export function OpportunityDetailSheet({
             distributor: formData.distributor.trim(),
             consumer_unit_code: formData.consumer_unit_code.trim(),
             tariff_class: formData.tariff_class.trim(),
-            installation_type: formData.installation_type as any,
+            installation_type: formData.installation_type,
             contracted_demand: formData.contracted_demand.trim(),
             notes: formData.notes.trim(),
         };
@@ -187,47 +270,22 @@ export function OpportunityDetailSheet({
     };
 
     const handleCancelEdits = () => {
-        if (opportunity) {
-            setFormData({
-                client_name: opportunity.client_name,
-                estimated_value: opportunity.estimated_value,
-                estimated_kwp: opportunity.estimated_kwp,
-                consumption_kwh: opportunity.consumption_kwh,
-                city: opportunity.city,
-                state: opportunity.state,
-                contact_name: opportunity.contact_name || '',
-                contact_phone: opportunity.contact_phone || '(16) 99842-1200',
-                contact_email:
-                    opportunity.contact_email ||
-                    `comercial@${opportunity.client_name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.br`,
-                distributor:
-                    opportunity.distributor ||
-                    (opportunity.state === 'SP' ? 'CPFL Paulista' : 'Enel Distribuição'),
-                consumer_unit_code:
-                    opportunity.consumer_unit_code || `UC-${opportunity.id}93821`,
-                tariff_class:
-                    opportunity.tariff_class ||
-                    (opportunity.consumption_kwh > 10000
-                        ? 'Grupo A4 (Verde Comercial)'
-                        : 'Grupo B3 (Comercial BT)'),
-                installation_type:
-                    opportunity.installation_type ||
-                    (opportunity.estimated_kwp > 75 ? 'Solo' : 'Telhado Metálico'),
-                contracted_demand:
-                    opportunity.contracted_demand ||
-                    (opportunity.consumption_kwh > 10000
-                        ? '75 kW (Ponta/Fora Ponta)'
-                        : 'Trifásico 100A (220/127V)'),
-                notes:
-                    opportunity.notes ||
-                    'Cliente demonstrou forte interesse em redução de custo operacional da conta de energia. Possui telhado com boa orientação norte e disponibilidade de espaço no solo para expansão futura. Apresentada simulação com opções de financiamento bancário com carência de 90 dias.',
-            });
-        }
+        setFormData(buildFormData(opportunity));
         setEditingField(null);
     };
 
+    const handleFieldKeyDown = (e: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+        if (e.key === 'Enter') {
+            handleSaveEdits();
+        } else if (e.key === 'Escape') {
+            handleCancelEdits();
+        }
+    };
+
     const handleAddComment = () => {
-        if (!newComment.trim()) return;
+        if (!newComment.trim()) {
+            return;
+        }
         const entry = {
             id: Date.now(),
             author: opportunity.sales_rep.name,
@@ -239,109 +297,203 @@ export function OpportunityDetailSheet({
         setNewComment('');
     };
 
+    const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        const currentIndex = TAB_ITEMS.findIndex((t) => t.id === activeTab);
+        let nextIndex: number | null = null;
+
+        if (e.key === 'ArrowRight') {
+            nextIndex = (currentIndex + 1) % TAB_ITEMS.length;
+        } else if (e.key === 'ArrowLeft') {
+            nextIndex = (currentIndex - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
+        } else if (e.key === 'Home') {
+            nextIndex = 0;
+        } else if (e.key === 'End') {
+            nextIndex = TAB_ITEMS.length - 1;
+        }
+
+        if (nextIndex !== null) {
+            e.preventDefault();
+            const nextTab = TAB_ITEMS[nextIndex].id;
+            setActiveTab(nextTab);
+            const btn = tabRefs.current[nextTab];
+            btn?.focus();
+            btn?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+    };
+
+    const estimatedModulesCount = Math.max(1, Math.round((formData.estimated_kwp * 1000) / 585));
+    const estimatedMonthlySavings = Math.max(1, formData.consumption_kwh * 0.85);
+    const estimatedPaybackMonths = Math.min(
+        60,
+        Math.max(24, Math.round(formData.estimated_value / estimatedMonthlySavings))
+    );
+
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="right"
-                className="w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl h-full flex flex-col p-0 overflow-hidden bg-surface-container-low border-l border-border-glass text-on-surface shadow-2xl"
+                className="w-full sm:max-w-3xl md:max-w-4xl lg:max-w-5xl h-full flex flex-col p-0 gap-0 overflow-hidden bg-surface-container-lowest border-l border-border-glass text-on-surface shadow-2xl"
             >
-                {/* TOPO EXECUTIVO DA ABA LATERAL */}
-                <SheetHeader className="p-6 pb-2 bg-surface-container-lowest shrink-0 pr-12">
-                    <div className="flex flex-col gap-3">
-                        {/* Metadados */}
-                        <div className="flex flex-wrap items-center justify-between gap-2.5">
-                            <div className="flex items-center gap-2">
-                                <span className="font-mono text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded border border-primary/20">
-                                    {opportunity.code}
-                                </span>
-                                <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
-                                    Origem: {opportunity.lead_source}
-                                </span>
-                                <span className="text-[11px] text-on-surface-variant/80 hidden sm:flex items-center gap-1">
-                                    <Clock className="size-3 text-secondary shrink-0" />
-                                    <span>Criado em {opportunity.created_at}</span>
-                                </span>
-                            </div>
+                {/* CABEÇALHO EXECUTIVO ENXUTO */}
+                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-gradient-to-b from-surface-container-low to-surface-container-lowest border-b border-border-subtle shrink-0 pr-14">
+                    <div className="flex flex-col gap-2.5">
+                        {/* Linha única de metadados + status vivo */}
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-primary font-semibold tracking-wide bg-primary/10 border border-primary/40 shadow-[0_0_12px_rgba(255,100,0,0.15)]">
+                                {opportunity.code}
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-tertiary font-medium bg-secondary-container/70 border border-tertiary/30">
+                                <Filter className="size-3 shrink-0" />
+                                <span>ORIGEM: {opportunity.lead_source.toUpperCase()}</span>
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface-variant bg-surface-container border border-border-subtle">
+                                <Clock className="size-3 shrink-0 text-secondary" />
+                                <span>Criado em {opportunity.created_at}</span>
+                            </span>
+
+                            <StatusPill
+                                status={STAGE_STATUS_MAP[opportunity.stage]}
+                                size="sm"
+                                label={opportunity.stage}
+                                dotPulse={opportunity.stage !== 'Perdido'}
+                            />
                         </div>
 
                         {/* Aviso de Confirmação de Salvamento */}
                         {savedNotice && (
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-xs animate-in fade-in">
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-tertiary/10 border border-tertiary/30 rounded-lg text-tertiary text-xs animate-in fade-in">
                                 <CheckCircle2 className="size-3.5 shrink-0" />
                                 <span>Informações da oportunidade atualizadas com sucesso!</span>
                             </div>
                         )}
 
-                        {/* Nome do Cliente com Tipografia Editorial Elegante ou Campo Editável */}
-                        {editingField === 'client_name' ? (
-                            <div className="space-y-1 animate-in fade-in">
-                                <Label htmlFor="edit-client-name" className="text-[11px] text-on-surface-variant font-medium">
-                                    Nome da Empresa / Decisor:
-                                </Label>
-                                <div className="flex items-center gap-1.5">
-                                    <Input
-                                        id="edit-client-name"
-                                        autoFocus
-                                        value={formData.client_name}
-                                        onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') handleSaveEdits();
-                                            if (e.key === 'Escape') handleCancelEdits();
-                                        }}
-                                        className="h-9.5 text-base font-semibold bg-surface-container"
-                                    />
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="size-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-400/10 shrink-0"
-                                        onClick={handleSaveEdits}
-                                        title="Salvar (Enter)"
-                                    >
-                                        <Check className="size-4" />
-                                    </Button>
-                                    <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="size-8 text-rose-400 hover:text-rose-300 hover:bg-rose-400/10 shrink-0"
-                                        onClick={handleCancelEdits}
-                                        title="Cancelar (Esc)"
-                                    >
-                                        <X className="size-4" />
-                                    </Button>
+                        {/* Título Editorial + Resumo Inline */}
+                        <div className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between gap-1.5 min-w-0">
+                            {editingField === 'client_name' ? (
+                                <div className="flex-1 min-w-0 space-y-1 animate-in fade-in">
+                                    <Label htmlFor="edit-client-name" className="text-[11px] text-on-surface-variant font-medium">
+                                        Nome da Empresa / Decisor:
+                                    </Label>
+                                    <div className="flex items-center gap-1.5">
+                                        <Input
+                                            id="edit-client-name"
+                                            autoFocus
+                                            value={formData.client_name}
+                                            onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
+                                            onKeyDown={handleFieldKeyDown}
+                                            className="h-9.5 text-base font-semibold bg-surface-container"
+                                        />
+                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
+                                    </div>
                                 </div>
-                            </div>
-                        ) : (
-                            <div
-                                onDoubleClick={() => setEditingField('client_name')}
-                                title="Duplo clique para editar o nome da empresa"
-                                className="group cursor-pointer flex items-center justify-between gap-2 rounded-xl p-1 -m-1 hover:bg-surface-container-high/40 transition-colors"
-                            >
-                                <SheetTitle className="text-2xl sm:text-3xl font-headline font-semibold text-on-surface tracking-tight leading-tight">
-                                    {formData.client_name}
-                                </SheetTitle>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setEditingField('client_name');
-                                    }}
-                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-on-surface-variant hover:text-primary rounded cursor-pointer"
-                                    title="Editar nome"
+                            ) : (
+                                <div
+                                    onDoubleClick={() => setEditingField('client_name')}
+                                    title="Duplo clique para editar o nome da empresa"
+                                    className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
                                 >
-                                    <Pencil className="size-3.5" />
-                                </button>
-                            </div>
-                        )}
+                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-semibold text-on-surface tracking-tight leading-tight truncate">
+                                        {formData.client_name}
+                                    </SheetTitle>
+                                    <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                </div>
+                            )}
 
-                        {/* FAIXA RESUMO TÉCNICO-FINANCEIRO COM ESPAÇAMENTO GENEROSO (CONSUMO / POTÊNCIA / VALOR) */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-border-subtle/60">
-                            {/* 1. Consumo Médio */}
-                            <div className="bg-surface-container rounded-xl p-3 border border-border-subtle/50 shadow-xs">
-                                <span className="text-[10px] uppercase font-semibold text-on-surface-variant tracking-wider block">
-                                    Consumo Médio
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant shrink-0">
+                                <span>{formData.installation_type || 'Telhado Metálico'}</span>
+                                <span className="text-border-glass">•</span>
+                                <span className="font-mono text-xs">{formData.consumer_unit_code}</span>
+                                <span className="text-border-glass">•</span>
+                                <span className="inline-flex items-center gap-1 text-on-surface">
+                                    <MapPin className="size-3.5 text-primary shrink-0" />
+                                    <span>
+                                        {formData.city}, {formData.state}
+                                    </span>
                                 </span>
+                            </div>
+                        </div>
+                    </div>
+                </SheetHeader>
+
+                {/* CORPO COCKPIT DIVIDIDO (SPLIT-PANEL) */}
+                <main className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-6 sm:px-7 py-5 bg-surface-container-lowest">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* COLUNA ESQUERDA (5 cols): SIDEBAR FIXA DE MÉTRICAS & INDICADORES */}
+                        <aside className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col gap-3.5 min-w-0">
+                            {/* Hero Card KPI: Valor Previsto + Payback */}
+                            <article className="bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl p-5 border border-border-glass/60 shadow-top-rim relative overflow-hidden">
+                                <div className="absolute -right-4 -bottom-4 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+                                <div>
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-2 flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-1.5 text-on-surface font-semibold">
+                                            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400]" />
+                                            VALOR PREVISTO
+                                        </span>
+                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-secondary font-medium border border-border-subtle">
+                                            EST. TURNKEY
+                                        </span>
+                                    </div>
+
+                                    {editingField === 'estimated_value' ? (
+                                        <div className="mt-2 flex items-center gap-1.5 animate-in fade-in">
+                                            <span className="font-mono text-sm font-semibold text-on-surface-variant">R$</span>
+                                            <Input
+                                                type="number"
+                                                autoFocus
+                                                value={formData.estimated_value}
+                                                onChange={(e) =>
+                                                    setFormData({ ...formData, estimated_value: Number(e.target.value) })
+                                                }
+                                                onKeyDown={handleFieldKeyDown}
+                                                className="h-9 text-lg font-mono font-bold bg-surface-container-high px-2.5"
+                                            />
+                                            <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
+                                        </div>
+                                    ) : (
+                                        <div
+                                            onDoubleClick={() => setEditingField('estimated_value')}
+                                            title="Duplo clique para editar o valor previsto"
+                                            className="group cursor-pointer flex items-baseline justify-between gap-2 mt-2 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/40 transition-colors"
+                                        >
+                                            <div className="flex items-baseline gap-1.5">
+                                                <span className="font-mono text-base font-semibold text-on-surface-variant">R$</span>
+                                                <span className="font-mono text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
+                                                    {formatCurrencyValue(formData.estimated_value)}
+                                                </span>
+                                            </div>
+                                            <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-xs">
+                                    <span className="text-on-surface-variant">Retorno Estimado:</span>
+                                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-tertiary bg-secondary-container/80 px-2 py-0.5 rounded border border-tertiary/30">
+                                        <TrendingUp className="size-3 shrink-0" />
+                                        Payback ~{estimatedPaybackMonths} meses
+                                    </span>
+                                </div>
+                            </article>
+
+                            {/* Card Métrica Horizontal: Consumo Médio */}
+                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
+                                <div className="absolute -right-3 -top-3 w-16 h-16 bg-primary/5 rounded-full blur-xl pointer-events-none" />
+                                <div className="min-w-0">
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>CONSUMO MÉDIO</span>
+                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-amber-400 font-semibold border border-border-subtle">
+                                            MÉDIA MENSAL
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] text-on-surface-variant/80 truncate">
+                                        Base de dimensionamento UC
+                                    </p>
+                                </div>
+
                                 {editingField === 'consumption_kwh' ? (
-                                    <div className="mt-1 flex items-center gap-1 animate-in fade-in">
+                                    <div className="flex items-center gap-1 animate-in fade-in shrink-0">
                                         <Input
                                             type="number"
                                             autoFocus
@@ -349,48 +501,45 @@ export function OpportunityDetailSheet({
                                             onChange={(e) =>
                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                             }
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') handleSaveEdits();
-                                                if (e.key === 'Escape') handleCancelEdits();
-                                            }}
-                                            className="h-7 text-xs font-mono font-bold text-amber-400 bg-surface-container-high px-2"
+                                            onKeyDown={handleFieldKeyDown}
+                                            className="h-8 w-24 text-xs font-mono font-bold text-amber-400 bg-surface-container-high px-2"
                                         />
-                                        <button
-                                            onClick={handleSaveEdits}
-                                            className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                            title="Salvar (Enter)"
-                                        >
-                                            <Check className="size-3.5" />
-                                        </button>
-                                        <button
-                                            onClick={handleCancelEdits}
-                                            className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                            title="Cancelar (Esc)"
-                                        >
-                                            <X className="size-3.5" />
-                                        </button>
+                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
                                 ) : (
                                     <div
                                         onDoubleClick={() => setEditingField('consumption_kwh')}
                                         title="Duplo clique para editar o consumo médio"
-                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-0.5"
+                                        className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
-                                        <span className="font-mono text-base sm:text-lg font-bold text-amber-400 block">
-                                            {formData.consumption_kwh.toLocaleString('pt-BR')} kWh
-                                        </span>
-                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                        <div className="flex items-baseline gap-1 font-mono">
+                                            <span className="text-2xl font-bold text-amber-400 tabular-nums">
+                                                {formData.consumption_kwh.toLocaleString('pt-BR')}
+                                            </span>
+                                            <span className="text-xs font-semibold text-amber-400/80">kWh</span>
+                                        </div>
+                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-amber-400 transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
                                 )}
-                            </div>
+                            </article>
 
-                            {/* 2. Potência Estimada */}
-                            <div className="bg-surface-container rounded-xl p-3 border border-border-subtle/50 shadow-xs">
-                                <span className="text-[10px] uppercase font-semibold text-on-surface-variant tracking-wider block">
-                                    Potência Estimada
-                                </span>
+                            {/* Card Métrica Horizontal: Potência Estimada */}
+                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
+                                <div className="absolute -right-3 -top-3 w-16 h-16 bg-tertiary/5 rounded-full blur-xl pointer-events-none" />
+                                <div className="min-w-0">
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>POTÊNCIA ESTIMADA</span>
+                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-secondary-container text-tertiary font-semibold border border-tertiary/30">
+                                            BALANÇO 100%
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] text-on-surface-variant/80 truncate">
+                                        ~{estimatedModulesCount} módulos Tier 1 (585W)
+                                    </p>
+                                </div>
+
                                 {editingField === 'estimated_kwp' ? (
-                                    <div className="mt-1 flex items-center gap-1 animate-in fade-in">
+                                    <div className="flex items-center gap-1 animate-in fade-in shrink-0">
                                         <Input
                                             type="number"
                                             step="0.1"
@@ -399,276 +548,203 @@ export function OpportunityDetailSheet({
                                             onChange={(e) =>
                                                 setFormData({ ...formData, estimated_kwp: Number(e.target.value) })
                                             }
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') handleSaveEdits();
-                                                if (e.key === 'Escape') handleCancelEdits();
-                                            }}
-                                            className="h-7 text-xs font-mono font-bold text-secondary bg-surface-container-high px-2"
+                                            onKeyDown={handleFieldKeyDown}
+                                            className="h-8 w-20 text-xs font-mono font-bold text-tertiary bg-surface-container-high px-2"
                                         />
-                                        <button
-                                            onClick={handleSaveEdits}
-                                            className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                            title="Salvar (Enter)"
-                                        >
-                                            <Check className="size-3.5" />
-                                        </button>
-                                        <button
-                                            onClick={handleCancelEdits}
-                                            className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                            title="Cancelar (Esc)"
-                                        >
-                                            <X className="size-3.5" />
-                                        </button>
+                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
                                 ) : (
                                     <div
                                         onDoubleClick={() => setEditingField('estimated_kwp')}
                                         title="Duplo clique para editar a potência estimada"
-                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-0.5"
+                                        className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
-                                        <span className="font-mono text-base sm:text-lg font-bold text-secondary block">
-                                            {formData.estimated_kwp.toFixed(1)} kWp
-                                        </span>
-                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-secondary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                        <div className="flex items-baseline gap-1 font-mono">
+                                            <span className="text-2xl font-bold text-tertiary tabular-nums">
+                                                {formData.estimated_kwp.toFixed(1)}
+                                            </span>
+                                            <span className="text-xs font-semibold text-tertiary/80">kWp</span>
+                                        </div>
+                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-tertiary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
                                 )}
+                            </article>
+                        </aside>
+
+                        {/* COLUNA DIREITA (7 cols): NAVEGAÇÃO POR ABAS & SEÇÕES DE DETALHES */}
+                        <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+                            {/* Barra Segmentada de Abas (single-row scrollable, WAI-ARIA + WCAG 1.4.1 underline) */}
+                            <div
+                                role="tablist"
+                                aria-label="Seções de detalhes da oportunidade"
+                                onKeyDown={handleTabListKeyDown}
+                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle shadow-inner flex items-center gap-1 overflow-x-auto text-xs font-medium"
+                            >
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.visao_geral = el;
+                                    }}
+                                    id="crm-tab-visao_geral"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'visao_geral'}
+                                    tabIndex={activeTab === 'visao_geral' ? 0 : -1}
+                                    onClick={() => setActiveTab('visao_geral')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'visao_geral'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                        }`}
+                                >
+                                    <User className="size-3.5 shrink-0" />
+                                    <span>Visão Geral</span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.unidade_consumidora = el;
+                                    }}
+                                    id="crm-tab-unidade_consumidora"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'unidade_consumidora'}
+                                    tabIndex={activeTab === 'unidade_consumidora' ? 0 : -1}
+                                    onClick={() => setActiveTab('unidade_consumidora')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'unidade_consumidora'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                        }`}
+                                >
+                                    <Zap className="size-3.5 shrink-0 text-amber-400" />
+                                    <span>Dados UC & Fatura</span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.propostas = el;
+                                    }}
+                                    id="crm-tab-propostas"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'propostas'}
+                                    tabIndex={activeTab === 'propostas' ? 0 : -1}
+                                    onClick={() => setActiveTab('propostas')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'propostas'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                        }`}
+                                >
+                                    <Sun className="size-3.5 shrink-0 text-primary" />
+                                    <span>Propostas</span>
+                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                        2
+                                    </span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.timeline = el;
+                                    }}
+                                    id="crm-tab-timeline"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'timeline'}
+                                    tabIndex={activeTab === 'timeline' ? 0 : -1}
+                                    onClick={() => setActiveTab('timeline')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'timeline'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                        }`}
+                                >
+                                    <History className="size-3.5 shrink-0 text-secondary" />
+                                    <span>Histórico</span>
+                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                        {localComments.length}
+                                    </span>
+                                </button>
                             </div>
 
-                            {/* 3. Valor Previsto */}
-                            <div className="bg-surface-container rounded-xl p-3 border border-border-subtle/50 shadow-xs">
-                                <span className="text-[10px] uppercase font-semibold text-on-surface-variant tracking-wider block">
-                                    Valor Previsto
-                                </span>
-                                {editingField === 'estimated_value' ? (
-                                    <div className="mt-1 flex items-center gap-1 animate-in fade-in">
-                                        <Input
-                                            type="number"
-                                            autoFocus
-                                            value={formData.estimated_value}
-                                            onChange={(e) =>
-                                                setFormData({ ...formData, estimated_value: Number(e.target.value) })
-                                            }
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') handleSaveEdits();
-                                                if (e.key === 'Escape') handleCancelEdits();
-                                            }}
-                                            className="h-7 text-xs font-mono font-bold bg-surface-container-high px-2"
-                                        />
-                                        <button
-                                            onClick={handleSaveEdits}
-                                            className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                            title="Salvar (Enter)"
-                                        >
-                                            <Check className="size-3.5" />
-                                        </button>
-                                        <button
-                                            onClick={handleCancelEdits}
-                                            className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                            title="Cancelar (Esc)"
-                                        >
-                                            <X className="size-3.5" />
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div
-                                        onDoubleClick={() => setEditingField('estimated_value')}
-                                        title="Duplo clique para editar o valor previsto"
-                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-0.5"
-                                    >
-                                        <span className="font-mono text-base sm:text-lg font-bold text-on-surface block">
-                                            {formatCurrency(formData.estimated_value)}
-                                        </span>
-                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </SheetHeader>
-
-                {/* BARRA DE NAVEGAÇÃO POR ABAS OTIMIZADA: 4 ABAS SEMPRE VISÍVEIS NA TELA */}
-                <div className="px-6 pt-1 pb-3 bg-surface-container-lowest border-b border-border-subtle shrink-0">
-                    <div className="grid grid-cols-4 gap-1.5 p-1 bg-surface-container/60 rounded-xl border border-border-subtle/70">
-                        {/* Aba 1: Visão Geral */}
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('visao_geral')}
-                            className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                activeTab === 'visao_geral'
-                                    ? 'bg-surface-container-low text-primary shadow-xs font-bold border border-primary/20'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                            }`}
-                        >
-                            <User className="size-3.5 shrink-0" />
-                            <span className="truncate">Visão Geral</span>
-                        </button>
-
-                        {/* Aba 2: Dados UC */}
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('unidade_consumidora')}
-                            className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                activeTab === 'unidade_consumidora'
-                                    ? 'bg-surface-container-low text-primary shadow-xs font-bold border border-primary/20'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                            }`}
-                        >
-                            <Zap className="size-3.5 shrink-0 text-amber-400" />
-                            <span className="truncate">Dados UC</span>
-                        </button>
-
-                        {/* Aba 3: Propostas */}
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('propostas')}
-                            className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                activeTab === 'propostas'
-                                    ? 'bg-surface-container-low text-primary shadow-xs font-bold border border-primary/20'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                            }`}
-                        >
-                            <Sun className="size-3.5 shrink-0 text-primary" />
-                            <span className="truncate">Propostas</span>
-                        </button>
-
-                        {/* Aba 4: Histórico */}
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('timeline')}
-                            className={`flex items-center justify-center gap-1.5 py-2 px-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                                activeTab === 'timeline'
-                                    ? 'bg-surface-container-low text-primary shadow-xs font-bold border border-primary/20'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40'
-                            }`}
-                        >
-                            <History className="size-3.5 shrink-0 text-secondary" />
-                            <span className="truncate">Histórico</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* CORPO ROLÁVEL COM ESPAÇO E RESPIRAÇÃO */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-5 scrollbar-thin">
-                    {/* ABA 1: VISÃO GERAL & DADOS DE CONTATO (EDITÁVEL INDIVIDUALMENTE) */}
-                    {activeTab === 'visao_geral' && (
-                        <div className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {/* Card: Contato Comercial */}
-                                <div className="bg-surface-container rounded-2xl p-4.5 border border-border-subtle space-y-3.5 shadow-xs">
-                                    <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                                        <div className="flex items-center gap-2 text-primary font-semibold text-xs">
-                                            <User className="size-4" />
-                                            <span>Contato Comercial Principal</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditingField('contact_name')}
-                                            className="text-[11px] text-on-surface-variant hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
-                                            title="Editar dados de contato"
-                                        >
-                                            <Pencil className="size-3" />
-                                            <span>Editar</span>
-                                        </button>
-                                    </div>
-
-                                    <div className="space-y-3 text-xs">
-                                        {/* Nome do Decisor */}
-                                        <div>
-                                            <Label className="text-on-surface-variant block text-[11px] font-medium mb-1">
-                                                Nome do Decisor / Representante:
-                                            </Label>
-                                            {editingField === 'contact_name' ? (
-                                                <div className="flex items-center gap-1.5 animate-in fade-in">
-                                                    <Input
-                                                        autoFocus
-                                                        value={formData.contact_name}
-                                                        onChange={(e) =>
-                                                            setFormData({ ...formData, contact_name: e.target.value })
-                                                        }
-                                                        onKeyDown={(e) => {
-                                                            if (e.key === 'Enter') handleSaveEdits();
-                                                            if (e.key === 'Escape') handleCancelEdits();
-                                                        }}
-                                                        placeholder="Ex: Sérgio Mattos"
-                                                        className="h-8.5 text-xs bg-surface-container-high"
-                                                    />
-                                                    <button
-                                                        onClick={handleSaveEdits}
-                                                        className="p-1.5 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                        title="Salvar (Enter)"
-                                                    >
-                                                        <Check className="size-3.5" />
-                                                    </button>
-                                                    <button
-                                                        onClick={handleCancelEdits}
-                                                        className="p-1.5 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                        title="Cancelar (Esc)"
-                                                    >
-                                                        <X className="size-3.5" />
-                                                    </button>
+                            {/* ABA 1: VISÃO GERAL (LAYOUT COMPACTO UNIFICADO + NOTAS) */}
+                            {activeTab === 'visao_geral' && (
+                                <div role="tabpanel" aria-labelledby="crm-tab-visao_geral" className="space-y-4">
+                                    {/* Bloco Unificado em 2 Colunas com Subgrid para Alinhamento Horizontal Estrito */}
+                                    <section className="bg-surface-container-low rounded-xl border border-border-subtle shadow-xs grid grid-cols-1 md:grid-cols-2 md:grid-rows-[auto_auto_auto_auto_auto] divide-y md:divide-y-0 md:divide-x divide-border-subtle">
+                                        {/* Coluna Esquerda: Contato */}
+                                        <div className="p-5 grid grid-cols-1 gap-3 md:row-span-5 md:grid-rows-subgrid min-w-0">
+                                            {/* Track 1: Cabeçalho */}
+                                            <div className="flex items-center pb-2.5 border-b border-border-subtle gap-2">
+                                                <div className="flex items-center gap-2 text-primary font-semibold text-sm min-w-0">
+                                                    <User className="size-4 shrink-0" />
+                                                    <h2>Contato</h2>
                                                 </div>
-                                            ) : (
-                                                <div
-                                                    onDoubleClick={() => setEditingField('contact_name')}
-                                                    title="Duplo clique para editar o nome do decisor"
-                                                    className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors"
-                                                >
-                                                    <span className="font-semibold text-on-surface text-sm block">
-                                                        {formData.contact_name || 'Não informado'}
-                                                    </span>
-                                                    <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                                </div>
-                                            )}
-                                        </div>
+                                            </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                            {/* Telefone */}
-                                            <div>
-                                                <Label className="text-on-surface-variant block text-[11px] font-medium mb-1">
-                                                    Telefone / WhatsApp:
+                                            {/* Track 2: Nome do Decisor */}
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Nome do Decisor / Representante
+                                                </Label>
+                                                {editingField === 'contact_name' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.contact_name}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, contact_name: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            placeholder="Ex: Sérgio Mattos"
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('contact_name')}
+                                                        title="Duplo clique para editar o nome do decisor"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
+                                                    >
+                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                            {formData.contact_name || 'Não informado'}
+                                                        </p>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                                <p className="text-[11px] text-on-surface-variant mt-0.5">
+                                                    Contato Comercial
+                                                </p>
+                                            </div>
+
+                                            {/* Track 3: Telefone / WhatsApp (sem tag WhatsApp Ativo) */}
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Telefone / WhatsApp
                                                 </Label>
                                                 {editingField === 'contact_phone' ? (
-                                                    <div className="flex items-center gap-1.5 animate-in fade-in">
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
                                                         <Input
                                                             autoFocus
                                                             value={formData.contact_phone}
                                                             onChange={(e) =>
                                                                 setFormData({ ...formData, contact_phone: e.target.value })
                                                             }
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter') handleSaveEdits();
-                                                                if (e.key === 'Escape') handleCancelEdits();
-                                                            }}
+                                                            onKeyDown={handleFieldKeyDown}
                                                             placeholder="(16) 99842-1200"
-                                                            className="h-8.5 text-xs bg-surface-container-high font-mono"
+                                                            className="h-8 text-xs bg-surface-container-high font-mono"
                                                         />
-                                                        <button
-                                                            onClick={handleSaveEdits}
-                                                            className="p-1.5 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Salvar (Enter)"
-                                                        >
-                                                            <Check className="size-3.5" />
-                                                        </button>
-                                                        <button
-                                                            onClick={handleCancelEdits}
-                                                            className="p-1.5 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Cancelar (Esc)"
-                                                        >
-                                                            <X className="size-3.5" />
-                                                        </button>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
                                                 ) : (
                                                     <div
                                                         onDoubleClick={() => setEditingField('contact_phone')}
                                                         title="Duplo clique para editar o telefone"
-                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors"
+                                                        className="group cursor-pointer flex items-center justify-between gap-2 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
                                                         <a
                                                             href={`tel:${(formData.contact_phone || '16998421200').replace(/\D/g, '')}`}
-                                                            className="font-mono text-on-surface hover:text-primary transition-colors flex items-center gap-1.5 text-xs font-semibold mt-0.5"
+                                                            className="inline-flex items-center gap-1.5 font-mono font-medium text-tertiary hover:text-tertiary/80 transition-colors text-xs truncate"
                                                             onClick={(e) => e.stopPropagation()}
                                                         >
-                                                            <Phone className="size-3.5 text-secondary shrink-0" />
+                                                            <Phone className="size-3.5 shrink-0" />
                                                             <span>{formData.contact_phone || '(16) 99842-1200'}</span>
                                                         </a>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -676,48 +752,32 @@ export function OpportunityDetailSheet({
                                                 )}
                                             </div>
 
-                                            {/* E-mail */}
-                                            <div>
-                                                <Label className="text-on-surface-variant block text-[11px] font-medium mb-1">
-                                                    E-mail Corporativo:
+                                            {/* Track 4: E-mail Corporativo */}
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    E-mail Corporativo
                                                 </Label>
                                                 {editingField === 'contact_email' ? (
-                                                    <div className="flex items-center gap-1.5 animate-in fade-in">
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
                                                         <Input
                                                             autoFocus
                                                             value={formData.contact_email}
                                                             onChange={(e) =>
                                                                 setFormData({ ...formData, contact_email: e.target.value })
                                                             }
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter') handleSaveEdits();
-                                                                if (e.key === 'Escape') handleCancelEdits();
-                                                            }}
+                                                            onKeyDown={handleFieldKeyDown}
                                                             placeholder="comercial@empresa.com.br"
-                                                            className="h-8.5 text-xs bg-surface-container-high"
+                                                            className="h-8 text-xs bg-surface-container-high"
                                                         />
-                                                        <button
-                                                            onClick={handleSaveEdits}
-                                                            className="p-1.5 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Salvar (Enter)"
-                                                        >
-                                                            <Check className="size-3.5" />
-                                                        </button>
-                                                        <button
-                                                            onClick={handleCancelEdits}
-                                                            className="p-1.5 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Cancelar (Esc)"
-                                                        >
-                                                            <X className="size-3.5" />
-                                                        </button>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
                                                 ) : (
                                                     <div
                                                         onDoubleClick={() => setEditingField('contact_email')}
                                                         title="Duplo clique para editar o e-mail"
-                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1.5 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className="text-on-surface flex items-center gap-1.5 text-xs truncate mt-0.5">
+                                                        <span className="inline-flex items-center gap-1.5 text-on-surface font-mono text-xs min-w-0">
                                                             <Mail className="size-3.5 text-secondary shrink-0" />
                                                             <span className="truncate">{formData.contact_email}</span>
                                                         </span>
@@ -725,122 +785,99 @@ export function OpportunityDetailSheet({
                                                     </div>
                                                 )}
                                             </div>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* Card: Localização e Instalação */}
-                                <div className="bg-surface-container rounded-2xl p-4.5 border border-border-subtle space-y-3.5 shadow-xs">
-                                    <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                                        <div className="flex items-center gap-2 text-secondary font-semibold text-xs">
-                                            <MapPin className="size-4" />
-                                            <span>Localização & Características Físicas</span>
+                                            {/* Track 5: Rodapé alinhado */}
+                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Consultor:</span>
+                                                <span className="font-mono text-on-surface bg-surface-container px-2 py-0.5 rounded border border-border-subtle truncate max-w-[160px]">
+                                                    {opportunity.sales_rep.name}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditingField('city_state')}
-                                            className="text-[11px] text-on-surface-variant hover:text-secondary flex items-center gap-1 transition-colors cursor-pointer"
-                                            title="Editar localização e tipo"
-                                        >
-                                            <Pencil className="size-3" />
-                                            <span>Editar</span>
-                                        </button>
-                                    </div>
 
-                                    <div className="space-y-3 text-xs">
-                                        {/* Município e Estado */}
-                                        <div>
-                                            <Label className="text-on-surface-variant block text-[11px] font-medium mb-1">
-                                                Município e Estado:
-                                            </Label>
-                                            {editingField === 'city_state' ? (
-                                                <div className="flex items-center gap-1.5 animate-in fade-in">
-                                                    <div className="grid grid-cols-3 gap-2 flex-1">
-                                                        <div className="col-span-2">
-                                                            <Input
-                                                                autoFocus
-                                                                value={formData.city}
-                                                                onChange={(e) =>
-                                                                    setFormData({ ...formData, city: e.target.value })
-                                                                }
-                                                                onKeyDown={(e) => {
-                                                                    if (e.key === 'Enter') handleSaveEdits();
-                                                                    if (e.key === 'Escape') handleCancelEdits();
-                                                                }}
-                                                                placeholder="Cidade"
-                                                                className="h-8.5 text-xs bg-surface-container-high"
-                                                            />
+                                        {/* Coluna Direita: Local */}
+                                        <div className="p-5 grid grid-cols-1 gap-3 md:row-span-5 md:grid-rows-subgrid min-w-0">
+                                            {/* Track 1: Cabeçalho */}
+                                            <div className="flex items-center pb-2.5 border-b border-border-subtle gap-2">
+                                                <div className="flex items-center gap-2 text-tertiary font-semibold text-sm min-w-0">
+                                                    <MapPin className="size-4 shrink-0" />
+                                                    <h2>Local</h2>
+                                                </div>
+                                            </div>
+
+                                            {/* Track 2: Município e Estado (alinhado com Nome do Decisor) */}
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Município e Estado
+                                                </Label>
+                                                {editingField === 'city_state' ? (
+                                                    <div className="flex items-center gap-1.5 animate-in fade-in">
+                                                        <div className="grid grid-cols-3 gap-2 flex-1">
+                                                            <div className="col-span-2">
+                                                                <Input
+                                                                    autoFocus
+                                                                    value={formData.city}
+                                                                    onChange={(e) =>
+                                                                        setFormData({ ...formData, city: e.target.value })
+                                                                    }
+                                                                    onKeyDown={handleFieldKeyDown}
+                                                                    placeholder="Cidade"
+                                                                    className="h-8 text-xs bg-surface-container-high"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Input
+                                                                    value={formData.state}
+                                                                    onChange={(e) =>
+                                                                        setFormData({
+                                                                            ...formData,
+                                                                            state: e.target.value.toUpperCase(),
+                                                                        })
+                                                                    }
+                                                                    onKeyDown={handleFieldKeyDown}
+                                                                    placeholder="UF"
+                                                                    maxLength={2}
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-bold"
+                                                                />
+                                                            </div>
                                                         </div>
-                                                        <div>
-                                                            <Input
-                                                                value={formData.state}
-                                                                onChange={(e) =>
-                                                                    setFormData({
-                                                                        ...formData,
-                                                                        state: e.target.value.toUpperCase(),
-                                                                    })
-                                                                }
-                                                                onKeyDown={(e) => {
-                                                                    if (e.key === 'Enter') handleSaveEdits();
-                                                                    if (e.key === 'Escape') handleCancelEdits();
-                                                                }}
-                                                                placeholder="UF"
-                                                                maxLength={2}
-                                                                className="h-8.5 text-xs bg-surface-container-high text-center font-bold"
-                                                            />
-                                                        </div>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
-                                                    <button
-                                                        onClick={handleSaveEdits}
-                                                        className="p-1.5 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                        title="Salvar (Enter)"
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('city_state')}
+                                                        title="Duplo clique para editar município e estado"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
-                                                        <Check className="size-3.5" />
-                                                    </button>
-                                                    <button
-                                                        onClick={handleCancelEdits}
-                                                        className="p-1.5 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                        title="Cancelar (Esc)"
-                                                    >
-                                                        <X className="size-3.5" />
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <div
-                                                    onDoubleClick={() => setEditingField('city_state')}
-                                                    title="Duplo clique para editar município e estado"
-                                                    className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors"
-                                                >
-                                                    <span className="font-semibold text-on-surface text-sm block">
-                                                        {formData.city} — {formData.state}
-                                                    </span>
-                                                    <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-secondary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                                </div>
-                                            )}
-                                        </div>
+                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                            {formData.city} — {formData.state}
+                                                        </p>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-tertiary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                                <p className="text-[11px] text-on-surface-variant mt-0.5">
+                                                    Região de atendimento comercial
+                                                </p>
+                                            </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                            {/* Tipo de Instalação */}
-                                            <div>
-                                                <Label className="text-on-surface-variant block text-[11px] font-medium mb-1">
-                                                    Tipo de Instalação:
+                                            {/* Track 3: Tipo de Instalação (alinhado com Telefone / WhatsApp) */}
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Tipo de Instalação
                                                 </Label>
                                                 {editingField === 'installation_type' ? (
-                                                    <div className="flex items-center gap-1.5 animate-in fade-in">
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
                                                         <select
                                                             autoFocus
                                                             value={formData.installation_type}
                                                             onChange={(e) =>
                                                                 setFormData({
                                                                     ...formData,
-                                                                    installation_type: e.target.value as any,
+                                                                    installation_type: e.target.value as CommercialOpportunity['installation_type'],
                                                                 })
                                                             }
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter') handleSaveEdits();
-                                                                if (e.key === 'Escape') handleCancelEdits();
-                                                            }}
-                                                            className="w-full h-8.5 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
                                                         >
                                                             <option value="Telhado Metálico">Telhado Metálico</option>
                                                             <option value="Telhado Cerâmico">Telhado Cerâmico</option>
@@ -848,544 +885,551 @@ export function OpportunityDetailSheet({
                                                             <option value="Solo">Solo (Usina)</option>
                                                             <option value="Carport">Carport Solar</option>
                                                         </select>
-                                                        <button
-                                                            onClick={handleSaveEdits}
-                                                            className="p-1.5 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Salvar (Enter)"
-                                                        >
-                                                            <Check className="size-3.5" />
-                                                        </button>
-                                                        <button
-                                                            onClick={handleCancelEdits}
-                                                            className="p-1.5 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                            title="Cancelar (Esc)"
-                                                        >
-                                                            <X className="size-3.5" />
-                                                        </button>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
                                                 ) : (
                                                     <div
                                                         onDoubleClick={() => setEditingField('installation_type')}
                                                         title="Duplo clique para editar o tipo de instalação"
-                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors"
+                                                        className="group cursor-pointer flex items-center justify-between gap-2 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className="font-medium text-on-surface bg-surface-container-high px-2.5 py-1 rounded-md text-xs inline-block border border-border-subtle mt-0.5">
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium text-on-surface bg-surface-container border border-border-glass/60 truncate">
                                                             {formData.installation_type}
                                                         </span>
-                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-secondary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-tertiary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                             </div>
-                                            <div>
-                                                <span className="text-on-surface-variant block text-[11px] font-medium">
-                                                    Área Estimada Necessária:
+
+                                            {/* Track 4: Área Estimada (alinhado com E-mail Corporativo) */}
+                                            <div className="min-w-0 text-xs">
+                                                <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Área Estimada
                                                 </span>
-                                                <span className="font-mono text-on-surface text-xs font-semibold mt-1.5 block">
-                                                    ~{Math.round(formData.estimated_kwp * 6.5)} m² de área útil
+                                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
+                                                    <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
+                                                        ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
+                                                        <span className="font-normal text-on-surface-variant">útil</span>
+                                                    </span>
+                                                    <span className="text-[11px] font-mono text-tertiary truncate">
+                                                        • ~{estimatedModulesCount} mód. 585W
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            {/* Track 5: Rodapé alinhado */}
+                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Distribuidora:</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveTab('unidade_consumidora')}
+                                                    className="font-mono text-[11px] text-secondary hover:text-primary bg-surface-container px-2 py-0.5 rounded border border-border-subtle hover:border-primary/40 transition-colors truncate cursor-pointer"
+                                                    title="Abrir aba Dados UC & Fatura"
+                                                >
+                                                    {formData.distributor} • {formData.tariff_class.split(' ')[0]} {formData.tariff_class.split(' ')[1] || ''}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    {/* Card 3: Notas & Observações Internas da Negociação */}
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
+                                        <div className="flex items-center pb-3 mb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                                <FileText className="size-4 text-tertiary shrink-0" />
+                                                <h2>Notas & Observações Internas da Negociação</h2>
+                                            </div>
+                                        </div>
+
+                                        {editingField === 'notes' ? (
+                                            <div className="space-y-2 animate-in fade-in">
+                                                <textarea
+                                                    autoFocus
+                                                    rows={3}
+                                                    value={formData.notes}
+                                                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                                            e.preventDefault();
+                                                            handleSaveEdits();
+                                                        } else if (e.key === 'Escape') {
+                                                            handleCancelEdits();
+                                                        }
+                                                    }}
+                                                    placeholder="Observações da negociação, perfil do cliente, restrições..."
+                                                    className="w-full rounded-lg border border-border-subtle bg-surface-container-high p-3 text-xs text-on-surface outline-none focus:border-primary leading-relaxed resize-none"
+                                                />
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[10px] text-on-surface-variant">
+                                                        Pressione Ctrl+Enter para salvar ou Esc para cancelar
+                                                    </span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
+                                                            Cancelar
+                                                        </Button>
+                                                        <Button size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
+                                                            <Check className="size-3" />
+                                                            <span>Salvar Nota</span>
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div
+                                                onDoubleClick={() => setEditingField('notes')}
+                                                title="Duplo clique para editar as anotações"
+                                                className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border-l-2 border-tertiary border-y border-r border-border-subtle hover:bg-surface-container/60 transition-colors relative"
+                                            >
+                                                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed pr-5">
+                                                    {formData.notes}
+                                                </p>
+                                                <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-3 right-3 p-1 text-on-surface-variant hover:text-primary">
+                                                    <Pencil className="size-3" />
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        {/* Chips contextuais derivados dos dados reais */}
+                                        <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-1">
+                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
+                                                #{opportunity.stage.replace(/\s+/g, '')}
+                                            </span>
+                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
+                                                #{opportunity.lead_source}
+                                            </span>
+                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
+                                                #{(formData.installation_type || 'Telhado').replace(/\s+/g, '')}
+                                            </span>
+                                        </div>
+                                    </article>
+                                </div>
+                            )}
+
+                            {/* ABA 2: DADOS UC & FATURA (EDITÁVEL INDIVIDUALMENTE) */}
+                            {activeTab === 'unidade_consumidora' && (
+                                <div role="tabpanel" aria-labelledby="crm-tab-unidade_consumidora" className="space-y-4">
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+                                            <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
+                                                <Zap className="size-4 shrink-0" />
+                                                <h2>Dados Elétricos da Unidade Consumidora (RF1.3)</h2>
+                                            </div>
+                                            <span className="text-[10px] font-mono bg-amber-400/10 text-amber-300 border border-amber-400/20 px-2.5 py-0.5 rounded">
+                                                Regulatória ANEEL 14.300
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                            {/* Distribuidora */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Distribuidora de Energia
+                                                </Label>
+                                                {editingField === 'distributor' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.distributor}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, distributor: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            placeholder="Ex: CPFL Paulista"
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('distributor')}
+                                                        title="Duplo clique para editar a distribuidora"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-semibold text-on-surface block text-sm truncate">
+                                                            {formData.distributor}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Código da UC */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Código da UC
+                                                </Label>
+                                                {editingField === 'consumer_unit_code' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.consumer_unit_code}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, consumer_unit_code: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            placeholder="Ex: UC-93821"
+                                                            className="h-8 text-xs font-mono font-bold text-primary bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('consumer_unit_code')}
+                                                        title="Duplo clique para editar o código da UC"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-mono font-bold text-primary block text-sm truncate">
+                                                            {formData.consumer_unit_code}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Subgrupo Tarifário */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Subgrupo Tarifário
+                                                </Label>
+                                                {editingField === 'tariff_class' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <select
+                                                            autoFocus
+                                                            value={formData.tariff_class}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, tariff_class: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
+                                                        >
+                                                            <option value="Grupo B3 (Comercial BT)">Grupo B3 (Comercial BT)</option>
+                                                            <option value="Grupo A4 (Verde Comercial)">Grupo A4 (Verde Comercial)</option>
+                                                            <option value="Grupo A4 (Azul)">Grupo A4 (Azul)</option>
+                                                            <option value="Grupo B1 (Residencial)">Grupo B1 (Residencial)</option>
+                                                            <option value="Grupo B2 (Rural)">Grupo B2 (Rural)</option>
+                                                        </select>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('tariff_class')}
+                                                        title="Duplo clique para editar a classe e subgrupo"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-medium text-on-surface block text-sm truncate">
+                                                            {formData.tariff_class}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                            {/* Consumo Médio */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Consumo Médio Faturado
+                                                </Label>
+                                                {editingField === 'consumption_kwh_uc' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            type="number"
+                                                            autoFocus
+                                                            value={formData.consumption_kwh}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs font-mono font-bold text-amber-400 bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('consumption_kwh_uc')}
+                                                        title="Duplo clique para editar o consumo faturado"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-mono font-bold text-amber-400 text-sm block">
+                                                            {formData.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Demanda Contratada */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Demanda Contratada / Padrão
+                                                </Label>
+                                                {editingField === 'contracted_demand' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.contracted_demand}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, contracted_demand: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            placeholder="Ex: 75 kW ou Trifásico 100A"
+                                                            className="h-8 text-xs font-mono bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('contracted_demand')}
+                                                        title="Duplo clique para editar a demanda contratada"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-mono text-on-surface text-sm block truncate">
+                                                            {formData.contracted_demand}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Autossuficiência */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <span className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block">
+                                                    Autossuficiência Estimada
+                                                </span>
+                                                <span className="font-mono text-tertiary text-sm mt-2 block font-bold">
+                                                    95% de Compensação Solar
                                                 </span>
                                             </div>
                                         </div>
-                                    </div>
+                                    </article>
                                 </div>
-                            </div>
+                            )}
 
-                            {/* Card: Notas / Apontamentos Comerciais */}
-                            <div className="bg-surface-container rounded-2xl p-4.5 border border-border-subtle space-y-2.5 shadow-xs">
-                                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                                    <div className="flex items-center gap-2 text-on-surface font-semibold text-xs">
-                                        <FileText className="size-4 text-tertiary" />
-                                        <span>Notas & Observações Internas da Negociação</span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setEditingField('notes')}
-                                        className="text-[11px] text-on-surface-variant hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
-                                        title="Editar anotações"
-                                    >
-                                        <Pencil className="size-3" />
-                                        <span>Editar</span>
-                                    </button>
-                                </div>
-                                {editingField === 'notes' ? (
-                                    <div className="space-y-2 animate-in fade-in">
-                                        <textarea
-                                            autoFocus
-                                            rows={3}
-                                            value={formData.notes}
-                                            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                    e.preventDefault();
-                                                    handleSaveEdits();
-                                                } else if (e.key === 'Escape') {
-                                                    handleCancelEdits();
-                                                }
-                                            }}
-                                            placeholder="Observações da negociação, perfil do cliente, restrições..."
-                                            className="w-full rounded-xl border border-border-subtle bg-surface-container-high p-3 text-xs text-on-surface outline-none focus:border-primary leading-relaxed resize-none"
+                            {/* ABA 3: PROPOSTAS COMERCIAIS & SIMULADOR */}
+                            {activeTab === 'propostas' && (
+                                <div role="tabpanel" aria-labelledby="crm-tab-propostas" className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <h4 className="text-xs font-semibold text-on-surface">
+                                                Cenários Técnico-Comerciais Propostos (RF1.4)
+                                            </h4>
+                                            <p className="text-[11px] text-on-surface-variant">
+                                                Simulações de potências, inversores e retornos financeiros geradas para este lead.
+                                            </p>
+                                        </div>
+                                        <ProposalSimulatorSheet
+                                            leadName={formData.client_name}
+                                            initialConsumptionKwh={formData.consumption_kwh}
+                                            trigger={
+                                                <Button variant="sunrise" size="sm" className="h-8 text-xs gap-1.5 shadow-sm">
+                                                    <Sun className="size-3.5" />
+                                                    <span>Nova Simulação A/B/C</span>
+                                                </Button>
+                                            }
                                         />
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10px] text-on-surface-variant">
-                                                Pressione Ctrl+Enter para salvar ou Esc para cancelar
-                                            </span>
-                                            <div className="flex items-center gap-1.5">
-                                                <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
-                                                    Cancelar
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                        {/* Proposta A - Padrão */}
+                                        <div className="bg-surface-container-low rounded-xl p-5 border border-primary/30 shadow-xs flex flex-col justify-between">
+                                            <div className="space-y-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono font-bold text-primary text-xs">
+                                                        PRO-001 (Recomendada)
+                                                    </span>
+                                                    <span className="text-[10px] font-semibold text-tertiary bg-secondary-container border border-tertiary/30 px-2.5 py-0.5 rounded-full">
+                                                        Aprovada
+                                                    </span>
+                                                </div>
+                                                <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
+                                                    {formatCurrency(formData.estimated_value)}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
+                                                    <span>
+                                                        Potência: <strong className="text-tertiary font-mono">{formData.estimated_kwp.toFixed(1)} kWp</strong>
+                                                    </span>
+                                                    <span>
+                                                        Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 125)} kWh/mês</strong>
+                                                    </span>
+                                                    <span>
+                                                        Módulos: <strong className="text-on-surface">{estimatedModulesCount}x 585W</strong>
+                                                    </span>
+                                                    <span>
+                                                        Inversor: <strong className="text-on-surface">String Trifásico</strong>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
+                                                <span className="text-[11px] text-on-surface-variant">Payback ~{estimatedPaybackMonths} meses</span>
+                                                <Button variant="glass" size="sm" className="h-7 text-xs gap-1 text-primary">
+                                                    <FileText className="size-3.5" />
+                                                    <span>Ver PDF</span>
                                                 </Button>
-                                                <Button size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
-                                                    <Check className="size-3" />
-                                                    <span>Salvar Nota</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Proposta B - Alta Eficiência */}
+                                        <div className="bg-surface-container-low rounded-xl p-5 border border-border-subtle flex flex-col justify-between opacity-90 hover:opacity-100 hover:border-border-glass transition-all">
+                                            <div className="space-y-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono font-bold text-on-surface-variant text-xs">
+                                                        PRO-002 (Alta Eficiência)
+                                                    </span>
+                                                    <span className="text-[10px] text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-border-subtle">
+                                                        Enviada
+                                                    </span>
+                                                </div>
+                                                <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
+                                                    {formatCurrency(formData.estimated_value * 1.15)}
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
+                                                    <span>
+                                                        Potência: <strong className="text-tertiary font-mono">{(formData.estimated_kwp * 1.1).toFixed(1)} kWp</strong>
+                                                    </span>
+                                                    <span>
+                                                        Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 1.1 * 130)} kWh/mês</strong>
+                                                    </span>
+                                                    <span>
+                                                        Módulos: <strong className="text-on-surface">{Math.max(1, Math.round((formData.estimated_kwp * 1.1 * 1000) / 650))}x 650W TOPCon</strong>
+                                                    </span>
+                                                    <span>
+                                                        Inversor: <strong className="text-on-surface">Híbrido</strong>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
+                                                <span className="text-[11px] text-on-surface-variant">Payback ~{estimatedPaybackMonths + 4} meses</span>
+                                                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-on-surface-variant">
+                                                    <FileText className="size-3.5" />
+                                                    <span>Ver PDF</span>
                                                 </Button>
                                             </div>
                                         </div>
                                     </div>
-                                ) : (
-                                    <div
-                                        onDoubleClick={() => setEditingField('notes')}
-                                        title="Duplo clique para editar as anotações"
-                                        className="group cursor-pointer hover:bg-surface-container-high/40 rounded-xl p-2 -m-2 transition-colors relative"
-                                    >
-                                        <p className="text-xs text-on-surface-variant leading-relaxed">
-                                            {formData.notes}
-                                        </p>
-                                        <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2 p-1 text-on-surface-variant hover:text-primary">
-                                            <Pencil className="size-3" />
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ABA 2: DADOS UC & ENERGIA (EDITÁVEL INDIVIDUALMENTE) */}
-                    {activeTab === 'unidade_consumidora' && (
-                        <div className="space-y-4">
-                            <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                                <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-                                    <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs">
-                                        <Zap className="size-4" />
-                                        <span>Dados Elétricos da Unidade Consumidora (RF1.3)</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[10px] font-mono bg-amber-400/10 text-amber-300 border border-amber-400/20 px-2.5 py-0.5 rounded">
-                                            Regulatória ANEEL 14.300
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setEditingField('distributor')}
-                                            className="text-[11px] text-on-surface-variant hover:text-amber-400 flex items-center gap-1 transition-colors ml-1 cursor-pointer"
-                                            title="Editar dados da UC"
-                                        >
-                                            <Pencil className="size-3" />
-                                            <span>Editar</span>
-                                        </button>
-                                    </div>
                                 </div>
+                            )}
 
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
-                                    {/* Distribuidora */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <Label className="text-on-surface-variant text-[11px] block mb-1">
-                                            Distribuidora de Energia
+                            {/* ABA 4: HISTÓRICO & TIMELINE DE INTERAÇÕES (RF1.6) */}
+                            {activeTab === 'timeline' && (
+                                <div role="tabpanel" aria-labelledby="crm-tab-timeline" className="space-y-4">
+                                    <div className="bg-surface-container-low rounded-xl p-4 border border-border-subtle space-y-2.5 shadow-xs">
+                                        <Label htmlFor="newComment" className="text-xs text-on-surface font-semibold flex items-center gap-1.5">
+                                            <MessageSquare className="size-3.5 text-primary" />
+                                            <span>Registrar Novo Apontamento / Atividade Comercial</span>
                                         </Label>
-                                        {editingField === 'distributor' ? (
-                                            <div className="flex items-center gap-1 animate-in fade-in mt-1">
-                                                <Input
-                                                    autoFocus
-                                                    value={formData.distributor}
-                                                    onChange={(e) =>
-                                                        setFormData({ ...formData, distributor: e.target.value })
+                                        <div className="flex gap-2">
+                                            <Input
+                                                id="newComment"
+                                                placeholder="Ex: Cliente solicitou reajuste no prazo de entrega e enviou cópia da conta de energia..."
+                                                value={newComment}
+                                                onChange={(e) => setNewComment(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        handleAddComment();
                                                     }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') handleSaveEdits();
-                                                        if (e.key === 'Escape') handleCancelEdits();
-                                                    }}
-                                                    placeholder="Ex: CPFL Paulista"
-                                                    className="h-8 text-xs bg-surface-container-high"
-                                                />
-                                                <button
-                                                    onClick={handleSaveEdits}
-                                                    className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Salvar (Enter)"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={handleCancelEdits}
-                                                    className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Cancelar (Esc)"
-                                                >
-                                                    <X className="size-3.5" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onDoubleClick={() => setEditingField('distributor')}
-                                                title="Duplo clique para editar a distribuidora"
-                                                className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-1"
+                                                }}
+                                                className="h-9.5 text-xs bg-surface-container-lowest"
+                                            />
+                                            <Button
+                                                variant="sunrise"
+                                                size="sm"
+                                                onClick={handleAddComment}
+                                                disabled={!newComment.trim()}
+                                                className="h-9.5 px-4 gap-1.5 shrink-0"
                                             >
-                                                <span className="font-semibold text-on-surface block text-sm">
-                                                    {formData.distributor}
-                                                </span>
-                                                <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                            </div>
-                                        )}
+                                                <Send className="size-3.5" />
+                                                <span>Salvar</span>
+                                            </Button>
+                                        </div>
                                     </div>
 
-                                    {/* Código da UC */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <Label className="text-on-surface-variant text-[11px] block mb-1">
-                                            Código da UC
-                                        </Label>
-                                        {editingField === 'consumer_unit_code' ? (
-                                            <div className="flex items-center gap-1 animate-in fade-in mt-1">
-                                                <Input
-                                                    autoFocus
-                                                    value={formData.consumer_unit_code}
-                                                    onChange={(e) =>
-                                                        setFormData({ ...formData, consumer_unit_code: e.target.value })
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') handleSaveEdits();
-                                                        if (e.key === 'Escape') handleCancelEdits();
-                                                    }}
-                                                    placeholder="Ex: UC-93821"
-                                                    className="h-8 text-xs font-mono font-bold text-primary bg-surface-container-high"
-                                                />
-                                                <button
-                                                    onClick={handleSaveEdits}
-                                                    className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Salvar (Enter)"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={handleCancelEdits}
-                                                    className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Cancelar (Esc)"
-                                                >
-                                                    <X className="size-3.5" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onDoubleClick={() => setEditingField('consumer_unit_code')}
-                                                title="Duplo clique para editar o código da UC"
-                                                className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-1"
-                                            >
-                                                <span className="font-mono font-bold text-primary block text-sm">
-                                                    {formData.consumer_unit_code}
-                                                </span>
-                                                <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Subgrupo Tarifário */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <Label className="text-on-surface-variant text-[11px] block mb-1">
-                                            Classe & Subgrupo Tarifário
-                                        </Label>
-                                        {editingField === 'tariff_class' ? (
-                                            <div className="flex items-center gap-1 animate-in fade-in mt-1">
-                                                <select
-                                                    autoFocus
-                                                    value={formData.tariff_class}
-                                                    onChange={(e) =>
-                                                        setFormData({ ...formData, tariff_class: e.target.value })
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') handleSaveEdits();
-                                                        if (e.key === 'Escape') handleCancelEdits();
-                                                    }}
-                                                    className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
-                                                >
-                                                    <option value="Grupo B3 (Comercial BT)">Grupo B3 (Comercial BT)</option>
-                                                    <option value="Grupo A4 (Verde Comercial)">Grupo A4 (Verde Comercial)</option>
-                                                    <option value="Grupo A4 (Azul)">Grupo A4 (Azul)</option>
-                                                    <option value="Grupo B1 (Residencial)">Grupo B1 (Residencial)</option>
-                                                    <option value="Grupo B2 (Rural)">Grupo B2 (Rural)</option>
-                                                </select>
-                                                <button
-                                                    onClick={handleSaveEdits}
-                                                    className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Salvar (Enter)"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={handleCancelEdits}
-                                                    className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Cancelar (Esc)"
-                                                >
-                                                    <X className="size-3.5" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onDoubleClick={() => setEditingField('tariff_class')}
-                                                title="Duplo clique para editar a classe e subgrupo"
-                                                className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-1"
-                                            >
-                                                <span className="font-medium text-on-surface block text-sm">
-                                                    {formData.tariff_class}
-                                                </span>
-                                                <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
-                                    {/* Consumo Médio */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <Label className="text-on-surface-variant text-[11px] block mb-1">
-                                            Consumo Médio Faturado
-                                        </Label>
-                                        {editingField === 'consumption_kwh_uc' ? (
-                                            <div className="flex items-center gap-1 animate-in fade-in mt-1">
-                                                <Input
-                                                    type="number"
-                                                    autoFocus
-                                                    value={formData.consumption_kwh}
-                                                    onChange={(e) =>
-                                                        setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') handleSaveEdits();
-                                                        if (e.key === 'Escape') handleCancelEdits();
-                                                    }}
-                                                    className="h-8 text-xs font-mono font-bold text-amber-400 bg-surface-container-high"
-                                                />
-                                                <button
-                                                    onClick={handleSaveEdits}
-                                                    className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Salvar (Enter)"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={handleCancelEdits}
-                                                    className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Cancelar (Esc)"
-                                                >
-                                                    <X className="size-3.5" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onDoubleClick={() => setEditingField('consumption_kwh_uc')}
-                                                title="Duplo clique para editar o consumo faturado"
-                                                className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-1"
-                                            >
-                                                <span className="font-mono font-bold text-amber-400 text-sm block">
-                                                    {formData.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
-                                                </span>
-                                                <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Demanda Contratada */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <Label className="text-on-surface-variant text-[11px] block mb-1">
-                                            Demanda Contratada / Padrão
-                                        </Label>
-                                        {editingField === 'contracted_demand' ? (
-                                            <div className="flex items-center gap-1 animate-in fade-in mt-1">
-                                                <Input
-                                                    autoFocus
-                                                    value={formData.contracted_demand}
-                                                    onChange={(e) =>
-                                                        setFormData({ ...formData, contracted_demand: e.target.value })
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') handleSaveEdits();
-                                                        if (e.key === 'Escape') handleCancelEdits();
-                                                    }}
-                                                    placeholder="Ex: 75 kW ou Trifásico 100A"
-                                                    className="h-8 text-xs font-mono bg-surface-container-high"
-                                                />
-                                                <button
-                                                    onClick={handleSaveEdits}
-                                                    className="p-1 text-emerald-400 hover:bg-emerald-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Salvar (Enter)"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={handleCancelEdits}
-                                                    className="p-1 text-rose-400 hover:bg-rose-400/10 rounded cursor-pointer shrink-0"
-                                                    title="Cancelar (Esc)"
-                                                >
-                                                    <X className="size-3.5" />
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onDoubleClick={() => setEditingField('contracted_demand')}
-                                                title="Duplo clique para editar a demanda contratada"
-                                                className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container-high/40 rounded p-1 -m-1 transition-colors mt-1"
-                                            >
-                                                <span className="font-mono text-on-surface text-sm block">
-                                                    {formData.contracted_demand}
-                                                </span>
-                                                <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Autossuficiência */}
-                                    <div className="bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                                        <span className="text-on-surface-variant text-[11px] block">
-                                            Autossuficiência Estimada
-                                        </span>
-                                        <span className="font-mono text-emerald-400 text-sm mt-2 block font-bold">
-                                            95% de Compensação Solar
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ABA 3: PROPOSTAS COMERCIAIS & SIMULADOR */}
-                    {activeTab === 'propostas' && (
-                        <div className="space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div>
-                                    <h4 className="text-xs font-semibold text-on-surface">Cenários Técnico-Comerciais Propostos (RF1.4)</h4>
-                                    <p className="text-[11px] text-on-surface-variant">Simulações de potências, inversores e retornos financeiros geradas para este lead.</p>
-                                </div>
-                                <ProposalSimulatorSheet
-                                    leadName={formData.client_name}
-                                    initialConsumptionKwh={formData.consumption_kwh}
-                                    trigger={
-                                        <Button variant="sunrise" size="sm" className="h-8 text-xs gap-1.5 shadow-sm">
-                                            <Sun className="size-3.5" />
-                                            <span>Nova Simulação A/B/C</span>
-                                        </Button>
-                                    }
-                                />
-                            </div>
-
-                            {/* Lista de Propostas Simuladas */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                                {/* Proposta A - Padrão */}
-                                <div className="bg-surface-container rounded-2xl p-5 border border-primary/30 relative shadow-sm flex flex-col justify-between">
                                     <div className="space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-mono font-bold text-primary text-xs">PRO-001 (Opção Recomendada)</span>
-                                            <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">
-                                                Aprovada
-                                            </span>
-                                        </div>
-                                        <div className="text-lg font-bold text-on-surface font-mono">
-                                            {formatCurrency(formData.estimated_value)}
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
-                                            <span>Potência: <strong className="text-secondary font-mono">{formData.estimated_kwp.toFixed(1)} kWp</strong></span>
-                                            <span>Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 125)} kWh/mês</strong></span>
-                                            <span>Módulos: <strong className="text-on-surface">{Math.round((formData.estimated_kwp * 1000) / 585)}x 585W</strong></span>
-                                            <span>Inversor: <strong className="text-on-surface">String Trifásico</strong></span>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
-                                        <span className="text-[11px] text-on-surface-variant">Payback estimado: 3.2 anos</span>
-                                        <Button variant="glass" size="sm" className="h-7 text-xs gap-1 text-primary">
-                                            <FileText className="size-3.5" />
-                                            <span>Ver PDF</span>
-                                        </Button>
-                                    </div>
-                                </div>
-
-                                {/* Proposta B - Alta Eficiência */}
-                                <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle flex flex-col justify-between opacity-85 hover:opacity-100 transition-opacity">
-                                    <div className="space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-mono font-bold text-on-surface-variant text-xs">PRO-002 (Opção Alta Eficiência)</span>
-                                            <span className="text-[10px] text-on-surface-variant bg-surface-container-high px-2.5 py-0.5 rounded-full border border-border-subtle">
-                                                Enviada
-                                            </span>
-                                        </div>
-                                        <div className="text-lg font-bold text-on-surface font-mono">
-                                            {formatCurrency(formData.estimated_value * 1.15)}
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
-                                            <span>Potência: <strong className="text-secondary font-mono">{(formData.estimated_kwp * 1.1).toFixed(1)} kWp</strong></span>
-                                            <span>Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 1.1 * 130)} kWh/mês</strong></span>
-                                            <span>Módulos: <strong className="text-on-surface">{Math.round((formData.estimated_kwp * 1.1 * 1000) / 650)}x 650W TOPCon</strong></span>
-                                            <span>Inversor: <strong className="text-on-surface">Híbrido</strong></span>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
-                                        <span className="text-[11px] text-on-surface-variant">Payback estimado: 3.6 anos</span>
-                                        <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-on-surface-variant">
-                                            <FileText className="size-3.5" />
-                                            <span>Ver PDF</span>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ABA 4: HISTÓRICO & TIMELINE DE INTERAÇÕES (RF1.6) */}
-                    {activeTab === 'timeline' && (
-                        <div className="space-y-4">
-                            {/* Input de Novo Apontamento */}
-                            <div className="bg-surface-container rounded-2xl p-4 border border-border-subtle space-y-2.5 shadow-xs">
-                                <Label htmlFor="newComment" className="text-xs text-on-surface font-semibold flex items-center gap-1.5">
-                                    <MessageSquare className="size-3.5 text-primary" />
-                                    <span>Registrar Novo Apontamento / Atividade Comercial</span>
-                                </Label>
-                                <div className="flex gap-2">
-                                    <Input
-                                        id="newComment"
-                                        placeholder="Ex: Cliente solicitou reajuste no prazo de entrega e enviou cópia da conta de energia..."
-                                        value={newComment}
-                                        onChange={(e) => setNewComment(e.target.value)}
-                                        onKeyDown={(e) => {
-                                             if (e.key === 'Enter') handleAddComment();
-                                        }}
-                                        className="h-9.5 text-xs bg-surface-container-low"
-                                    />
-                                    <Button
-                                        variant="sunrise"
-                                        size="sm"
-                                        onClick={handleAddComment}
-                                        disabled={!newComment.trim()}
-                                        className="h-9.5 px-4 gap-1.5 shrink-0"
-                                    >
-                                        <Send className="size-3.5" />
-                                        <span>Salvar</span>
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Lista da Linha do Tempo */}
-                            <div className="space-y-3">
-                                {localComments.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="flex gap-3.5 bg-surface-container-low rounded-2xl p-4 border border-border-subtle text-xs"
-                                    >
-                                        <div className="size-7 rounded-full bg-secondary-container text-secondary flex items-center justify-center shrink-0 mt-0.5">
-                                            <History className="size-3.5" />
-                                        </div>
-                                        <div className="space-y-1.5 flex-1">
-                                            <div className="flex items-center justify-between text-xs">
-                                                <span className="font-semibold text-on-surface">{item.author}</span>
-                                                <span className="text-on-surface-variant text-[11px] font-mono">{item.time}</span>
+                                        {localComments.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="flex gap-3.5 bg-surface-container-low rounded-xl p-4 border border-border-subtle text-xs"
+                                            >
+                                                <div className="size-7 rounded-full bg-secondary-container text-tertiary flex items-center justify-center shrink-0 mt-0.5 border border-tertiary/20">
+                                                    <History className="size-3.5" />
+                                                </div>
+                                                <div className="space-y-1.5 flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between text-xs gap-2">
+                                                        <span className="font-semibold text-on-surface truncate">{item.author}</span>
+                                                        <span className="text-on-surface-variant text-[11px] font-mono shrink-0">{item.time}</span>
+                                                    </div>
+                                                    <p className="text-on-surface-variant text-xs leading-relaxed">{item.text}</p>
+                                                </div>
                                             </div>
-                                            <p className="text-on-surface-variant text-xs leading-relaxed">{item.text}</p>
-                                        </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
+                                </div>
+                            )}
                         </div>
-                    )}
-                </div>
+                    </div>
+                </main>
+
+                {/* RODAPÉ FIXO DE AÇÕES DO FUNIL */}
+                <footer className="px-6 sm:px-7 py-3.5 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                        {onUpdateStage && opportunity.stage !== 'Perdido' && opportunity.stage !== 'Contrato Assinado' && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => onUpdateStage(opportunity.id, 'Perdido')}
+                                className="h-8.5 px-3 text-xs text-on-surface-variant hover:text-destructive gap-1.5"
+                                title="Desqualificar ou mover oportunidade para Perdido"
+                            >
+                                <XCircle className="size-3.5" />
+                                <span>Desqualificar</span>
+                            </Button>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                        {onUpdateStage && opportunity.stage === 'Prospecção' && (
+                            <Button
+                                variant="emerald"
+                                size="sm"
+                                onClick={() => onUpdateStage(opportunity.id, 'Visita Técnica')}
+                                className="flex-1 sm:flex-initial h-9 px-4 text-xs gap-1.5"
+                            >
+                                <CalendarCheck className="size-3.5" />
+                                <span>Agendar Vistoria</span>
+                            </Button>
+                        )}
+
+                        {onUpdateStage &&
+                            opportunity.stage !== 'Prospecção' &&
+                            opportunity.stage !== 'Contrato Assinado' &&
+                            opportunity.stage !== 'Perdido' && (
+                                <Button
+                                    variant="emerald"
+                                    size="sm"
+                                    onClick={() => onUpdateStage(opportunity.id, 'Contrato Assinado')}
+                                    className="flex-1 sm:flex-initial h-9 px-4 text-xs gap-1.5"
+                                >
+                                    <Sparkles className="size-3.5" />
+                                    <span>Fechar Contrato</span>
+                                </Button>
+                            )}
+
+                        <ProposalSimulatorSheet
+                            leadName={formData.client_name}
+                            initialConsumptionKwh={formData.consumption_kwh}
+                            trigger={
+                                <Button
+                                    variant="sunrise"
+                                    size="sm"
+                                    className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
+                                >
+                                    <Sun className="size-3.5" />
+                                    <span>Gerar Nova Proposta</span>
+                                </Button>
+                            }
+                        />
+                    </div>
+                </footer>
             </SheetContent>
         </Sheet>
     );

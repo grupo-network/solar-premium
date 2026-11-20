@@ -133,7 +133,8 @@
 
 ### CRM - OpportunityDetailSheet
 - **Edição em Linha Isolada**: Substituída a ativação em massa de todos os campos por edição atômica pontual (`editingField`).
-- **Acionamento por Duplo Clique**: Cada campo editável suporta duplo clique (`onDoubleClick`) para entrar em modo de edição diretamente no componente alvo.
+- **Acionamento por Duplo Clique**: Cada campo editável suporta duplo clique (`onDoubleClick`) para entrar em modo de edição diretamente no componente alvo (botões redundantes de `"Editar"` nos cabeçalhos de seção foram removidos).
 - **Teclas de Atalho e Ações**: Confirmação via tecla `Enter` (ou `Ctrl+Enter` para observações) e cancelamento via `Escape` ou botões inline de confirmação (`Check`) e descarte (`X`).
 - **Limpeza Visual da Aba Lateral**: Removido o bloco redundante de seletor de etapa e badge de edição do cabeçalho superior, bem como o rodapé inferior fixo (ações e textos institucionais), proporcionando uma interface mais limpa e focada no conteúdo.
 - **Reorganização dos Indicadores Técnicos**: Card "Consultor" removido da faixa executiva e ordem dos indicadores ajustada para fluxo técnico: 1º Consumo Médio, 2º Potência Estimada e 3º Valor Previsto, distribuídos em grid equilibrado de 3 colunas.
+- **Layout Cockpit Dividido (Split-Panel)**: Drawer expandido para até `max-w-5xl` com cabeçalho single-line (`StatusPill` vivo + título editorial + resumo inline), coluna esquerda fixa (`lg:col-span-5`) dedicada ao Hero KPI de Valor Previsto com payback estimado e cards horizontais de Consumo Médio e Potência Estimada, coluna direita (`lg:col-span-7`) com barra segmentada de abas acessíveis (`role="tablist"` / `WCAG 1.4.1`), bloco unificado **Contato** & **Local** em 2 colunas alinhadas linha a linha com CSS `subgrid` (`md:grid-rows-subgrid`), bloco de Notas e rodapé funcional com transição de etapa e acesso direto ao `ProposalSimulatorSheet`.
