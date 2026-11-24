@@ -111,31 +111,31 @@ function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFo
         consumption_kwh: opportunity.consumption_kwh,
         city: opportunity.city,
         state: opportunity.state,
-        contact_name: opportunity.contact_name || '',
-        contact_phone: opportunity.contact_phone || '(16) 99842-1200',
+        contact_name: opportunity.contact_name ?? '',
+        contact_phone: opportunity.contact_phone ?? '(16) 99842-1200',
         contact_email:
-            opportunity.contact_email ||
+            opportunity.contact_email ??
             `comercial@${opportunity.client_name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.br`,
         distributor:
-            opportunity.distributor ||
+            opportunity.distributor ??
             (opportunity.state === 'SP' ? 'CPFL Paulista' : 'Enel Distribuição'),
         consumer_unit_code:
-            opportunity.consumer_unit_code || `UC-${opportunity.id}93821`,
+            opportunity.consumer_unit_code ?? `UC-${opportunity.id}93821`,
         tariff_class:
-            opportunity.tariff_class ||
+            opportunity.tariff_class ??
             (opportunity.consumption_kwh > 10000
                 ? 'Grupo A4 (Verde Comercial)'
                 : 'Grupo B3 (Comercial BT)'),
         installation_type:
-            opportunity.installation_type ||
+            opportunity.installation_type ??
             (opportunity.estimated_kwp > 75 ? 'Solo' : 'Telhado Metálico'),
         contracted_demand:
-            opportunity.contracted_demand ||
+            opportunity.contracted_demand ??
             (opportunity.consumption_kwh > 10000
                 ? '75 kW (Ponta/Fora Ponta)'
                 : 'Trifásico 100A (220/127V)'),
         notes:
-            opportunity.notes ||
+            opportunity.notes ??
             'Cliente demonstrou forte interesse em redução de custo operacional da conta de energia. Possui telhado com boa orientação norte e disponibilidade de espaço no solo para expansão futura. Apresentada simulação com opções de financiamento bancário com carência de 90 dias.',
     };
 }
@@ -216,7 +216,10 @@ export function OpportunityDetailSheet({
             {
                 id: 2,
                 author: 'Engenharia Fotovoltaica',
-                text: `Pré-dimensionamento realizado para ${opportunity.estimated_kwp.toFixed(1)} kWp considerando consumo de ${opportunity.consumption_kwh.toLocaleString('pt-BR')} kWh/mês.`,
+                text:
+                    opportunity.consumption_kwh > 0
+                        ? `Pré-dimensionamento realizado para ${opportunity.estimated_kwp.toFixed(1)} kWp considerando consumo de ${opportunity.consumption_kwh.toLocaleString('pt-BR')} kWh/mês.`
+                        : 'Oportunidade iniciada sem consumo informado; aguardando coleta dos dados da fatura para pré-dimensionamento.',
                 time: '1 dia atrás',
                 type: 'proposta',
             },
@@ -245,9 +248,9 @@ export function OpportunityDetailSheet({
         const updated: CommercialOpportunity = {
             ...opportunity,
             client_name: formData.client_name.trim() || opportunity.client_name,
-            estimated_value: Number(formData.estimated_value) || opportunity.estimated_value,
-            estimated_kwp: Number(formData.estimated_kwp) || opportunity.estimated_kwp,
-            consumption_kwh: Number(formData.consumption_kwh) || opportunity.consumption_kwh,
+            estimated_value: Math.max(0, Number(formData.estimated_value) || 0),
+            estimated_kwp: Math.max(0, Number(formData.estimated_kwp) || 0),
+            consumption_kwh: Math.max(0, Number(formData.consumption_kwh) || 0),
             city: formData.city.trim() || opportunity.city,
             state: formData.state.trim().toUpperCase() || opportunity.state,
             contact_name: formData.contact_name.trim(),
@@ -321,12 +324,15 @@ export function OpportunityDetailSheet({
         }
     };
 
-    const estimatedModulesCount = Math.max(1, Math.round((formData.estimated_kwp * 1000) / 585));
+    const estimatedModulesCount =
+        formData.estimated_kwp > 0
+            ? Math.max(1, Math.round((formData.estimated_kwp * 1000) / 585))
+            : 0;
+    const hasPaybackEstimate = formData.consumption_kwh > 0 && formData.estimated_value > 0;
     const estimatedMonthlySavings = Math.max(1, formData.consumption_kwh * 0.85);
-    const estimatedPaybackMonths = Math.min(
-        60,
-        Math.max(24, Math.round(formData.estimated_value / estimatedMonthlySavings))
-    );
+    const estimatedPaybackMonths = hasPaybackEstimate
+        ? Math.min(60, Math.max(24, Math.round(formData.estimated_value / estimatedMonthlySavings)))
+        : 0;
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -402,7 +408,7 @@ export function OpportunityDetailSheet({
                             )}
 
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant shrink-0">
-                                <span>{formData.installation_type || 'Telhado Metálico'}</span>
+                                <span>{formData.installation_type || 'Estrutura a definir'}</span>
                                 <span className="text-border-glass">•</span>
                                 <span className="font-mono text-xs">{formData.consumer_unit_code}</span>
                                 <span className="text-border-glass">•</span>
@@ -457,12 +463,18 @@ export function OpportunityDetailSheet({
                                             title="Duplo clique para editar o valor previsto"
                                             className="group cursor-pointer flex items-baseline justify-between gap-2 mt-2 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/40 transition-colors"
                                         >
-                                            <div className="flex items-baseline gap-1.5">
-                                                <span className="font-mono text-base font-semibold text-on-surface-variant">R$</span>
-                                                <span className="font-mono text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
-                                                    {formatCurrencyValue(formData.estimated_value)}
+                                            {formData.estimated_value > 0 ? (
+                                                <div className="flex items-baseline gap-1.5">
+                                                    <span className="font-mono text-base font-semibold text-on-surface-variant">R$</span>
+                                                    <span className="font-mono text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
+                                                        {formatCurrencyValue(formData.estimated_value)}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <span className="font-mono text-xl sm:text-2xl font-semibold text-on-surface-variant/60 italic">
+                                                    A definir
                                                 </span>
-                                            </div>
+                                            )}
                                             <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                         </div>
                                     )}
@@ -470,10 +482,16 @@ export function OpportunityDetailSheet({
 
                                 <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-xs">
                                     <span className="text-on-surface-variant">Retorno Estimado:</span>
-                                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-tertiary bg-secondary-container/80 px-2 py-0.5 rounded border border-tertiary/30">
-                                        <TrendingUp className="size-3 shrink-0" />
-                                        Payback ~{estimatedPaybackMonths} meses
-                                    </span>
+                                    {hasPaybackEstimate ? (
+                                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-tertiary bg-secondary-container/80 px-2 py-0.5 rounded border border-tertiary/30">
+                                            <TrendingUp className="size-3 shrink-0" />
+                                            Payback ~{estimatedPaybackMonths} meses
+                                        </span>
+                                    ) : (
+                                        <span className="font-mono text-[11px] text-on-surface-variant/70">
+                                            Aguardando consumo / valor
+                                        </span>
+                                    )}
                                 </div>
                             </article>
 
@@ -513,8 +531,8 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className="text-2xl font-bold text-amber-400 tabular-nums">
-                                                {formData.consumption_kwh.toLocaleString('pt-BR')}
+                                            <span className={`text-2xl font-bold tabular-nums ${formData.consumption_kwh > 0 ? 'text-amber-400' : 'text-on-surface-variant/50'}`}>
+                                                {formData.consumption_kwh > 0 ? formData.consumption_kwh.toLocaleString('pt-BR') : '—'}
                                             </span>
                                             <span className="text-xs font-semibold text-amber-400/80">kWh</span>
                                         </div>
@@ -534,7 +552,7 @@ export function OpportunityDetailSheet({
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-on-surface-variant/80 truncate">
-                                        ~{estimatedModulesCount} módulos Tier 1 (585W)
+                                        {estimatedModulesCount > 0 ? `~${estimatedModulesCount} módulos Tier 1 (585W)` : 'Aguardando consumo médio'}
                                     </p>
                                 </div>
 
@@ -560,8 +578,8 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className="text-2xl font-bold text-tertiary tabular-nums">
-                                                {formData.estimated_kwp.toFixed(1)}
+                                            <span className={`text-2xl font-bold tabular-nums ${formData.estimated_kwp > 0 ? 'text-tertiary' : 'text-on-surface-variant/50'}`}>
+                                                {formData.estimated_kwp > 0 ? formData.estimated_kwp.toFixed(1) : '—'}
                                             </span>
                                             <span className="text-xs font-semibold text-tertiary/80">kWp</span>
                                         </div>
@@ -779,7 +797,11 @@ export function OpportunityDetailSheet({
                                                     >
                                                         <span className="inline-flex items-center gap-1.5 text-on-surface font-mono text-xs min-w-0">
                                                             <Mail className="size-3.5 text-secondary shrink-0" />
-                                                            <span className="truncate">{formData.contact_email}</span>
+                                                            {formData.contact_email ? (
+                                                                <span className="truncate">{formData.contact_email}</span>
+                                                            ) : (
+                                                                <span className="text-on-surface-variant/60 italic font-sans">Não informado</span>
+                                                            )}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -879,6 +901,7 @@ export function OpportunityDetailSheet({
                                                             onKeyDown={handleFieldKeyDown}
                                                             className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
                                                         >
+                                                            <option value="">Não informado</option>
                                                             <option value="Telhado Metálico">Telhado Metálico</option>
                                                             <option value="Telhado Cerâmico">Telhado Cerâmico</option>
                                                             <option value="Fibrocimento">Fibrocimento</option>
@@ -893,9 +916,15 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o tipo de instalação"
                                                         className="group cursor-pointer flex items-center justify-between gap-2 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium text-on-surface bg-surface-container border border-border-glass/60 truncate">
-                                                            {formData.installation_type}
-                                                        </span>
+                                                        {formData.installation_type ? (
+                                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium text-on-surface bg-surface-container border border-border-glass/60 truncate">
+                                                                {formData.installation_type}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-xs text-on-surface-variant/60 italic">
+                                                                Não informado
+                                                            </span>
+                                                        )}
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-tertiary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
@@ -906,15 +935,21 @@ export function OpportunityDetailSheet({
                                                 <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
                                                     Área Estimada
                                                 </span>
-                                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
-                                                    <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
-                                                        ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
-                                                        <span className="font-normal text-on-surface-variant">útil</span>
-                                                    </span>
-                                                    <span className="text-[11px] font-mono text-tertiary truncate">
-                                                        • ~{estimatedModulesCount} mód. 585W
-                                                    </span>
-                                                </div>
+                                                {formData.estimated_kwp > 0 ? (
+                                                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
+                                                        <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
+                                                            ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
+                                                            <span className="font-normal text-on-surface-variant">útil</span>
+                                                        </span>
+                                                        <span className="text-[11px] font-mono text-tertiary truncate">
+                                                            • ~{estimatedModulesCount} mód. 585W
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center min-h-6">
+                                                        <span className="text-xs text-on-surface-variant/60 italic">A definir</span>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Track 5: Rodapé alinhado */}
@@ -980,9 +1015,15 @@ export function OpportunityDetailSheet({
                                                 title="Duplo clique para editar as anotações"
                                                 className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border-l-2 border-tertiary border-y border-r border-border-subtle hover:bg-surface-container/60 transition-colors relative"
                                             >
-                                                <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed pr-5">
-                                                    {formData.notes}
-                                                </p>
+                                                {formData.notes ? (
+                                                    <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed pr-5 whitespace-pre-line">
+                                                        {formData.notes}
+                                                    </p>
+                                                ) : (
+                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 italic pr-5">
+                                                        Nenhuma observação registrada. Dê um duplo clique para adicionar.
+                                                    </p>
+                                                )}
                                                 <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-3 right-3 p-1 text-on-surface-variant hover:text-primary">
                                                     <Pencil className="size-3" />
                                                 </span>
@@ -997,9 +1038,11 @@ export function OpportunityDetailSheet({
                                             <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
                                                 #{opportunity.lead_source}
                                             </span>
-                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
-                                                #{(formData.installation_type || 'Telhado').replace(/\s+/g, '')}
-                                            </span>
+                                            {formData.installation_type && (
+                                                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
+                                                    #{formData.installation_type.replace(/\s+/g, '')}
+                                                </span>
+                                            )}
                                         </div>
                                     </article>
                                 </div>
@@ -1220,7 +1263,7 @@ export function OpportunityDetailSheet({
                                         </div>
                                         <ProposalSimulatorSheet
                                             leadName={formData.client_name}
-                                            initialConsumptionKwh={formData.consumption_kwh}
+                                            initialConsumptionKwh={formData.consumption_kwh > 0 ? formData.consumption_kwh : undefined}
                                             trigger={
                                                 <Button variant="sunrise" size="sm" className="h-8 text-xs gap-1.5 shadow-sm">
                                                     <Sun className="size-3.5" />
@@ -1416,7 +1459,7 @@ export function OpportunityDetailSheet({
 
                         <ProposalSimulatorSheet
                             leadName={formData.client_name}
-                            initialConsumptionKwh={formData.consumption_kwh}
+                            initialConsumptionKwh={formData.consumption_kwh > 0 ? formData.consumption_kwh : undefined}
                             trigger={
                                 <Button
                                     variant="sunrise"

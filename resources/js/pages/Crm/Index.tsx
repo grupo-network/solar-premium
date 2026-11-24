@@ -42,6 +42,7 @@ import {
     Briefcase,
     Calendar,
     Phone,
+    AlertCircle,
 } from 'lucide-react';
 
 export type CrmStageId =
@@ -69,8 +70,8 @@ export interface CommercialOpportunity {
     consumer_unit_code?: string;
     distributor?: string;
     tariff_class?: string;
-    installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport';
     contracted_demand?: string;
+    installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
     notes?: string;
     sales_rep: {
         id: number;
@@ -318,13 +319,23 @@ export default function CrmIndex() {
 
     // Form para Nova Oportunidade
     const [newClientName, setNewClientName] = useState('');
-    const [newCity, setNewCity] = useState('');
     const [newConsumption, setNewConsumption] = useState('');
-    const [newEstimatedKwp, setNewEstimatedKwp] = useState('');
-    const [newEstimatedValue, setNewEstimatedValue] = useState('');
-    const [newLeadSource, setNewLeadSource] = useState<CommercialOpportunity['lead_source']>('Indicação');
-    const [newStage, setNewStage] = useState<CrmStageId>('Prospecção');
     const [newContactName, setNewContactName] = useState('');
+    const [newContactPhone, setNewContactPhone] = useState('');
+    const [newContactEmail, setNewContactEmail] = useState('');
+    const [newCity, setNewCity] = useState('');
+    const [newState, setNewState] = useState('');
+    const [newInstallationType, setNewInstallationType] = useState<NonNullable<CommercialOpportunity['installation_type']>>('');
+    const [newNotes, setNewNotes] = useState('');
+    const [formTouched, setFormTouched] = useState<Record<string, boolean>>({});
+    const [formSubmitted, setFormSubmitted] = useState(false);
+
+    const newClientNameRef = useRef<HTMLInputElement>(null);
+    const newContactNameRef = useRef<HTMLInputElement>(null);
+    const newContactPhoneRef = useRef<HTMLInputElement>(null);
+    const newCityRef = useRef<HTMLInputElement>(null);
+    const newStateRef = useRef<HTMLInputElement>(null);
+    const newContactEmailRef = useRef<HTMLInputElement>(null);
 
     // Sincronização da barra de rolagem horizontal superior
     const topScrollRef = useRef<HTMLDivElement>(null);
@@ -438,39 +449,100 @@ export default function CrmIndex() {
         }
     };
 
-    const handleCreateOpportunity = () => {
-        if (!newClientName) return;
+    const validateNewOpportunity = () => {
+        const errors: Record<string, string> = {};
+
+        if (!newClientName.trim()) {
+            errors.clientName = 'Erro: Informe o nome da oportunidade.';
+        }
+        if (!newContactName.trim()) {
+            errors.contactName = 'Erro: Informe o nome do contato.';
+        }
+        const phoneDigits = newContactPhone.replace(/\D/g, '');
+        if (!newContactPhone.trim()) {
+            errors.contactPhone = 'Erro: Informe o telefone de contato.';
+        } else if (phoneDigits.length < 8) {
+            errors.contactPhone = 'Erro: Informe um telefone válido com DDD.';
+        }
+        if (newContactEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newContactEmail.trim())) {
+            errors.contactEmail = 'Erro: Informe um e-mail no formato nome@empresa.com.br.';
+        }
+        if (!newCity.trim()) {
+            errors.city = 'Erro: Informe a cidade.';
+        }
+        if (!newState.trim()) {
+            errors.state = 'Erro: Informe a UF.';
+        } else if (!/^[A-Za-z]{2}$/.test(newState.trim())) {
+            errors.state = 'Erro: UF deve conter 2 letras (ex: SP).';
+        }
+
+        return errors;
+    };
+
+    const resetNewOpportunityForm = () => {
+        setNewClientName('');
+        setNewConsumption('');
+        setNewContactName('');
+        setNewContactPhone('');
+        setNewContactEmail('');
+        setNewCity('');
+        setNewState('');
+        setNewInstallationType('');
+        setNewNotes('');
+        setFormTouched({});
+        setFormSubmitted(false);
+    };
+
+    const handleCreateOpportunity = (e?: React.FormEvent<HTMLFormElement>) => {
+        e?.preventDefault();
+        setFormSubmitted(true);
+
+        const errors = validateNewOpportunity();
+        if (Object.keys(errors).length > 0) {
+            const firstErrorKey = Object.keys(errors)[0];
+            const focusMap: Record<string, React.RefObject<HTMLInputElement | null>> = {
+                clientName: newClientNameRef,
+                contactName: newContactNameRef,
+                contactPhone: newContactPhoneRef,
+                contactEmail: newContactEmailRef,
+                city: newCityRef,
+                state: newStateRef,
+            };
+            focusMap[firstErrorKey]?.current?.focus();
+            return;
+        }
 
         const nextId = Math.max(...opportunities.map((o) => o.id), 0) + 1;
         const code = `CRM-${String(nextId).padStart(4, '0')}`;
-        const consumption = parseFloat(newConsumption) || 4500;
-        const kwp = parseFloat(newEstimatedKwp) || parseFloat(((consumption / 30.0) / (4.5 * 0.78)).toFixed(1));
-        const val = parseFloat(newEstimatedValue) || kwp * 3900;
+        const parsedConsumption = parseFloat(newConsumption);
+        const hasConsumption = Number.isFinite(parsedConsumption) && parsedConsumption > 0;
+        const consumption = hasConsumption ? parsedConsumption : 0;
+        const kwp = hasConsumption ? parseFloat(((consumption / 30.0) / (4.5 * 0.78)).toFixed(1)) : 0;
+        const val = hasConsumption ? Math.round(kwp * 3900) : 0;
 
         const created: CommercialOpportunity = {
             id: nextId,
             code,
-            client_name: newClientName,
-            city: newCity || 'São Paulo',
-            state: 'SP',
+            client_name: newClientName.trim(),
+            city: newCity.trim(),
+            state: newState.trim().toUpperCase(),
             consumption_kwh: consumption,
             estimated_kwp: kwp,
             estimated_value: val,
-            stage: newStage,
-            lead_source: newLeadSource,
-            contact_name: newContactName || undefined,
+            stage: 'Prospecção',
+            lead_source: 'Indicação',
+            contact_name: newContactName.trim(),
+            contact_phone: newContactPhone.trim(),
+            contact_email: newContactEmail.trim(),
+            installation_type: newInstallationType,
+            notes: newNotes.trim(),
             sales_rep: { id: 1, name: 'Marina Costa', initials: 'MC' },
             created_at: new Date().toISOString().split('T')[0],
         };
 
         setOpportunities((prev) => [created, ...prev]);
         setIsNewOpportunityModalOpen(false);
-        setNewClientName('');
-        setNewCity('');
-        setNewConsumption('');
-        setNewEstimatedKwp('');
-        setNewEstimatedValue('');
-        setNewContactName('');
+        resetNewOpportunityForm();
     };
 
     const getStagePill = (stage: CrmStageId) => {
@@ -746,20 +818,20 @@ export default function CrmIndex() {
                                                             onClick={() => setSelectedOpportunity(op)}
                                                             clientName={<span className="font-mono text-xs font-bold text-primary">{op.code}</span>}
                                                             subtitle={`${op.lead_source} • ${op.city}/${op.state}`}
-                                                            alertTooltip={`Oportunidade ${op.code} • ${op.estimated_kwp.toFixed(1)} kWp`}
+                                                            alertTooltip={`Oportunidade ${op.code}${op.estimated_kwp > 0 ? ` • ${op.estimated_kwp.toFixed(1)} kWp` : ''}`}
                                                             onOpenDetails={() => setSelectedOpportunity(op)}
                                                             heroIcon={<Sun className="size-5 text-primary" />}
                                                             title={op.client_name}
                                                             metricLabel="Valor"
-                                                            metricValue={formatCurrency(op.estimated_value)}
+                                                            metricValue={op.estimated_value > 0 ? formatCurrency(op.estimated_value) : 'A definir'}
                                                             extraContent={
                                                                 <div className="flex items-center justify-between text-[11px] text-on-surface-variant font-mono">
                                                                     <span className="flex items-center gap-1 text-secondary font-semibold">
                                                                         <Zap className="size-3 text-secondary shrink-0" />
-                                                                        <span>{op.estimated_kwp.toFixed(1)} kWp</span>
+                                                                        <span>{op.estimated_kwp > 0 ? `${op.estimated_kwp.toFixed(1)} kWp` : '— kWp'}</span>
                                                                     </span>
                                                                     <span className="text-[10px] text-on-surface-variant/80">
-                                                                        {op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
+                                                                        {op.consumption_kwh > 0 ? `${op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês` : 'Consumo em branco'}
                                                                     </span>
                                                                 </div>
                                                             }
@@ -769,7 +841,7 @@ export default function CrmIndex() {
                                                             primaryAction={
                                                                 <ProposalSimulatorSheet
                                                                     leadName={op.client_name}
-                                                                    initialConsumptionKwh={op.consumption_kwh}
+                                                                    initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
                                                                     trigger={
                                                                         <button
                                                                             type="button"
@@ -835,13 +907,13 @@ export default function CrmIndex() {
                                             {op.city}/{op.state}
                                         </TableCell>
                                         <TableCell className="font-mono text-on-surface text-xs">
-                                            {op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
+                                            {op.consumption_kwh > 0 ? `${op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês` : '—'}
                                         </TableCell>
                                         <TableCell className="font-mono font-semibold text-secondary text-xs">
-                                            {op.estimated_kwp.toFixed(1)} kWp
+                                            {op.estimated_kwp > 0 ? `${op.estimated_kwp.toFixed(1)} kWp` : '—'}
                                         </TableCell>
                                         <TableCell className="font-mono text-on-surface font-semibold text-xs">
-                                            {formatCurrency(op.estimated_value)}
+                                            {op.estimated_value > 0 ? formatCurrency(op.estimated_value) : '—'}
                                         </TableCell>
                                         <TableCell>
                                             <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
@@ -857,7 +929,7 @@ export default function CrmIndex() {
                                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                             <ProposalSimulatorSheet
                                                 leadName={op.client_name}
-                                                initialConsumptionKwh={op.consumption_kwh}
+                                                initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
                                                 trigger={
                                                     <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-white h-7">
                                                         <Sun className="size-3 text-primary" />
@@ -875,140 +947,297 @@ export default function CrmIndex() {
             )}
 
             {/* Modal de Nova Oportunidade Comercial */}
-            <Dialog open={isNewOpportunityModalOpen} onOpenChange={setIsNewOpportunityModalOpen}>
-                <DialogContent className="sm:max-w-lg bg-surface-container-high border-border-glass text-on-surface">
+            <Dialog
+                open={isNewOpportunityModalOpen}
+                onOpenChange={(nextOpen) => {
+                    setIsNewOpportunityModalOpen(nextOpen);
+                    if (!nextOpen) {
+                        resetNewOpportunityForm();
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto bg-surface-container-high border-border-glass text-on-surface">
                     <DialogHeader>
                         <div className="flex items-center gap-2 text-primary">
-                            <Sparkles className="size-5" />
-                            <DialogTitle className="font-headline text-lg">Nova Oportunidade Comercial</DialogTitle>
+                            <Sparkles className="size-5 shrink-0" />
+                            <DialogTitle id="new-opportunity-dialog-title" className="font-headline text-lg">
+                                Nova Oportunidade Comercial
+                            </DialogTitle>
                         </div>
                         <DialogDescription className="text-xs text-on-surface-variant">
-                            Cadastre um novo lead fotovoltaico para inclusão imediata no fluxo de vendas do Kanban.
+                            Campos com <span className="text-primary font-semibold">*</span> são obrigatórios. Os demais podem ficar em branco para preenchimento posterior.
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-3.5 py-2 text-xs">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="clientName" className="text-on-surface text-xs font-medium">Nome do Cliente ou Razão Social *</Label>
-                            <Input
-                                id="clientName"
-                                placeholder="Ex: Cerâmica São Miguel Ltda"
-                                value={newClientName}
-                                onChange={(e) => setNewClientName(e.target.value)}
-                                className="h-9 text-xs bg-surface-container-low"
-                            />
-                        </div>
+                    {(() => {
+                        const errors = validateNewOpportunity();
+                        const showError = (field: string) => Boolean((formSubmitted || formTouched[field]) && errors[field]);
+                        const markBlur = (field: string) => setFormTouched((prev) => ({ ...prev, [field]: true }));
 
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="city" className="text-on-surface text-xs font-medium">Município / UF</Label>
-                                <Input
-                                    id="city"
-                                    placeholder="Ex: Araraquara/SP"
-                                    value={newCity}
-                                    onChange={(e) => setNewCity(e.target.value)}
-                                    className="h-9 text-xs bg-surface-container-low"
-                                />
-                            </div>
+                        return (
+                            <form
+                                onSubmit={handleCreateOpportunity}
+                                noValidate
+                                aria-labelledby="new-opportunity-dialog-title"
+                                className="space-y-4 py-1 text-xs"
+                            >
+                                {/* Nome da Oportunidade* */}
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="clientName" className="text-on-surface text-xs font-medium">
+                                        Nome da Oportunidade <span className="text-primary" aria-hidden="true">*</span>
+                                    </Label>
+                                    <Input
+                                        ref={newClientNameRef}
+                                        id="clientName"
+                                        name="client_name"
+                                        required
+                                        autoComplete="organization"
+                                        placeholder="Ex: Cerâmica São Miguel Ltda"
+                                        value={newClientName}
+                                        onChange={(e) => setNewClientName(e.target.value)}
+                                        onBlur={() => markBlur('clientName')}
+                                        aria-invalid={showError('clientName') ? 'true' : 'false'}
+                                        aria-describedby={showError('clientName') ? 'clientName-error' : undefined}
+                                        className={`h-9 text-xs bg-surface-container-low ${showError('clientName') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                    />
+                                    {showError('clientName') && (
+                                        <p id="clientName-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                            <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                            <span>{errors.clientName}</span>
+                                        </p>
+                                    )}
+                                </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="contactName" className="text-on-surface text-xs font-medium">Contato Principal</Label>
-                                <Input
-                                    id="contactName"
-                                    placeholder="Ex: Carlos Mendes"
-                                    value={newContactName}
-                                    onChange={(e) => setNewContactName(e.target.value)}
-                                    className="h-9 text-xs bg-surface-container-low"
-                                />
-                            </div>
-                        </div>
+                                {/* Nome do contato* e Telefone* */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="contactName" className="text-on-surface text-xs font-medium">
+                                            Nome do contato <span className="text-primary" aria-hidden="true">*</span>
+                                        </Label>
+                                        <Input
+                                            ref={newContactNameRef}
+                                            id="contactName"
+                                            name="contact_name"
+                                            required
+                                            autoComplete="name"
+                                            placeholder="Ex: Carlos Mendes"
+                                            value={newContactName}
+                                            onChange={(e) => setNewContactName(e.target.value)}
+                                            onBlur={() => markBlur('contactName')}
+                                            aria-invalid={showError('contactName') ? 'true' : 'false'}
+                                            aria-describedby={showError('contactName') ? 'contactName-error' : undefined}
+                                            className={`h-9 text-xs bg-surface-container-low ${showError('contactName') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                        />
+                                        {showError('contactName') && (
+                                            <p id="contactName-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.contactName}</span>
+                                            </p>
+                                        )}
+                                    </div>
 
-                        <div className="grid grid-cols-3 gap-2.5">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="consumption" className="text-on-surface text-xs font-medium">Consumo (kWh/mês)</Label>
-                                <Input
-                                    id="consumption"
-                                    type="number"
-                                    placeholder="Ex: 5500"
-                                    value={newConsumption}
-                                    onChange={(e) => setNewConsumption(e.target.value)}
-                                    className="h-9 text-xs bg-surface-container-low font-mono"
-                                />
-                            </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="contactPhone" className="text-on-surface text-xs font-medium">
+                                            Telefone <span className="text-primary" aria-hidden="true">*</span>
+                                        </Label>
+                                        <Input
+                                            ref={newContactPhoneRef}
+                                            id="contactPhone"
+                                            name="contact_phone"
+                                            type="tel"
+                                            inputMode="tel"
+                                            required
+                                            autoComplete="tel"
+                                            placeholder="Ex: (16) 99842-1200"
+                                            value={newContactPhone}
+                                            onChange={(e) => setNewContactPhone(e.target.value)}
+                                            onBlur={() => markBlur('contactPhone')}
+                                            aria-invalid={showError('contactPhone') ? 'true' : 'false'}
+                                            aria-describedby={showError('contactPhone') ? 'contactPhone-error' : undefined}
+                                            className={`h-9 text-xs bg-surface-container-low font-mono ${showError('contactPhone') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                        />
+                                        {showError('contactPhone') && (
+                                            <p id="contactPhone-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.contactPhone}</span>
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="estimatedKwp" className="text-on-surface text-xs font-medium">Potência (kWp)</Label>
-                                <Input
-                                    id="estimatedKwp"
-                                    type="number"
-                                    step="0.1"
-                                    placeholder="Ex: 45.0"
-                                    value={newEstimatedKwp}
-                                    onChange={(e) => setNewEstimatedKwp(e.target.value)}
-                                    className="h-9 text-xs bg-surface-container-low font-mono"
-                                />
-                            </div>
+                                {/* E-mail e Consumo médio */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="contactEmail" className="text-on-surface text-xs font-medium">
+                                            E-mail
+                                        </Label>
+                                        <Input
+                                            ref={newContactEmailRef}
+                                            id="contactEmail"
+                                            name="contact_email"
+                                            type="email"
+                                            autoComplete="email"
+                                            autoCorrect="off"
+                                            autoCapitalize="none"
+                                            spellCheck={false}
+                                            placeholder="Ex: contato@empresa.com.br"
+                                            value={newContactEmail}
+                                            onChange={(e) => setNewContactEmail(e.target.value)}
+                                            onBlur={() => markBlur('contactEmail')}
+                                            aria-invalid={showError('contactEmail') ? 'true' : 'false'}
+                                            aria-describedby={showError('contactEmail') ? 'contactEmail-error' : undefined}
+                                            className={`h-9 text-xs bg-surface-container-low ${showError('contactEmail') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                        />
+                                        {showError('contactEmail') && (
+                                            <p id="contactEmail-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.contactEmail}</span>
+                                            </p>
+                                        )}
+                                    </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="estimatedValue" className="text-on-surface text-xs font-medium">Valor Estimado (R$)</Label>
-                                <Input
-                                    id="estimatedValue"
-                                    type="number"
-                                    placeholder="Ex: 180000"
-                                    value={newEstimatedValue}
-                                    onChange={(e) => setNewEstimatedValue(e.target.value)}
-                                    className="h-9 text-xs bg-surface-container-low font-mono"
-                                />
-                            </div>
-                        </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="consumption" className="text-on-surface text-xs font-medium">
+                                            Consumo médio (kWh/mês)
+                                        </Label>
+                                        <Input
+                                            id="consumption"
+                                            name="consumption_kwh"
+                                            type="number"
+                                            inputMode="numeric"
+                                            min="0"
+                                            placeholder="Ex: 5500"
+                                            value={newConsumption}
+                                            onChange={(e) => setNewConsumption(e.target.value)}
+                                            className="h-9 text-xs bg-surface-container-low font-mono"
+                                        />
+                                    </div>
+                                </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="leadSource" className="text-on-surface text-xs font-medium">Origem do Lead</Label>
-                                <select
-                                    id="leadSource"
-                                    value={newLeadSource}
-                                    onChange={(e) => setNewLeadSource(e.target.value as CommercialOpportunity['lead_source'])}
-                                    className="w-full h-9 rounded-xl border border-border-subtle bg-surface-container-low px-3 py-1 text-xs text-on-surface focus:border-primary-container outline-none"
-                                >
-                                    <option value="Indicação">Indicação</option>
-                                    <option value="Inbound">Inbound (Site / Redes)</option>
-                                    <option value="Parceiro">Parceiro Comercial</option>
-                                    <option value="Outbound">Outbound / Prospecção Ativa</option>
-                                    <option value="Evento">Feira / Evento Setorial</option>
-                                </select>
-                            </div>
+                                {/* Cidade*, UF* e Tipo de instalação */}
+                                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                    <div className="sm:col-span-5 flex flex-col gap-1.5">
+                                        <Label htmlFor="city" className="text-on-surface text-xs font-medium">
+                                            Cidade <span className="text-primary" aria-hidden="true">*</span>
+                                        </Label>
+                                        <Input
+                                            ref={newCityRef}
+                                            id="city"
+                                            name="city"
+                                            required
+                                            autoComplete="address-level2"
+                                            placeholder="Ex: Araraquara"
+                                            value={newCity}
+                                            onChange={(e) => setNewCity(e.target.value)}
+                                            onBlur={() => markBlur('city')}
+                                            aria-invalid={showError('city') ? 'true' : 'false'}
+                                            aria-describedby={showError('city') ? 'city-error' : undefined}
+                                            className={`h-9 text-xs bg-surface-container-low ${showError('city') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                        />
+                                        {showError('city') && (
+                                            <p id="city-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.city}</span>
+                                            </p>
+                                        )}
+                                    </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="initialStage" className="text-on-surface text-xs font-medium">Etapa Inicial do Funil</Label>
-                                <select
-                                    id="initialStage"
-                                    value={newStage}
-                                    onChange={(e) => setNewStage(e.target.value as CrmStageId)}
-                                    className="w-full h-9 rounded-xl border border-border-subtle bg-surface-container-low px-3 py-1 text-xs text-on-surface focus:border-primary-container outline-none"
-                                >
-                                    {CRM_STAGES.map((st) => (
-                                        <option key={st.id} value={st.id}>
-                                            {st.title}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                    </div>
+                                    <div className="sm:col-span-2 flex flex-col gap-1.5">
+                                        <Label htmlFor="state" className="text-on-surface text-xs font-medium">
+                                            UF <span className="text-primary" aria-hidden="true">*</span>
+                                        </Label>
+                                        <Input
+                                            ref={newStateRef}
+                                            id="state"
+                                            name="state"
+                                            list="crm-uf-options"
+                                            required
+                                            autoComplete="address-level1"
+                                            maxLength={2}
+                                            placeholder="SP"
+                                            value={newState}
+                                            onChange={(e) => setNewState(e.target.value.toUpperCase())}
+                                            onBlur={() => markBlur('state')}
+                                            aria-invalid={showError('state') ? 'true' : 'false'}
+                                            aria-describedby={showError('state') ? 'state-error' : undefined}
+                                            className={`h-9 text-xs bg-surface-container-low font-mono uppercase text-center ${showError('state') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                        />
+                                        <datalist id="crm-uf-options">
+                                            {['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'].map((uf) => (
+                                                <option key={uf} value={uf} />
+                                            ))}
+                                        </datalist>
+                                        {showError('state') && (
+                                            <p id="state-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.state}</span>
+                                            </p>
+                                        )}
+                                    </div>
 
-                    <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border-subtle">
-                        <Button variant="ghost" onClick={() => setIsNewOpportunityModalOpen(false)}>
-                            Cancelar
-                        </Button>
-                        <Button
-                            variant="sunrise"
-                            onClick={handleCreateOpportunity}
-                            disabled={!newClientName}
-                        >
-                            Criar Oportunidade
-                        </Button>
-                    </DialogFooter>
+                                    <div className="sm:col-span-5 flex flex-col gap-1.5">
+                                        <Label htmlFor="installationType" className="text-on-surface text-xs font-medium">
+                                            Tipo de instalação
+                                        </Label>
+                                        <select
+                                            id="installationType"
+                                            name="installation_type"
+                                            value={newInstallationType}
+                                            onChange={(e) =>
+                                                setNewInstallationType(
+                                                    e.target.value as NonNullable<CommercialOpportunity['installation_type']>
+                                                )
+                                            }
+                                            className="w-full h-9 rounded-xl border border-border-subtle bg-surface-container-low px-3 py-1 text-xs text-on-surface focus:border-primary-container outline-none"
+                                        >
+                                            <option value="">Não informado (definir depois)</option>
+                                            <option value="Telhado Metálico">Telhado Metálico</option>
+                                            <option value="Telhado Cerâmico">Telhado Cerâmico</option>
+                                            <option value="Fibrocimento">Fibrocimento</option>
+                                            <option value="Solo">Solo (Usina)</option>
+                                            <option value="Carport">Carport Solar</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* Obs -> Notas & Observações Internas da Negociação */}
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="newOpportunityNotes" className="text-on-surface text-xs font-medium">
+                                        Obs
+                                    </Label>
+                                    <span id="notes-hint" className="text-[11px] text-on-surface-variant">
+                                        Será exibido em Notas & Observações Internas da Negociação.
+                                    </span>
+                                    <textarea
+                                        id="newOpportunityNotes"
+                                        name="notes"
+                                        rows={3}
+                                        aria-describedby="notes-hint"
+                                        placeholder="Anotações iniciais, contexto da negociação, perfil do cliente..."
+                                        value={newNotes}
+                                        onChange={(e) => setNewNotes(e.target.value)}
+                                        className="w-full rounded-xl border border-border-subtle bg-surface-container-low p-3 text-xs text-on-surface outline-none focus:border-primary-container leading-relaxed resize-y"
+                                    />
+                                </div>
+
+                                <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-border-subtle">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => {
+                                            setIsNewOpportunityModalOpen(false);
+                                            resetNewOpportunityForm();
+                                        }}
+                                    >
+                                        Cancelar
+                                    </Button>
+                                    <Button type="submit" variant="sunrise">
+                                        Criar Oportunidade
+                                    </Button>
+                                </DialogFooter>
+                            </form>
+                        );
+                    })()}
                 </DialogContent>
             </Dialog>
 
