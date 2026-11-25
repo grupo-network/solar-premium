@@ -52,7 +52,9 @@ export function ResponsibilityTermSheet({
 }: ResponsibilityTermSheetProps) {
     const [requesterName, setRequesterName] = useState('');
     const [requesterDocument, setRequesterDocument] = useState('');
-    const [destinationType, setDestinationType] = useState<'project' | 'internal' | 'other'>('project');
+    const [destinationType, setDestinationType] = useState<'project' | 'internal' | 'other'>(
+        projects.length > 0 ? 'project' : 'internal'
+    );
     const [projectId, setProjectId] = useState<number | ''>(projects[0]?.id ?? '');
     const [destinationNotes, setDestinationNotes] = useState('');
     const [expectedReturnAt, setExpectedReturnAt] = useState('');
@@ -66,7 +68,7 @@ export function ResponsibilityTermSheet({
         if (open) {
             setRequesterName('');
             setRequesterDocument('');
-            setDestinationType('project');
+            setDestinationType(projects.length > 0 ? 'project' : 'internal');
             setProjectId(projects[0]?.id ?? '');
             setDestinationNotes('');
             setExpectedReturnAt('');
@@ -276,22 +278,28 @@ export function ResponsibilityTermSheet({
                                     <Label htmlFor="destProject" className="text-xs font-semibold text-on-surface-variant">
                                         Selecione o Projeto / Usina <span className="text-amber-500">*</span>
                                     </Label>
-                                    <select
-                                        id="destProject"
-                                        value={projectId}
-                                        onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : '')}
-                                        className="w-full h-9 rounded-md bg-surface-container-high border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
-                                        required
-                                    >
-                                        <option value="" className="bg-surface-container-high text-on-surface-variant">
-                                            Selecione uma Usina...
-                                        </option>
-                                        {projects.map((p) => (
-                                            <option key={p.id} value={p.id} className="bg-surface-container-high text-on-surface">
-                                                [{p.code}] {p.client_name}
+                                    {projects.length === 0 ? (
+                                        <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+                                            Nenhuma usina cadastrada no banco. Selecione &ldquo;Galpão Interno&rdquo; ou &ldquo;Outro Fim&rdquo;.
+                                        </p>
+                                    ) : (
+                                        <select
+                                            id="destProject"
+                                            value={projectId}
+                                            onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : '')}
+                                            className="w-full h-9 rounded-md bg-surface-container-high border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                            required
+                                        >
+                                            <option value="" className="bg-surface-container-high text-on-surface-variant">
+                                                Selecione uma Usina...
                                             </option>
-                                        ))}
-                                    </select>
+                                            {projects.map((p) => (
+                                                <option key={p.id} value={p.id} className="bg-surface-container-high text-on-surface">
+                                                    [{p.code}] {p.client_name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
                                 </div>
                             )}
 

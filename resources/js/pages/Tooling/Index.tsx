@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
-import { MetricCard } from '@/components/ui/metric-card';
+import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
 import {
     ToolingDataGrid,
@@ -94,19 +94,57 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
 ];
 
-const DEFAULT_PROJECTS = [
-    { id: 1, code: 'UFV-001', client_name: 'Fazenda Boa Esperança 150kWp' },
-    { id: 2, code: 'UFV-002', client_name: 'Centro Logístico Solar 300kWp' },
-    { id: 3, code: 'UFV-003', client_name: 'Residencial Alphaville 15kWp' },
-];
+function getCsrfHeaders(): Record<string, string> {
+    const metaToken =
+        document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content') || '';
+
+    const xsrfCookie = document.cookie
+        .split('; ')
+        .find((row) => row.startsWith('XSRF-TOKEN='))
+        ?.split('=')[1];
+
+    const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+    };
+
+    if (metaToken) {
+        headers['X-CSRF-TOKEN'] = metaToken;
+    }
+    if (xsrfCookie) {
+        headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrfCookie);
+    }
+
+    return headers;
+}
+
+async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
+    try {
+        const payload = await res.json();
+        if (payload?.errors && typeof payload.errors === 'object') {
+            const firstError = Object.values(payload.errors).flat()[0];
+            if (typeof firstError === 'string' && firstError) {
+                return firstError;
+            }
+        }
+        if (typeof payload?.message === 'string' && payload.message) {
+            return payload.message;
+        }
+    } catch {
+        // Ignora falha ao fazer parse de erro JSON
+    }
+    return fallback;
+}
 
 export default function ToolingIndex({
-    initialTools = [],
-    projects = DEFAULT_PROJECTS,
+    initialTools,
+    projects = [],
     activeTerms = [],
 }: ToolingIndexProps) {
     const [tools, setTools] = useState<ToolItemData[]>(
-        initialTools.length > 0 ? initialTools : DEFAULT_TOOLS
+        initialTools !== undefined ? initialTools : DEFAULT_TOOLS
     );
 
     // Controle de Sheets e Modais
@@ -141,77 +179,58 @@ export default function ToolingIndex({
 
     // Salvar ferramenta (cadastro ou edição)
     const handleSaveTool = async (data: ToolFormData) => {
-        try {
-            // Chamada de API se em ambiente integrado
-            const res = await fetch('/api/tools', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify(data),
-            });
+        const isEditing = Boolean(data.id);
+        const res = await fetch(isEditing ? `/api/tools/${data.id}` : '/api/tools', {
+            method: isEditing ? 'PUT' : 'POST',
+            credentials: 'same-origin',
+            headers: getCsrfHeaders(),
+            body: JSON.stringify(data),
+        });
 
-            if (res.ok) {
-                const json = await res.json();
-                if (data.id) {
-                    setTools((prev) =>
-                        prev.map((item) => (item.id === data.id ? { ...item, ...data } : item))
-                    );
-                } else if (json.tool) {
-                    setTools((prev) => [json.tool, ...prev]);
-                    return;
-                }
-            }
-        } catch {
-            // Fallback no estado local para demonstração/testes
+        if (!res.ok) {
+            throw new Error(
+                await extractErrorMessage(res, 'Erro ao salvar ferramenta no servidor.')
+            );
         }
 
-        if (data.id) {
+        const json = await res.json();
+        if (isEditing) {
             setTools((prev) =>
-                prev.map((item) => (item.id === data.id ? { ...item, ...data } : item))
+                prev.map((item) =>
+                    item.id === data.id
+                        ? { ...item, ...(json.tool ?? data) }
+                        : item
+                )
             );
-        } else {
-            const newTool: ToolItemData = {
-                id: tools.length > 0 ? Math.max(...tools.map((t) => t.id)) + 1 : 1,
-                patrimony_code: data.patrimony_code,
-                name: data.name,
-                category: data.category,
-                serial_number: data.serial_number,
-                status: data.status || 'available',
-                notes: data.notes,
-                created_at: new Date().toISOString().split('T')[0],
-            };
-            setTools((prev) => [newTool, ...prev]);
+        } else if (json.tool) {
+            setTools((prev) => [json.tool, ...prev]);
         }
     };
 
     // Emitir Termo de Responsabilidade
     const handleIssueTerm = async (data: ResponsibilityTermFormData) => {
-        let createdTerm: { id: number; term_number: string } | null = null;
+        const res = await fetch('/api/tools/terms', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: getCsrfHeaders(),
+            body: JSON.stringify(data),
+        });
 
-        try {
-            const res = await fetch('/api/tools/terms', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify(data),
-            });
-
-            if (res.ok) {
-                const json = await res.json();
-                if (json.term) {
-                    createdTerm = { id: json.term.id, term_number: json.term.term_number };
-                }
-            }
-        } catch {
-            // Em caso de offline ou demo, continua com mock
+        if (!res.ok) {
+            throw new Error(
+                await extractErrorMessage(res, 'Erro ao emitir Termo de Responsabilidade.')
+            );
         }
 
-        const termNumber = createdTerm ? createdTerm.term_number : `TER-${String(Math.floor(Math.random() * 90000) + 10000)}`;
-        const termId = createdTerm ? createdTerm.id : Math.floor(Math.random() * 1000) + 1;
+        const json = await res.json();
+        if (!json.term?.id) {
+            throw new Error('Resposta inválida do servidor ao emitir o termo.');
+        }
+
+        const createdTerm = {
+            id: Number(json.term.id),
+            term_number: String(json.term.term_number),
+        };
 
         // Atualiza estado local das ferramentas selecionadas para "in_field"
         setTools((prev) =>
@@ -220,8 +239,8 @@ export default function ToolingIndex({
                     return {
                         ...t,
                         status: 'in_field',
-                        current_responsibility_term_id: termId,
-                        current_term_number: termNumber,
+                        current_responsibility_term_id: createdTerm.id,
+                        current_term_number: createdTerm.term_number,
                         current_holder_name: data.requester_name,
                     };
                 }
@@ -229,7 +248,7 @@ export default function ToolingIndex({
             })
         );
 
-        return { id: termId, term_number: termNumber };
+        return createdTerm;
     };
 
     // Baixa de Devolução
@@ -238,17 +257,17 @@ export default function ToolingIndex({
         toolId: number,
         data: { status: 'returned_intact' | 'returned_damaged'; damage_notes?: string }
     ) => {
-        try {
-            await fetch(`/api/tools/terms/${termId}/return/${toolId}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify(data),
-            });
-        } catch {
-            // Fallback no estado local
+        const res = await fetch(`/api/tools/terms/${termId}/return/${toolId}`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: getCsrfHeaders(),
+            body: JSON.stringify(data),
+        });
+
+        if (!res.ok) {
+            throw new Error(
+                await extractErrorMessage(res, 'Erro ao registrar devolução da ferramenta.')
+            );
         }
 
         setTools((prev) =>
@@ -312,43 +331,46 @@ export default function ToolingIndex({
                 />
 
                 {/* Faixa Executiva de KPIs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <MetricCard
-                        title="Patrimônio Total"
-                        value={String(kpis.total)}
-                        trendLabel="Ferramentas registradas"
-                        icon={Wrench}
-                        iconColor="primary"
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <InsightCard
+                        label="PATRIMÔNIO TOTAL"
+                        tag="ATIVOS"
+                        value={kpis.total}
+                        footerLabel="Ferramentas registradas:"
+                        badgeText="Inventário"
+                        badgeIcon={Wrench}
                     />
 
-                    <MetricCard
-                        title="Disponíveis no Galpão"
-                        value={String(kpis.available)}
-                        trendLabel="Prontas para alocação"
-                        icon={ShieldCheck}
-                        iconColor="secondary"
+                    <InsightCard
+                        label="DISPONÍVEIS NO GALPÃO"
+                        tag="ALMOXARIFADO"
+                        value={kpis.available}
+                        footerLabel="Prontas para retirada:"
+                        badgeText="Liberadas"
+                        badgeIcon={ShieldCheck}
                     />
 
-                    <MetricCard
-                        title="Em Campo / Obras"
-                        value={String(kpis.inField)}
-                        trendLabel="Sob custódia de encarregados"
-                        icon={HardHat}
-                        iconColor="warning"
+                    <InsightCard
+                        label="EM CAMPO / OBRAS"
+                        tag="CUSTÓDIA"
+                        value={kpis.inField}
+                        footerLabel="Sob responsabilidade:"
+                        badgeText="Com termo"
+                        badgeIcon={HardHat}
                     />
 
-                    <MetricCard
-                        title="Em Manutenção"
-                        value={String(kpis.maintenance)}
-                        trend={kpis.maintenance > 0 ? "Atenção" : "Normal"}
-                        trendDirection={kpis.maintenance > 0 ? "down" : "neutral"}
-                        trendLabel={
+                    <InsightCard
+                        label="EM MANUTENÇÃO"
+                        tag="TRIAGEM"
+                        value={kpis.maintenance}
+                        accentDot={kpis.maintenance > 0}
+                        footerLabel={
                             kpis.maintenance > 0
-                                ? 'Avariadas / em conserto'
-                                : 'Nenhum ativo danificado'
+                                ? 'Avariadas / conserto:'
+                                : 'Estado:'
                         }
-                        icon={AlertTriangle}
-                        iconColor={kpis.maintenance > 0 ? "warning" : "muted"}
+                        badgeText={kpis.maintenance > 0 ? 'Atenção' : 'Normal'}
+                        badgeIcon={AlertTriangle}
                     />
                 </div>
 

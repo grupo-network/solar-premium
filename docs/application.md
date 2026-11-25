@@ -99,11 +99,11 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Serviços | app/Modules/Projects/Services/ProjectStatusTransitionService.php | ProjectStatusTransitionService, transitionStatus |
 | Outras fontes | app/Modules/Tooling/Contracts/GeneratedResponsibilityTermDocument.php | GeneratedResponsibilityTermDocument, __construct, getContent, getFilename, getStoragePath |
 | Outras fontes | app/Modules/Tooling/Controllers/ResponsibilityTermController.php | ResponsibilityTermController, __construct, index, store, downloadPdf, returnItem |
-| Outras fontes | app/Modules/Tooling/Controllers/ToolController.php | ToolController, __construct, index, store, update |
+| Outras fontes | app/Modules/Tooling/Controllers/ToolController.php | ToolController, __construct, page, index, serializeTool, store, update |
 | Outras fontes | app/Modules/Tooling/Models/ResponsibilityTerm.php | ResponsibilityTerm, issuer, requester, project, items, tools |
 | Outras fontes | app/Modules/Tooling/Models/ResponsibilityTermItem.php | ResponsibilityTermItem, term, tool |
 | Outras fontes | app/Modules/Tooling/Models/Tool.php | Tool, currentHolder, currentTerm, termItems, isAvailable, isInField, isMaintenance |
-| Serviços | app/Modules/Tooling/Services/ResponsibilityTermPdfGenerator.php | ResponsibilityTermPdfGenerator, generate |
+| Serviços | app/Modules/Tooling/Services/ResponsibilityTermPdfGenerator.php | ResponsibilityTermPdfGenerator, generate, assemblePdfDocument, text, filledRect, strokedRect, line, truncate |
 | Serviços | app/Modules/Tooling/Services/ToolingService.php | ToolingService, createTool, issueTerm, returnTermItem, listTerms |
 | Outras fontes | app/Notifications/Teams/TeamInvitation.php | TeamInvitation, __construct, via, toMail, toArray |
 | Outras fontes | app/Policies/TeamPolicy.php | TeamPolicy, viewAny, view, create, update, leave, addMember, updateMember |
@@ -148,6 +148,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_10_02_000001_create_maintenance_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_10_08_000001_add_role_to_users_table.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
+| Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
 | Outras fontes | public/index.php | — |
 | Outras fontes | resources/css/app.css | — |
@@ -258,5 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Componentes | resources/js/components/manage-passkeys.tsx | EmptyState, ManagePasskeys |
 | Componentes | resources/js/components/manage-two-factor.tsx | ManageTwoFactor |
 | Componentes | resources/js/components/nav-footer.tsx | NavFooter |
-| Componentes | resources/js/components/nav-main.tsx | NavMain |
 <!-- specsfy:documentator:end -->

@@ -1,10 +1,16 @@
-import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent, type DragEvent, type ChangeEvent } from 'react';
 import {
     Sheet,
     SheetContent,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,8 +37,16 @@ import {
     CalendarCheck,
     Sparkles,
     TrendingUp,
+    Paperclip,
+    Upload,
+    FileImage,
+    FileSpreadsheet,
+    File,
+    Download,
+    Trash2,
+    Eye,
 } from 'lucide-react';
-import type { CommercialOpportunity, CrmStageId } from './Index';
+import type { CommercialOpportunity, CrmStageId, OpportunityAttachment } from './Index';
 
 interface OpportunityDetailSheetProps {
     opportunity: CommercialOpportunity | null;
@@ -41,9 +55,10 @@ interface OpportunityDetailSheetProps {
     onUpdateStage?: (opportunityId: number, newStage: CrmStageId) => void;
     onSaveOpportunity?: (updated: CommercialOpportunity) => void;
     crmStages?: Array<{ id: CrmStageId; title: string; dotColor: string }>;
+    initialTab?: SheetTab;
 }
 
-type SheetTab = 'visao_geral' | 'unidade_consumidora' | 'propostas' | 'timeline';
+type SheetTab = 'visao_geral' | 'unidade_consumidora' | 'propostas' | 'anexos';
 
 interface OpportunityFormData {
     client_name: string;
@@ -76,8 +91,73 @@ const TAB_ITEMS: Array<{ id: SheetTab; label: string }> = [
     { id: 'visao_geral', label: 'Visão Geral' },
     { id: 'unidade_consumidora', label: 'Dados UC & Fatura' },
     { id: 'propostas', label: 'Propostas' },
-    { id: 'timeline', label: 'Histórico' },
+    { id: 'anexos', label: 'Anexos' },
 ];
+
+const ATTACHMENT_CATEGORIES: Array<OpportunityAttachment['category']> = [
+    'Conta de Luz',
+    'Foto / Vistoria',
+    'Documento / PDF',
+    'Outro',
+];
+
+function formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getAttachmentExtension(fileName: string): string {
+    const parts = fileName.split('.');
+    if (parts.length < 2) {
+        return 'ARQ';
+    }
+    return parts[parts.length - 1].slice(0, 6).toUpperCase();
+}
+
+function inferAttachmentCategory(
+    fileName: string,
+    mimeType: string,
+): OpportunityAttachment['category'] {
+    const lower = fileName.toLowerCase();
+    if (
+        lower.includes('conta') ||
+        lower.includes('fatura') ||
+        lower.includes('luz') ||
+        lower.includes('energia') ||
+        lower.includes('uc')
+    ) {
+        return 'Conta de Luz';
+    }
+    if (mimeType.startsWith('image/')) {
+        return 'Foto / Vistoria';
+    }
+    if (
+        mimeType === 'application/pdf' ||
+        /\.(pdf|doc|docx|xls|xlsx|csv|txt|odt|ods)$/i.test(lower)
+    ) {
+        return 'Documento / PDF';
+    }
+    return 'Outro';
+}
+
+function renderAttachmentIcon(attachment: OpportunityAttachment) {
+    const lower = attachment.name.toLowerCase();
+    if (attachment.type.startsWith('image/')) {
+        return <FileImage className="size-4 text-on-surface/80 shrink-0" />;
+    }
+    if (/\.(xls|xlsx|csv|ods)$/i.test(lower)) {
+        return <FileSpreadsheet className="size-4 text-on-surface/80 shrink-0" />;
+    }
+    if (attachment.type === 'application/pdf' || /\.(pdf|doc|docx|txt|odt)$/i.test(lower)) {
+        return <FileText className="size-4 text-primary shrink-0" />;
+    }
+    return <File className="size-4 text-on-surface-variant shrink-0" />;
+}
 
 /**
  * Monta o estado inicial do formulário editável a partir dos dados da oportunidade,
@@ -187,8 +267,9 @@ export function OpportunityDetailSheet({
     onOpenChange,
     onUpdateStage,
     onSaveOpportunity,
+    initialTab = 'visao_geral',
 }: OpportunityDetailSheetProps) {
-    const [activeTab, setActiveTab] = useState<SheetTab>('visao_geral');
+    const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
     const [editingField, setEditingField] = useState<string | null>(null);
     const [savedNotice, setSavedNotice] = useState(false);
     const [formData, setFormData] = useState<OpportunityFormData>(() => buildFormData(opportunity));
@@ -196,15 +277,23 @@ export function OpportunityDetailSheet({
     const [localComments, setLocalComments] = useState<
         Array<{ id: number; author: string; text: string; time: string; type: string }>
     >([]);
+    const [attachments, setAttachments] = useState<OpportunityAttachment[]>([]);
+    const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState<'auto' | OpportunityAttachment['category']>('auto');
+    const [previewAttachment, setPreviewAttachment] = useState<OpportunityAttachment | null>(null);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
     const tabRefs = useRef<Partial<Record<SheetTab, HTMLButtonElement | null>>>({});
 
-    // Sincroniza formulário e timeline local sempre que a oportunidade selecionada mudar
+    // Sincroniza formulário, timeline e anexos sempre que a oportunidade selecionada mudar
     useEffect(() => {
         if (!opportunity) {
             return;
         }
         setFormData(buildFormData(opportunity));
         setEditingField(null);
+        setActiveTab(initialTab);
+        setAttachments(opportunity.attachments ?? []);
+        setPreviewAttachment(null);
         setLocalComments([
             {
                 id: 1,
@@ -224,7 +313,7 @@ export function OpportunityDetailSheet({
                 type: 'proposta',
             },
         ]);
-    }, [opportunity]);
+    }, [opportunity, initialTab]);
 
     if (!opportunity) {
         return null;
@@ -262,6 +351,7 @@ export function OpportunityDetailSheet({
             installation_type: formData.installation_type,
             contracted_demand: formData.contracted_demand.trim(),
             notes: formData.notes.trim(),
+            attachments,
         };
 
         if (onSaveOpportunity) {
@@ -298,6 +388,71 @@ export function OpportunityDetailSheet({
         };
         setLocalComments([entry, ...localComments]);
         setNewComment('');
+    };
+
+    const handleFilesAdded = (fileList: FileList | File[]) => {
+        const files = Array.from(fileList);
+        if (files.length === 0) {
+            return;
+        }
+
+        const nowLabel = new Date().toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+
+        const added: OpportunityAttachment[] = files.map((file, index) => ({
+            id: Date.now() + index,
+            name: file.name,
+            size: file.size,
+            type: file.type || 'application/octet-stream',
+            category:
+                selectedCategory === 'auto'
+                    ? inferAttachmentCategory(file.name, file.type)
+                    : selectedCategory,
+            uploaded_at: `Hoje às ${nowLabel}`,
+            uploaded_by: opportunity.sales_rep.name,
+            url: URL.createObjectURL(file),
+        }));
+
+        const nextAttachments = [...added, ...attachments];
+        setAttachments(nextAttachments);
+        onSaveOpportunity?.({
+            ...opportunity,
+            attachments: nextAttachments,
+        });
+    };
+
+    const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            handleFilesAdded(e.target.files);
+            e.target.value = '';
+        }
+    };
+
+    const handleDropFiles = (e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDraggingFiles(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFilesAdded(e.dataTransfer.files);
+        }
+    };
+
+    const handleRemoveAttachment = (attachmentId: number) => {
+        const target = attachments.find((item) => item.id === attachmentId);
+        if (target?.url) {
+            URL.revokeObjectURL(target.url);
+        }
+        if (previewAttachment?.id === attachmentId) {
+            setPreviewAttachment(null);
+        }
+
+        const nextAttachments = attachments.filter((item) => item.id !== attachmentId);
+        setAttachments(nextAttachments);
+        onSaveOpportunity?.({
+            ...opportunity,
+            attachments: nextAttachments,
+        });
     };
 
     const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -349,13 +504,13 @@ export function OpportunityDetailSheet({
                                 {opportunity.code}
                             </span>
 
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-tertiary font-medium bg-secondary-container/70 border border-tertiary/30">
-                                <Filter className="size-3 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle">
+                                <Filter className="size-3 shrink-0 text-primary" />
                                 <span>ORIGEM: {opportunity.lead_source.toUpperCase()}</span>
                             </span>
 
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface-variant bg-surface-container border border-border-subtle">
-                                <Clock className="size-3 shrink-0 text-secondary" />
+                                <Clock className="size-3 shrink-0 text-on-surface-variant" />
                                 <span>Criado em {opportunity.created_at}</span>
                             </span>
 
@@ -437,7 +592,7 @@ export function OpportunityDetailSheet({
                                             <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400]" />
                                             VALOR PREVISTO
                                         </span>
-                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-secondary font-medium border border-border-subtle">
+                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
                                             EST. TURNKEY
                                         </span>
                                     </div>
@@ -483,8 +638,8 @@ export function OpportunityDetailSheet({
                                 <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-xs">
                                     <span className="text-on-surface-variant">Retorno Estimado:</span>
                                     {hasPaybackEstimate ? (
-                                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-tertiary bg-secondary-container/80 px-2 py-0.5 rounded border border-tertiary/30">
-                                            <TrendingUp className="size-3 shrink-0" />
+                                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-on-surface/90 bg-surface-container-high px-2 py-0.5 rounded border border-border-subtle">
+                                            <TrendingUp className="size-3 shrink-0 text-primary" />
                                             Payback ~{estimatedPaybackMonths} meses
                                         </span>
                                     ) : (
@@ -497,11 +652,10 @@ export function OpportunityDetailSheet({
 
                             {/* Card Métrica Horizontal: Consumo Médio */}
                             <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
-                                <div className="absolute -right-3 -top-3 w-16 h-16 bg-primary/5 rounded-full blur-xl pointer-events-none" />
                                 <div className="min-w-0">
                                     <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
                                         <span>CONSUMO MÉDIO</span>
-                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-amber-400 font-semibold border border-border-subtle">
+                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
                                             MÉDIA MENSAL
                                         </span>
                                     </div>
@@ -520,7 +674,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-24 text-xs font-mono font-bold text-amber-400 bg-surface-container-high px-2"
+                                            className="h-8 w-24 text-xs font-mono font-bold text-on-surface bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -531,23 +685,22 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className={`text-2xl font-bold tabular-nums ${formData.consumption_kwh > 0 ? 'text-amber-400' : 'text-on-surface-variant/50'}`}>
+                                            <span className={`text-2xl font-bold tabular-nums ${formData.consumption_kwh > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
                                                 {formData.consumption_kwh > 0 ? formData.consumption_kwh.toLocaleString('pt-BR') : '—'}
                                             </span>
-                                            <span className="text-xs font-semibold text-amber-400/80">kWh</span>
+                                            <span className="text-xs font-semibold text-on-surface/65">kWh</span>
                                         </div>
-                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-amber-400 transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
+                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-primary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
                                 )}
                             </article>
 
                             {/* Card Métrica Horizontal: Potência Estimada */}
                             <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
-                                <div className="absolute -right-3 -top-3 w-16 h-16 bg-tertiary/5 rounded-full blur-xl pointer-events-none" />
                                 <div className="min-w-0">
                                     <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
                                         <span>POTÊNCIA ESTIMADA</span>
-                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-secondary-container text-tertiary font-semibold border border-tertiary/30">
+                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
                                             BALANÇO 100%
                                         </span>
                                     </div>
@@ -567,7 +720,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, estimated_kwp: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-20 text-xs font-mono font-bold text-tertiary bg-surface-container-high px-2"
+                                            className="h-8 w-20 text-xs font-mono font-bold text-primary bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -578,14 +731,85 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className={`text-2xl font-bold tabular-nums ${formData.estimated_kwp > 0 ? 'text-tertiary' : 'text-on-surface-variant/50'}`}>
+                                            <span className={`text-2xl font-bold tabular-nums ${formData.estimated_kwp > 0 ? 'text-primary' : 'text-on-surface-variant/50'}`}>
                                                 {formData.estimated_kwp > 0 ? formData.estimated_kwp.toFixed(1) : '—'}
                                             </span>
-                                            <span className="text-xs font-semibold text-tertiary/80">kWp</span>
+                                            <span className="text-xs font-semibold text-primary/80">kWp</span>
                                         </div>
-                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-tertiary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
+                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-primary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
                                 )}
+                            </article>
+
+                            {/* Card Fixo: Histórico & Timeline de Interações */}
+                            <article className="bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <History className="size-3.5 text-primary shrink-0" />
+                                        <span className="text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
+                                            HISTÓRICO
+                                        </span>
+                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                            {localComments.length}
+                                        </span>
+                                    </div>
+                                    <span className="text-[10px] text-on-surface-variant">
+                                        Timeline comercial
+                                    </span>
+                                </div>
+
+                                <div className="flex gap-1.5">
+                                    <Input
+                                        id="newComment"
+                                        placeholder="Registrar apontamento..."
+                                        value={newComment}
+                                        onChange={(e) => setNewComment(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                handleAddComment();
+                                            }
+                                        }}
+                                        className="h-8 text-xs bg-surface-container-lowest"
+                                        aria-label="Registrar novo apontamento comercial"
+                                    />
+                                    <Button
+                                        variant="sunrise"
+                                        size="sm"
+                                        onClick={handleAddComment}
+                                        disabled={!newComment.trim()}
+                                        className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                        title="Salvar apontamento no histórico"
+                                    >
+                                        <Send className="size-3" />
+                                        <span>Salvar</span>
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
+                                    {localComments.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                        >
+                                            <div className="size-6 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
+                                                <MessageSquare className="size-3" />
+                                            </div>
+                                            <div className="space-y-1 flex-1 min-w-0">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                        {item.author}
+                                                    </span>
+                                                    <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                        {item.time}
+                                                    </span>
+                                                </div>
+                                                <p className="text-on-surface-variant text-[11px] leading-relaxed break-words">
+                                                    {item.text}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </article>
                         </aside>
 
@@ -632,7 +856,7 @@ export function OpportunityDetailSheet({
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
-                                    <Zap className="size-3.5 shrink-0 text-amber-400" />
+                                    <Zap className="size-3.5 shrink-0" />
                                     <span>Dados UC & Fatura</span>
                                 </button>
 
@@ -651,7 +875,7 @@ export function OpportunityDetailSheet({
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
-                                    <Sun className="size-3.5 shrink-0 text-primary" />
+                                    <Sun className="size-3.5 shrink-0" />
                                     <span>Propostas</span>
                                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
                                         2
@@ -660,23 +884,23 @@ export function OpportunityDetailSheet({
 
                                 <button
                                     ref={(el) => {
-                                        tabRefs.current.timeline = el;
+                                        tabRefs.current.anexos = el;
                                     }}
-                                    id="crm-tab-timeline"
+                                    id="crm-tab-anexos"
                                     type="button"
                                     role="tab"
-                                    aria-selected={activeTab === 'timeline'}
-                                    tabIndex={activeTab === 'timeline' ? 0 : -1}
-                                    onClick={() => setActiveTab('timeline')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'timeline'
+                                    aria-selected={activeTab === 'anexos'}
+                                    tabIndex={activeTab === 'anexos' ? 0 : -1}
+                                    onClick={() => setActiveTab('anexos')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'anexos'
                                             ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
-                                    <History className="size-3.5 shrink-0 text-secondary" />
-                                    <span>Histórico</span>
+                                    <Paperclip className="size-3.5 shrink-0" />
+                                    <span>Anexos</span>
                                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
-                                        {localComments.length}
+                                        {attachments.length}
                                     </span>
                                 </button>
                             </div>
@@ -941,7 +1165,7 @@ export function OpportunityDetailSheet({
                                                             ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
                                                             <span className="font-normal text-on-surface-variant">útil</span>
                                                         </span>
-                                                        <span className="text-[11px] font-mono text-tertiary truncate">
+                                                        <span className="text-[11px] font-mono text-on-surface-variant truncate">
                                                             • ~{estimatedModulesCount} mód. 585W
                                                         </span>
                                                     </div>
@@ -958,7 +1182,7 @@ export function OpportunityDetailSheet({
                                                 <button
                                                     type="button"
                                                     onClick={() => setActiveTab('unidade_consumidora')}
-                                                    className="font-mono text-[11px] text-secondary hover:text-primary bg-surface-container px-2 py-0.5 rounded border border-border-subtle hover:border-primary/40 transition-colors truncate cursor-pointer"
+                                                    className="font-mono text-[11px] text-on-surface/85 hover:text-primary bg-surface-container px-2 py-0.5 rounded border border-border-subtle hover:border-primary/40 transition-colors truncate cursor-pointer"
                                                     title="Abrir aba Dados UC & Fatura"
                                                 >
                                                     {formData.distributor} • {formData.tariff_class.split(' ')[0]} {formData.tariff_class.split(' ')[1] || ''}
@@ -971,7 +1195,7 @@ export function OpportunityDetailSheet({
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
                                         <div className="flex items-center pb-3 mb-3 border-b border-border-subtle">
                                             <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
-                                                <FileText className="size-4 text-tertiary shrink-0" />
+                                                <FileText className="size-4 text-primary shrink-0" />
                                                 <h2>Notas & Observações Internas da Negociação</h2>
                                             </div>
                                         </div>
@@ -1290,10 +1514,10 @@ export function OpportunityDetailSheet({
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
                                                     <span>
-                                                        Potência: <strong className="text-tertiary font-mono">{formData.estimated_kwp.toFixed(1)} kWp</strong>
+                                                        Potência: <strong className="text-primary font-mono">{formData.estimated_kwp.toFixed(1)} kWp</strong>
                                                     </span>
                                                     <span>
-                                                        Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 125)} kWh/mês</strong>
+                                                        Geração: <strong className="text-on-surface font-mono">~{Math.round(formData.estimated_kwp * 125)} kWh/mês</strong>
                                                     </span>
                                                     <span>
                                                         Módulos: <strong className="text-on-surface">{estimatedModulesCount}x 585W</strong>
@@ -1328,10 +1552,10 @@ export function OpportunityDetailSheet({
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
                                                     <span>
-                                                        Potência: <strong className="text-tertiary font-mono">{(formData.estimated_kwp * 1.1).toFixed(1)} kWp</strong>
+                                                        Potência: <strong className="text-primary font-mono">{(formData.estimated_kwp * 1.1).toFixed(1)} kWp</strong>
                                                     </span>
                                                     <span>
-                                                        Geração: <strong className="text-amber-400 font-mono">~{Math.round(formData.estimated_kwp * 1.1 * 130)} kWh/mês</strong>
+                                                        Geração: <strong className="text-on-surface font-mono">~{Math.round(formData.estimated_kwp * 1.1 * 130)} kWh/mês</strong>
                                                     </span>
                                                     <span>
                                                         Módulos: <strong className="text-on-surface">{Math.max(1, Math.round((formData.estimated_kwp * 1.1 * 1000) / 650))}x 650W TOPCon</strong>
@@ -1353,59 +1577,201 @@ export function OpportunityDetailSheet({
                                 </div>
                             )}
 
-                            {/* ABA 4: HISTÓRICO & TIMELINE DE INTERAÇÕES (RF1.6) */}
-                            {activeTab === 'timeline' && (
-                                <div role="tabpanel" aria-labelledby="crm-tab-timeline" className="space-y-4">
-                                    <div className="bg-surface-container-low rounded-xl p-4 border border-border-subtle space-y-2.5 shadow-xs">
-                                        <Label htmlFor="newComment" className="text-xs text-on-surface font-semibold flex items-center gap-1.5">
-                                            <MessageSquare className="size-3.5 text-primary" />
-                                            <span>Registrar Novo Apontamento / Atividade Comercial</span>
-                                        </Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                id="newComment"
-                                                placeholder="Ex: Cliente solicitou reajuste no prazo de entrega e enviou cópia da conta de energia..."
-                                                value={newComment}
-                                                onChange={(e) => setNewComment(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') {
-                                                        handleAddComment();
-                                                    }
-                                                }}
-                                                className="h-9.5 text-xs bg-surface-container-lowest"
-                                            />
-                                            <Button
-                                                variant="sunrise"
-                                                size="sm"
-                                                onClick={handleAddComment}
-                                                disabled={!newComment.trim()}
-                                                className="h-9.5 px-4 gap-1.5 shrink-0"
+                            {/* ABA 4: ANEXOS & DOCUMENTOS DE INTERESSE */}
+                            {activeTab === 'anexos' && (
+                                <div role="tabpanel" aria-labelledby="crm-tab-anexos" className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <h4 className="text-xs font-semibold text-on-surface">
+                                                Documentos & Anexos da Oportunidade
+                                            </h4>
+                                            <p className="text-[11px] text-on-surface-variant">
+                                                Contas de luz, fotos de vistoria, PDFs, planilhas ou qualquer documento em qualquer formato.
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="sunrise"
+                                            size="sm"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
+                                        >
+                                            <Upload className="size-3.5" />
+                                            <span>Anexar Arquivo</span>
+                                        </Button>
+                                    </div>
+
+                                    {/* Seletor rápido de categoria para o próximo envio */}
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        <span className="text-on-surface-variant mr-1">Categoria:</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedCategory('auto')}
+                                            className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === 'auto'
+                                                    ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                    : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
+                                                }`}
+                                        >
+                                            Automático
+                                        </button>
+                                        {ATTACHMENT_CATEGORIES.map((category) => (
+                                            <button
+                                                key={category}
+                                                type="button"
+                                                onClick={() => setSelectedCategory(category)}
+                                                className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === category
+                                                        ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                        : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
+                                                    }`}
                                             >
-                                                <Send className="size-3.5" />
-                                                <span>Salvar</span>
-                                            </Button>
+                                                {category}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {/* Área de Upload (Drag & Drop + Clique) */}
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                fileInputRef.current?.click();
+                                            }
+                                        }}
+                                        onDragOver={(e) => {
+                                            e.preventDefault();
+                                            setIsDraggingFiles(true);
+                                        }}
+                                        onDragLeave={(e) => {
+                                            e.preventDefault();
+                                            setIsDraggingFiles(false);
+                                        }}
+                                        onDrop={handleDropFiles}
+                                        className={`rounded-xl p-5 border border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${isDraggingFiles
+                                                ? 'border-primary bg-primary/10 shadow-xs'
+                                                : 'border-border-glass/70 bg-surface-container-low/70 hover:border-primary/50 hover:bg-surface-container-low'
+                                            }`}
+                                    >
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            multiple
+                                            onChange={handleFileInputChange}
+                                            className="hidden"
+                                            aria-label="Selecionar arquivos para anexar"
+                                        />
+                                        <div className="size-10 rounded-full bg-surface-container-high border border-border-subtle flex items-center justify-center text-primary">
+                                            <Upload className="size-4" />
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className="text-xs font-semibold text-on-surface">
+                                                Clique para selecionar ou arraste os documentos aqui
+                                            </p>
+                                            <p className="text-[11px] text-on-surface-variant">
+                                                Aceita qualquer formato: fotos de contas de luz, PDFs, DOCX, planilhas, imagens ou arquivos técnicos.
+                                            </p>
                                         </div>
                                     </div>
 
-                                    <div className="space-y-3">
-                                        {localComments.map((item) => (
-                                            <div
-                                                key={item.id}
-                                                className="flex gap-3.5 bg-surface-container-low rounded-xl p-4 border border-border-subtle text-xs"
-                                            >
-                                                <div className="size-7 rounded-full bg-secondary-container text-tertiary flex items-center justify-center shrink-0 mt-0.5 border border-tertiary/20">
-                                                    <History className="size-3.5" />
-                                                </div>
-                                                <div className="space-y-1.5 flex-1 min-w-0">
-                                                    <div className="flex items-center justify-between text-xs gap-2">
-                                                        <span className="font-semibold text-on-surface truncate">{item.author}</span>
-                                                        <span className="text-on-surface-variant text-[11px] font-mono shrink-0">{item.time}</span>
+                                    {/* Lista de Anexos */}
+                                    {attachments.length === 0 ? (
+                                        <div className="bg-surface-container-low/60 rounded-xl p-6 border border-border-subtle text-center space-y-1.5">
+                                            <Paperclip className="size-5 text-on-surface-variant/60 mx-auto" />
+                                            <p className="text-xs font-medium text-on-surface-variant">
+                                                Nenhum documento anexado ainda
+                                            </p>
+                                            <p className="text-[11px] text-on-surface-variant/75">
+                                                Adicione contas de energia, fotos do telhado ou documentos do cliente acima.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2.5">
+                                            {attachments.map((item) => {
+                                                const isImage = item.type.startsWith('image/');
+                                                const isPdf = item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf');
+                                                const canPreview = Boolean(item.url && (isImage || isPdf));
+
+                                                return (
+                                                    <div
+                                                        key={item.id}
+                                                        className="bg-surface-container-low rounded-xl p-3.5 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
+                                                    >
+                                                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                            {isImage && item.url ? (
+                                                                <img
+                                                                    src={item.url}
+                                                                    alt={item.name}
+                                                                    className="size-10 rounded-lg object-cover border border-border-subtle shrink-0 bg-surface-container-lowest"
+                                                                />
+                                                            ) : (
+                                                                <div className="size-10 rounded-lg bg-surface-container-lowest border border-border-subtle flex items-center justify-center shrink-0">
+                                                                    {renderAttachmentIcon(item)}
+                                                                </div>
+                                                            )}
+
+                                                            <div className="min-w-0 flex-1 space-y-1">
+                                                                <p className="text-xs font-semibold text-on-surface truncate" title={item.name}>
+                                                                    {item.name}
+                                                                </p>
+                                                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-on-surface-variant">
+                                                                    <span className="font-mono px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface border border-border-subtle">
+                                                                        {getAttachmentExtension(item.name)}
+                                                                    </span>
+                                                                    <span className="font-mono">{formatFileSize(item.size)}</span>
+                                                                    <span className="text-border-glass">•</span>
+                                                                    <span className="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
+                                                                        {item.category}
+                                                                    </span>
+                                                                    <span className="text-border-glass">•</span>
+                                                                    <span className="font-mono">{item.uploaded_at}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            {canPreview && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => setPreviewAttachment(item)}
+                                                                    className="h-8 w-8 p-0 text-on-surface-variant hover:text-primary"
+                                                                    title="Visualizar arquivo"
+                                                                    aria-label={`Visualizar ${item.name}`}
+                                                                >
+                                                                    <Eye className="size-3.5" />
+                                                                </Button>
+                                                            )}
+                                                            {item.url && (
+                                                                <a
+                                                                    href={item.url}
+                                                                    download={item.name}
+                                                                    className="inline-flex items-center justify-center h-8 w-8 rounded-md text-on-surface-variant hover:text-tertiary hover:bg-surface-container-high transition-colors"
+                                                                    title="Baixar arquivo"
+                                                                    aria-label={`Baixar ${item.name}`}
+                                                                >
+                                                                    <Download className="size-3.5" />
+                                                                </a>
+                                                            )}
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => handleRemoveAttachment(item.id)}
+                                                                className="h-8 w-8 p-0 text-on-surface-variant hover:text-destructive"
+                                                                title="Remover anexo"
+                                                                aria-label={`Remover ${item.name}`}
+                                                            >
+                                                                <Trash2 className="size-3.5" />
+                                                            </Button>
+                                                        </div>
                                                     </div>
-                                                    <p className="text-on-surface-variant text-xs leading-relaxed">{item.text}</p>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -1474,6 +1840,35 @@ export function OpportunityDetailSheet({
                     </div>
                 </footer>
             </SheetContent>
+
+            {/* Modal de Pré-visualização de Anexos (Imagens e PDFs) */}
+            <Dialog open={Boolean(previewAttachment)} onOpenChange={(isOpen) => !isOpen && setPreviewAttachment(null)}>
+                <DialogContent className="sm:max-w-3xl bg-surface-container-lowest border border-border-glass text-on-surface">
+                    <DialogHeader>
+                        <DialogTitle className="text-sm font-semibold flex items-center gap-2 truncate pr-6">
+                            {previewAttachment && renderAttachmentIcon(previewAttachment)}
+                            <span className="truncate">{previewAttachment?.name}</span>
+                        </DialogTitle>
+                    </DialogHeader>
+                    {previewAttachment?.url && (
+                        <div className="mt-2 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-low flex items-center justify-center max-h-[70vh]">
+                            {previewAttachment.type.startsWith('image/') ? (
+                                <img
+                                    src={previewAttachment.url}
+                                    alt={previewAttachment.name}
+                                    className="max-h-[68vh] w-auto object-contain"
+                                />
+                            ) : (
+                                <iframe
+                                    src={previewAttachment.url}
+                                    title={previewAttachment.name}
+                                    className="w-full h-[68vh] bg-white"
+                                />
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </Sheet>
     );
 }

@@ -24,10 +24,9 @@ Route::get('/', function () {
 Route::prefix('demo')->group(function () {
     Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('demo.projects');
     Route::get('crm', fn () => Inertia::render('Crm/Index'))->name('demo.crm');
-    Route::get('homologation', fn () => Inertia::render('Engineering/HomologationBoard'))->name('demo.homologation');
     Route::get('rdo', fn () => Inertia::render('Construction/RdoMobileEditor'))->name('demo.rdo');
     Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('demo.inventory');
-    Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('demo.tools');
+    Route::get('tools', [ToolController::class, 'page'])->name('demo.tools');
     Route::get('maintenance', [MaintenanceController::class, 'index'])->name('demo.maintenance');
     Route::get('users', [UserManagementController::class, 'index'])->name('demo.users');
 });
@@ -35,7 +34,7 @@ Route::prefix('demo')->group(function () {
 // Redirecionamento 301 Permanente de Rotas Legadas com Slug do Time para URLs Limpas
 Route::get('{current_team}/{path}', function (string $currentTeam, string $path) {
     return redirect("/{$path}", 301);
-})->where('path', 'dashboard|projects|crm|engineering/homologation|construction/rdo|inventory|tools|maintenance|users');
+})->where('path', 'dashboard|projects|crm|construction/rdo|inventory|tools|maintenance|users');
 
 // =========================================================================
 // Módulos Autenticados com Controle de Acesso Baseado em Perfis (RBAC)
@@ -62,12 +61,7 @@ Route::middleware(['auth', 'verified', 'role'])->group(function () {
         Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('projects.index');
     });
 
-    // 4. Engenharia & Homologação (Super Admin e Engenharia)
-    Route::middleware('role:engineer,super_admin')->group(function () {
-        Route::get('engineering/homologation', fn () => Inertia::render('Engineering/HomologationBoard'))->name('engineering.homologation');
-    });
-
-    // 5. Obras & Campo / O&M (Super Admin, Engenharia e Operador de Campo)
+    // 4. Obras & Campo / O&M (Super Admin, Engenharia e Operador de Campo)
     Route::middleware('role:engineer,field_operator,super_admin')->group(function () {
         Route::get('construction/rdo', fn () => Inertia::render('Construction/RdoMobileEditor'))->name('construction.rdo');
         Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
@@ -76,7 +70,7 @@ Route::middleware(['auth', 'verified', 'role'])->group(function () {
     // 6. Administrativo: Almoxarifado & Ferramentaria (Super Admin e Administrativo)
     Route::middleware('role:administrative,super_admin')->group(function () {
         Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('inventory.index');
-        Route::get('tools', fn () => Inertia::render('Tooling/Index'))->name('tools.index');
+        Route::get('tools', [ToolController::class, 'page'])->name('tools.index');
     });
 
     // Convites de Time

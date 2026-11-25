@@ -16,7 +16,7 @@
 | Delivery Gate | Pending |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-10-02 |
+| Atualizada em | 2026-11-24 |
 
 ## Ato I — Definir
 
@@ -630,6 +630,7 @@ A implementação seguirá estritamente o ciclo TDD:
 - **D-001**: O menu do módulo foi nomeado "Operação e Manutenção" e alocado estritamente dentro do setor **Engenharia**, logo após "Diário de Obra".
 - **D-002**: SLAs automáticos foram definidos em 24h (Crítica), 48h (Alta), 72h (Média) e 120h (Baixa) para garantir resposta operacional rápida a falhas de geração.
 - **D-003**: O checklist do laudo técnico contempla os 5 pilares de O&M fotovoltaico: lavagem de módulos, termografia, torque/reaperto mecânico, ensaios de isolamento e leitura de inversores.
+- **D-004**: Criação do `ProjectSeeder` (`database/seeders/ProjectSeeder.php`, registrado em `DatabaseSeeder.php`) populando usinas de demonstração no banco (`USN-001`..`USN-004`) para seleção e persistência real nos fluxos de O&M (contratos, chamados, visitas e laudos), além de fallback defensivo em `Maintenance/Index.tsx` quando `projects` vier vazio.
 
 ### 18. Definition of Done
 

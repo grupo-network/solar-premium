@@ -1,11 +1,12 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { StatusPill } from '@/components/ui/status-pill';
-import { MetricCard } from '@/components/ui/metric-card';
+import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
-import { KanbanCard } from '@/components/kanban/kanban-card';
+import { ProjectFolderCard } from './ProjectFolderCard';
+import { ProjectDetailSheet } from './ProjectDetailSheet';
 import {
     Table,
     TableBody,
@@ -39,6 +40,24 @@ import {
     ArrowRight,
 } from 'lucide-react';
 
+export interface ProjectAttachment {
+    id: number;
+    name: string;
+    size: number;
+    type: string;
+    category: 'Projeto / ART' | 'Memorial / Parecer' | 'Foto de Obra / RDO' | 'NF / Equipamento' | 'Outro';
+    uploaded_at: string;
+    uploaded_by: string;
+    url?: string;
+}
+
+export interface ProjectMilestoneItem {
+    id: number;
+    title: string;
+    stage: string;
+    done: boolean;
+}
+
 export interface ProjectItem {
     id: number;
     code: string;
@@ -50,6 +69,25 @@ export interface ProjectItem {
     responsible_engineer_id?: number;
     city?: string;
     state?: string;
+    address?: string;
+    distributor?: string;
+    installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
+    inverter_spec?: string;
+    module_spec?: string;
+    homologation_protocol?: string;
+    homologation_stage?:
+        | 'Não Iniciada'
+        | 'ART & Memorial'
+        | 'Aguardando Parecer'
+        | 'Parecer Aprovado'
+        | 'Vistoria Solicitada'
+        | 'Conectado ao Grid';
+    field_team?: string;
+    scheduled_start?: string;
+    expected_delivery?: string;
+    notes?: string;
+    checklist?: ProjectMilestoneItem[];
+    attachments?: ProjectAttachment[];
     created_at?: string;
 }
 
@@ -439,52 +477,41 @@ export function ProjectDataGrid({
 
             {/* Faixa de KPIs Executivos Compacta */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-                <MetricCard
-                    className="p-3"
-                    title="Usinas Ativas"
+                <InsightCard
+                    label="USINAS ATIVAS"
+                    tag="CARTEIRA"
                     value={metrics.total}
-                    trend="+100%"
-                    trendLabel="Com engenheiro"
-                    icon={Building2}
-                    iconColor="secondary"
-                    progress={100}
-                    sparklineColor="secondary"
+                    footerLabel="Responsável técnico:"
+                    badgeText="100% alocadas"
+                    badgeIcon={Building2}
                 />
 
-                <MetricCard
-                    className="p-3"
-                    title="Potência em Carteira"
-                    value={`${metrics.totalPower} kWp`}
-                    trend="+50 kWp"
-                    trendLabel="Capacidade instalada"
-                    icon={Zap}
-                    iconColor="primary"
-                    progress={75}
-                    sparklineColor="primary"
+                <InsightCard
+                    label="POTÊNCIA EM CARTEIRA"
+                    tag="NOMINAL DC"
+                    value={metrics.totalPower}
+                    valueSuffix="kWp"
+                    footerLabel="Capacidade total:"
+                    badgeText="+50 kWp"
+                    badgeIcon={Zap}
                 />
 
-                <MetricCard
-                    className="p-3"
-                    title="Engenharia"
+                <InsightCard
+                    label="EM ENGENHARIA"
+                    tag="PROJETOS"
                     value={metrics.inEngineering}
-                    trend="No Prazo"
-                    trendLabel="Projetos & Homologação"
-                    icon={FileCheck}
-                    iconColor="tertiary"
-                    progress={100}
-                    sparklineColor="tertiary"
+                    footerLabel="Executivo & ART:"
+                    badgeText="No prazo"
+                    badgeIcon={FileCheck}
                 />
 
-                <MetricCard
-                    className="p-3"
-                    title="Em Construção"
+                <InsightCard
+                    label="EM CONSTRUÇÃO"
+                    tag="CAMPO"
                     value={metrics.inConstruction}
-                    trend="RDO Ativo"
-                    trendLabel="Avanço de campo"
-                    icon={HardHat}
-                    iconColor="warning"
-                    progress={62}
-                    sparklineColor="secondary"
+                    footerLabel="Canteiro de obras:"
+                    badgeText="RDO ativo"
+                    badgeIcon={HardHat}
                 />
             </div>
 
@@ -618,7 +645,7 @@ export function ProjectDataGrid({
 
                                         <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
                                             <span className="truncate text-[10px] text-on-surface-variant/70">{col.subtitle}</span>
-                                            <span className="font-mono text-[10px] text-secondary font-semibold shrink-0">
+                                            <span className="font-mono text-[10px] text-on-surface/70 font-semibold shrink-0">
                                                 {stagePower} kWp
                                             </span>
                                         </div>
@@ -639,7 +666,7 @@ export function ProjectDataGrid({
                                                         : null;
 
                                                 return (
-                                                    <KanbanCard
+                                                    <ProjectFolderCard
                                                         key={project.id}
                                                         draggable
                                                         onDragStart={(e) => {
@@ -650,89 +677,24 @@ export function ProjectDataGrid({
                                                             setDraggedProjectId(null);
                                                             setDragOverColumn(null);
                                                         }}
-                                                        onClick={() => {
-                                                            setSelectedProjectForDetail(project);
-                                                            if (onSelectProject) onSelectProject(project);
-                                                        }}
-                                                        clientName={<span className="font-mono text-xs font-bold text-primary">{project.code}</span>}
-                                                        subtitle={`${project.city || ''}/${project.state || ''} • UC: ${project.consumer_unit_code || 'Sem UC'}`}
-                                                        alertTooltip={`Usina ${project.code} • ${project.power_kwp} kWp`}
+                                                        project={project}
+                                                        progressPercentage={
+                                                            project.checklist && project.checklist.length > 0
+                                                                ? Math.round(
+                                                                      (project.checklist.filter((item) => item.done).length /
+                                                                          project.checklist.length) *
+                                                                          100,
+                                                                  )
+                                                                : col.progressPercentage
+                                                        }
+                                                        nextStage={nextStage}
+                                                        allStatuses={MACRO_STATUSES}
                                                         onOpenDetails={() => {
                                                             setSelectedProjectForDetail(project);
                                                             if (onSelectProject) onSelectProject(project);
                                                         }}
-                                                        heroIcon={<Building2 className="size-5 text-secondary" />}
-                                                        title={project.client_name}
-                                                        metricLabel="Potência"
-                                                        metricValue={`${project.power_kwp} kWp`}
-                                                        extraContent={
-                                                            <div className="space-y-1">
-                                                                <div className="flex items-center justify-between text-[10px] text-on-surface-variant font-mono">
-                                                                    <span>Avanço Físico</span>
-                                                                    <span className="font-bold text-on-surface">
-                                                                        {col.progressPercentage}%
-                                                                    </span>
-                                                                </div>
-                                                                <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                                                                    <div
-                                                                        className="h-full rounded-full transition-all duration-300"
-                                                                        style={{
-                                                                            width: `${col.progressPercentage}%`,
-                                                                            backgroundColor:
-                                                                                col.id === 'Em Obra'
-                                                                                    ? '#ff6400'
-                                                                                    : col.id === 'Concluído' || col.id === 'Pós-Venda'
-                                                                                    ? '#00e475'
-                                                                                    : '#a2d1bb',
-                                                                        }}
-                                                                    />
-                                                                </div>
-                                                            </div>
-                                                        }
-                                                        statusLabel="Status Operacional"
-                                                        statusText={project.status}
-                                                        primaryAction={
-                                                            nextStage ? (
-                                                                <button
-                                                                    type="button"
-                                                                    title={`Avançar para ${nextStage}`}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleAdvanceStage(project);
-                                                                    }}
-                                                                    className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
-                                                                >
-                                                                    <ArrowRight className="size-4 shrink-0" />
-                                                                </button>
-                                                            ) : (
-                                                                <DropdownMenu>
-                                                                    <DropdownMenuTrigger asChild>
-                                                                        <button
-                                                                            type="button"
-                                                                            title="Alterar Status"
-                                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
-                                                                        >
-                                                                            <ChevronDown className="size-4 shrink-0" />
-                                                                        </button>
-                                                                    </DropdownMenuTrigger>
-                                                                    <DropdownMenuContent
-                                                                        align="end"
-                                                                        className="bg-surface-container-high border-border-glass z-50 text-xs"
-                                                                    >
-                                                                        {MACRO_STATUSES.map((status) => (
-                                                                            <DropdownMenuItem
-                                                                                key={status}
-                                                                                disabled={project.status === status}
-                                                                                onClick={() => handleStatusTransition(project.id, status)}
-                                                                                className="text-xs text-on-surface hover:text-primary hover:bg-surface-container cursor-pointer py-1"
-                                                                            >
-                                                                                {status}
-                                                                            </DropdownMenuItem>
-                                                                        ))}
-                                                                    </DropdownMenuContent>
-                                                                </DropdownMenu>
-                                                            )
-                                                        }
+                                                        onAdvanceStage={() => handleAdvanceStage(project)}
+                                                        onSelectStatus={(status) => handleStatusTransition(project.id, status)}
                                                     />
                                                 );
                                             })
@@ -852,106 +814,27 @@ export function ProjectDataGrid({
                 </div>
             )}
 
-            {/* MODAL DE DETALHES TÉCNICOS DA USINA */}
-            <Dialog
+            {/* DRAWER LATERAL DE GESTÃO TÉCNICA DA USINA */}
+            <ProjectDetailSheet
+                project={selectedProjectForDetail}
                 open={Boolean(selectedProjectForDetail)}
                 onOpenChange={(open) => {
                     if (!open) setSelectedProjectForDetail(null);
                 }}
-            >
-                <DialogContent className="max-w-md bg-surface-container-low border-border-subtle">
-                    {selectedProjectForDetail && (
-                        <>
-                            <DialogHeader>
-                                <div className="flex items-center justify-between pr-4 mb-1">
-                                    <span className="font-mono text-xs font-bold text-primary">
-                                        {selectedProjectForDetail.code}
-                                    </span>
-                                    {getStatusPill(selectedProjectForDetail.status)}
-                                </div>
-                                <DialogTitle className="text-base font-headline font-semibold text-on-surface">
-                                    {selectedProjectForDetail.client_name}
-                                </DialogTitle>
-                                <DialogDescription className="text-xs text-on-surface-variant">
-                                    Ficha de acompanhamento técnico e governança de campo.
-                                </DialogDescription>
-                            </DialogHeader>
-
-                            <div className="space-y-3 my-2">
-                                <div className="grid grid-cols-2 gap-2.5 bg-surface-container rounded-xl p-2.5 border border-border-subtle">
-                                    <div>
-                                        <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
-                                            Potência Nominal
-                                        </span>
-                                        <span className="text-xs font-bold font-mono text-on-surface">
-                                            {selectedProjectForDetail.power_kwp} kWp
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
-                                            Unidade Consumidora
-                                        </span>
-                                        <span className="text-xs font-mono text-secondary">
-                                            {selectedProjectForDetail.consumer_unit_code || 'Pendente'}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
-                                            Localização
-                                        </span>
-                                        <span className="text-xs text-on-surface">
-                                            {selectedProjectForDetail.city}/{selectedProjectForDetail.state}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="text-[10px] text-on-surface-variant uppercase tracking-wider block">
-                                            Engenheiro Responsável
-                                        </span>
-                                        <span className="text-xs text-on-surface">
-                                            {selectedProjectForDetail.responsible_engineer?.name || 'Não designado'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-on-surface">
-                                        Mudar Status Operacional
-                                    </label>
-                                    <div className="grid grid-cols-2 gap-1.5">
-                                        {MACRO_STATUSES.map((status) => (
-                                            <button
-                                                key={status}
-                                                type="button"
-                                                onClick={() => {
-                                                    handleStatusTransition(selectedProjectForDetail.id, status);
-                                                    setSelectedProjectForDetail((prev) => prev ? { ...prev, status } : null);
-                                                }}
-                                                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all text-left border ${
-                                                    selectedProjectForDetail.status === status
-                                                        ? 'bg-surface-container-high border-primary text-primary font-semibold'
-                                                        : 'bg-surface-container border-border-subtle text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
-                                                }`}
-                                            >
-                                                {status}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <DialogFooter className="gap-2 sm:gap-0">
-                                <Button
-                                    variant="glass"
-                                    size="sm"
-                                    onClick={() => setSelectedProjectForDetail(null)}
-                                >
-                                    Fechar
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </DialogContent>
-            </Dialog>
+                macroStatuses={MACRO_STATUSES}
+                onStatusChange={(projectId, newStatus) => {
+                    handleStatusTransition(projectId, newStatus);
+                    setSelectedProjectForDetail((prev) =>
+                        prev && prev.id === projectId ? { ...prev, status: newStatus } : prev,
+                    );
+                }}
+                onSaveProject={(updated) => {
+                    setLocalProjects((prev) =>
+                        prev.map((item) => (item.id === updated.id ? updated : item)),
+                    );
+                    setSelectedProjectForDetail(updated);
+                }}
+            />
 
             {/* MODAL PARA NOVO PROJETO */}
             <Dialog

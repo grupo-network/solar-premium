@@ -8,7 +8,7 @@ test('super admin has full access to all system modules and user management', fu
     $this->actingAs($superAdmin)->get('/users')->assertOk();
     $this->actingAs($superAdmin)->get('/crm')->assertOk();
     $this->actingAs($superAdmin)->get('/projects')->assertOk();
-    $this->actingAs($superAdmin)->get('/engineering/homologation')->assertOk();
+    $this->actingAs($superAdmin)->get('/engineering/homologation')->assertNotFound();
     $this->actingAs($superAdmin)->get('/construction/rdo')->assertOk();
     $this->actingAs($superAdmin)->get('/inventory')->assertOk();
     $this->actingAs($superAdmin)->get('/tools')->assertOk();
@@ -27,7 +27,6 @@ test('commercial user can access crm and projects, but is blocked from unauthori
     $this->actingAs($commercial)->get('/users')->assertForbidden();
     $this->actingAs($commercial)->get('/inventory')->assertForbidden();
     $this->actingAs($commercial)->get('/tools')->assertForbidden();
-    $this->actingAs($commercial)->get('/engineering/homologation')->assertForbidden();
 });
 
 test('engineer user can access engineering modules, but is blocked from commercial and user management', function () {
@@ -35,7 +34,6 @@ test('engineer user can access engineering modules, but is blocked from commerci
 
     // Módulos permitidos
     $this->actingAs($engineer)->get('/projects')->assertOk();
-    $this->actingAs($engineer)->get('/engineering/homologation')->assertOk();
     $this->actingAs($engineer)->get('/construction/rdo')->assertOk();
     $this->actingAs($engineer)->get('/maintenance')->assertOk();
 
@@ -55,7 +53,6 @@ test('administrative user can access inventory and tools, but is blocked from cr
     // Módulos bloqueados (403 Forbidden)
     $this->actingAs($adminUser)->get('/users')->assertForbidden();
     $this->actingAs($adminUser)->get('/crm')->assertForbidden();
-    $this->actingAs($adminUser)->get('/engineering/homologation')->assertForbidden();
 });
 
 test('field operator user can access rdo and maintenance, but is blocked from administrative and crm', function () {

@@ -67,7 +67,7 @@ class UserManagementController extends Controller
 
         $availableRoles = [
             ['value' => 'super_admin', 'label' => 'Super Administrador', 'description' => 'Acesso total, governança de usuários e configurações globais'],
-            ['value' => 'engineer', 'label' => 'Engenharia & Projetos', 'description' => 'Acesso a Usinas, Homologação e O&M'],
+            ['value' => 'engineer', 'label' => 'Engenharia & Projetos', 'description' => 'Acesso a Usinas, Diário de Obra e O&M'],
             ['value' => 'commercial', 'label' => 'Comercial & CRM', 'description' => 'Gestão de funil, oportunidades, dimensionamento e propostas'],
             ['value' => 'field_operator', 'label' => 'Operador de Campo / RDO', 'description' => 'Preenchimento de diário de obras e vistorias de campo'],
             ['value' => 'administrative', 'label' => 'Administrativo & Almoxarifado', 'description' => 'Gestão de insumos, materiais e custódia de ferramentaria'],

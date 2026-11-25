@@ -100,9 +100,10 @@ Todos os componentes abaixo foram padronizados em `resources/js/components/ui/` 
   - `status="warning"`: Âmbar para pendências ou trabalho offline.
 - Suporta contadores automáticos `count={14}` e ícones contextuais.
 
-### 5.4 Faixa de Indicadores (`MetricCard` — `resources/js/components/ui/metric-card.tsx`)
-- Cartão executivo padronizado para a faixa de KPIs (ribbon).
-- Exibe: Título em `font-label`, valor formatado em grande escala, badge de tendência com ícone (alta/baixa), barras de progresso coloridas, mini-sparklines SVG e rodapé de metadados.
+### 5.4 Faixa de Indicadores (`MetricCard` e `InsightCard`)
+- **`MetricCard` (`resources/js/components/ui/metric-card.tsx`)**: Cartão executivo amplo para o Dashboard principal com valor em `Newsreader`, badge de tendência, barras de progresso e mini-sparklines SVG.
+- **`InsightCard` (`resources/js/components/ui/insight-card.tsx`)**: Cartão compacto padronizado para os módulos operacionais (**CRM**, **Usinas & Projetos**, **Almoxarifado** e **Ferramentaria**), inspirado no card *Valor Previsto* do drawer do CRM. Exibe ponto indicador luminoso laranja (`accentDot`), rótulo uppercase mono, tag discreta à direita, valor tabular compacto (`font-mono`) e rodapé enxuto com pílula de contexto, economizando ~40% de altura vertical.
+- **Contenção Cromática em Cards**: Nos cards Kanban em formato de pasta (`OpportunityFolderCard` e `ProjectFolderCard`) e nos cards `InsightCard`, deve-se evitar poluição visual com múltiplas cores vibrantes simultâneas (verde/amarelo/laranja): dados secundários usam branco com opacidade reduzida (`text-on-surface/60` a `/75`), reservando o laranja `primary` apenas para pontos de foco, pílulas primárias e CTAs.
 
 ### 5.5 Tabela em Alta Densidade (`Table` — `resources/js/components/ui/table.tsx`)
 - Tabela com cantos arredondados (`rounded-2xl`), cabeçalho escurecido (`surface-container-lowest`), divisórias capilares suaves e destaque de seleção.

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
-import { MetricCard } from '@/components/ui/metric-card';
+import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
 import {
     InventoryDataGrid,
@@ -293,48 +293,53 @@ export default function InventoryIndex({
                 />
 
                 {/* Faixa Executiva de KPIs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <MetricCard
-                        title="Catálogo de Insumos"
-                        value={String(kpis.totalItems)}
-                        trendLabel="SKUs cadastrados no ERP"
-                        icon={Package}
-                        iconColor="primary"
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <InsightCard
+                        label="CATÁLOGO DE INSUMOS"
+                        tag="SKUs"
+                        value={kpis.totalItems}
+                        footerLabel="Itens cadastrados:"
+                        badgeText="ERP ativo"
+                        badgeIcon={Package}
                     />
 
-                    <MetricCard
-                        title="Saldo Total em Estoque"
+                    <InsightCard
+                        label="SALDO EM ESTOQUE"
+                        tag="FÍSICO"
                         value={kpis.totalBalanceQty.toLocaleString('pt-BR', {
                             maximumFractionDigits: 1,
                         })}
-                        trendLabel="Unidades físicas estocadas"
-                        icon={Boxes}
-                        iconColor="secondary"
+                        valueSuffix="un"
+                        footerLabel="Volume estocado:"
+                        badgeText="Inventário"
+                        badgeIcon={Boxes}
                     />
 
-                    <MetricCard
-                        title="Estoque Crítico"
-                        value={String(kpis.criticalCount)}
-                        trend={kpis.criticalCount > 0 ? "Atenção" : "Normal"}
-                        trendDirection={kpis.criticalCount > 0 ? "down" : "neutral"}
-                        trendLabel={
+                    <InsightCard
+                        label="ESTOQUE CRÍTICO"
+                        tag="ALERTA"
+                        value={kpis.criticalCount}
+                        accentDot={kpis.criticalCount > 0}
+                        footerLabel={
                             kpis.criticalCount > 0
-                                ? 'Itens com saldo ≤ mínimo'
-                                : 'Todos os itens normais'
+                                ? 'Saldo ≤ mínimo:'
+                                : 'Níveis:'
                         }
-                        icon={AlertTriangle}
-                        iconColor={kpis.criticalCount > 0 ? "warning" : "muted"}
+                        badgeText={kpis.criticalCount > 0 ? 'Atenção' : 'Normal'}
+                        badgeIcon={AlertTriangle}
                     />
 
-                    <MetricCard
-                        title="Valor Total Imobilizado"
-                        value={`R$ ${kpis.totalInvested.toLocaleString('pt-BR', {
+                    <InsightCard
+                        label="VALOR IMOBILIZADO"
+                        tag="CUSTO MÉDIO"
+                        valuePrefix="R$"
+                        value={kpis.totalInvested.toLocaleString('pt-BR', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
-                        })}`}
-                        trendLabel="Custo médio ponderado total"
-                        icon={Coins}
-                        iconColor="tertiary"
+                        })}
+                        footerLabel="Capital em estoque:"
+                        badgeText="Ponderado"
+                        badgeIcon={Coins}
                     />
                 </div>
 

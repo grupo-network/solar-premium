@@ -3,11 +3,15 @@
 namespace App\Modules\Tooling\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Projects\Models\Project;
+use App\Modules\Tooling\Models\ResponsibilityTerm;
 use App\Modules\Tooling\Models\Tool;
 use App\Modules\Tooling\Services\ToolingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ToolController extends Controller
 {
@@ -16,11 +20,38 @@ class ToolController extends Controller
     ) {}
 
     /**
+     * Página principal do módulo de Ferramentaria com dados reais do banco.
+     */
+    public function page(): Response
+    {
+        $tools = Tool::with(['currentTerm.requester'])
+            ->latest()
+            ->get()
+            ->map(fn (Tool $tool): array => $this->serializeTool($tool));
+
+        $projects = Project::query()
+            ->select(['id', 'code', 'client_name'])
+            ->orderBy('code')
+            ->get();
+
+        $activeTerms = ResponsibilityTerm::query()
+            ->whereIn('status', ['active', 'partial'])
+            ->latest()
+            ->get(['id', 'term_number', 'requester_name']);
+
+        return Inertia::render('Tooling/Index', [
+            'initialTools' => $tools,
+            'projects' => $projects,
+            'activeTerms' => $activeTerms,
+        ]);
+    }
+
+    /**
      * Listagem de ferramentas patrimoniais com filtros de status e categoria.
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Tool::with(['currentResponsibilityTerm.requester']);
+        $query = Tool::with(['currentTerm.requester']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
@@ -39,23 +70,31 @@ class ToolController extends Controller
             });
         }
 
-        $tools = $query->latest()->get()->map(function ($tool) {
-            return [
-                'id' => $tool->id,
-                'patrimony_code' => $tool->patrimony_code,
-                'name' => $tool->name,
-                'category' => $tool->category,
-                'serial_number' => $tool->serial_number,
-                'status' => $tool->status,
-                'notes' => $tool->notes,
-                'current_responsibility_term_id' => $tool->current_responsibility_term_id,
-                'current_term_number' => $tool->currentResponsibilityTerm?->term_number,
-                'current_holder_name' => $tool->currentResponsibilityTerm?->requester_name,
-                'created_at' => $tool->created_at?->format('Y-m-d'),
-            ];
-        });
+        $tools = $query->latest()->get()->map(fn (Tool $tool): array => $this->serializeTool($tool));
 
         return response()->json($tools);
+    }
+
+    /**
+     * Serializa uma ferramenta com os dados do termo vigente para o frontend.
+     *
+     * @return array<string, mixed>
+     */
+    protected function serializeTool(Tool $tool): array
+    {
+        return [
+            'id' => $tool->id,
+            'patrimony_code' => $tool->patrimony_code,
+            'name' => $tool->name,
+            'category' => $tool->category,
+            'serial_number' => $tool->serial_number,
+            'status' => $tool->status,
+            'notes' => $tool->notes,
+            'current_responsibility_term_id' => $tool->current_responsibility_term_id,
+            'current_term_number' => $tool->currentTerm?->term_number,
+            'current_holder_name' => $tool->currentTerm?->requester_name,
+            'created_at' => $tool->created_at?->format('Y-m-d'),
+        ];
     }
 
     /**

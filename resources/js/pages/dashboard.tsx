@@ -11,17 +11,11 @@ import type { DashboardInvitation } from '@/types';
 import {
     Building2,
     Sun,
-    FileCheck,
     HardHat,
     Zap,
-    TrendingUp,
     ShieldCheck,
-    Clock,
     ArrowRight,
-    Calendar,
-    Download,
     PlusCircle,
-    Activity,
     Radio,
     Sparkles,
 } from 'lucide-react';
@@ -60,16 +54,6 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
             status: 'progress' as const,
             kpi: '275.5 kWp em funil',
             iconColor: 'bg-amber-500/15 text-amber-500 border-amber-500/20',
-        },
-        {
-            title: 'Quadro de Homologação',
-            description: 'Kanban regulatório com 7 etapas da distribuidora, contagem regressiva de prazos e flag de tratamento de exigências.',
-            href: `${basePrefix}/engineering/homologation`,
-            icon: FileCheck,
-            badge: 'Regulatório',
-            status: 'review' as const,
-            kpi: '3 processos no prazo',
-            iconColor: 'bg-sky-500/15 text-sky-400 border-sky-500/20',
         },
         {
             title: 'Diário de Obra (RDO Móvel)',
@@ -149,11 +133,11 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
 
                     {/* KPI 3 */}
                     <MetricCard
-                        title="Homologação no Prazo"
+                        title="Obras no Prazo"
                         value="100%"
                         trend="0 pendências"
                         trendDirection="neutral"
-                        trendLabel="Conformidade distribuidora"
+                        trendLabel="Conformidade técnica"
                         icon={ShieldCheck}
                         iconColor="tertiary"
                         progress={100}
@@ -212,11 +196,11 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                             </p>
                         </div>
                         <span className="font-label text-xs uppercase tracking-wider text-secondary font-semibold hidden sm:inline-block">
-                            4 Módulos Habilitados
+                            {modules.length} Módulos Habilitados
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {modules.map((mod) => {
                             const Icon = mod.icon;
                             return (

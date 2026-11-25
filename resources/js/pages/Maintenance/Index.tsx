@@ -209,7 +209,7 @@ export default function MaintenanceIndex({
     const [visits, setVisits] = useState(initialVisits || DEFAULT_VISITS);
     const [tickets, setTickets] = useState(initialTickets || DEFAULT_TICKETS);
     const [reports, setReports] = useState(initialReports || DEFAULT_REPORTS);
-    const projects = initialProjects || DEFAULT_PROJECTS;
+    const projects = initialProjects && initialProjects.length > 0 ? initialProjects : DEFAULT_PROJECTS;
 
     const [activeTab, setActiveTab] = useState<'tickets' | 'visits' | 'contracts' | 'reports'>('tickets');
     const [searchTerm, setSearchTerm] = useState('');

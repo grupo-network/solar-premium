@@ -1,0 +1,1795 @@
+import {
+    useState,
+    useEffect,
+    useRef,
+    type KeyboardEvent,
+    type DragEvent,
+    type ChangeEvent,
+} from 'react';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { StatusPill, type StatusPillProps } from '@/components/ui/status-pill';
+import {
+    ArrowRight,
+    Building2,
+    Calendar,
+    Check,
+    CheckCircle2,
+    Clock,
+    Download,
+    Eye,
+    File,
+    FileCheck2,
+    FileImage,
+    FileSpreadsheet,
+    FileText,
+    HardHat,
+    History,
+    MapPin,
+    MessageSquare,
+    Paperclip,
+    Pencil,
+    Send,
+    ShieldCheck,
+    Upload,
+    Wrench,
+    X,
+    Zap,
+    Trash2,
+} from 'lucide-react';
+import type {
+    ProjectAttachment,
+    ProjectItem,
+    ProjectMilestoneItem,
+} from './ProjectDataGrid';
+
+interface ProjectDetailSheetProps {
+    project: ProjectItem | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    macroStatuses: string[];
+    onStatusChange?: (projectId: number, newStatus: string) => void;
+    onSaveProject?: (updated: ProjectItem) => void;
+}
+
+type ProjectSheetTab = 'visao_geral' | 'engenharia' | 'obra' | 'anexos';
+
+interface ProjectFormData {
+    code: string;
+    client_name: string;
+    consumer_unit_code: string;
+    power_kwp: number;
+    city: string;
+    state: string;
+    address: string;
+    responsible_engineer_name: string;
+    distributor: string;
+    installation_type: NonNullable<ProjectItem['installation_type']>;
+    inverter_spec: string;
+    module_spec: string;
+    homologation_protocol: string;
+    homologation_stage: NonNullable<ProjectItem['homologation_stage']>;
+    field_team: string;
+    scheduled_start: string;
+    expected_delivery: string;
+    notes: string;
+}
+
+const STATUS_PILL_MAP: Record<string, NonNullable<StatusPillProps['status']>> = {
+    Engenharia: 'review',
+    'Em Obra': 'progress',
+    Concluído: 'live',
+    'Pós-Venda': 'active',
+};
+
+const TAB_ITEMS: Array<{ id: ProjectSheetTab; label: string }> = [
+    { id: 'visao_geral', label: 'Visão Geral' },
+    { id: 'engenharia', label: 'Engenharia & Homologação' },
+    { id: 'obra', label: 'Obra & Cronograma' },
+    { id: 'anexos', label: 'Anexos' },
+];
+
+const HOMOLOGATION_STAGES: Array<NonNullable<ProjectItem['homologation_stage']>> = [
+    'Não Iniciada',
+    'ART & Memorial',
+    'Aguardando Parecer',
+    'Parecer Aprovado',
+    'Vistoria Solicitada',
+    'Conectado ao Grid',
+];
+
+const ATTACHMENT_CATEGORIES: Array<ProjectAttachment['category']> = [
+    'Projeto / ART',
+    'Memorial / Parecer',
+    'Foto de Obra / RDO',
+    'NF / Equipamento',
+    'Outro',
+];
+
+function defaultHomologationStage(status: string): NonNullable<ProjectItem['homologation_stage']> {
+    switch (status) {
+        case 'Engenharia':
+            return 'Aguardando Parecer';
+        case 'Em Obra':
+            return 'Parecer Aprovado';
+        case 'Concluído':
+        case 'Pós-Venda':
+            return 'Conectado ao Grid';
+        default:
+            return 'ART & Memorial';
+    }
+}
+
+function buildDefaultChecklist(status: string): ProjectMilestoneItem[] {
+    const isPastEng = status === 'Em Obra' || status === 'Concluído' || status === 'Pós-Venda';
+    const isCompleted = status === 'Concluído' || status === 'Pós-Venda';
+
+    return [
+        {
+            id: 1,
+            title: 'Vistoria técnica e levantamento fotográfico em campo',
+            stage: 'Engenharia',
+            done: true,
+        },
+        {
+            id: 2,
+            title: 'Projeto executivo, diagrama unifilar e emissão de ART',
+            stage: 'Engenharia',
+            done: isPastEng || status === 'Engenharia',
+        },
+        {
+            id: 3,
+            title: 'Parecer de acesso aprovado pela distribuidora',
+            stage: 'Homologação',
+            done: isPastEng,
+        },
+        {
+            id: 4,
+            title: 'Recebimento de módulos, inversores e estruturas no canteiro',
+            stage: 'Suprimentos',
+            done: isPastEng,
+        },
+        {
+            id: 5,
+            title: 'Montagem mecânica, string box, aterramento e cabeamento CA/CC',
+            stage: 'Obra',
+            done: isCompleted,
+        },
+        {
+            id: 6,
+            title: 'Comissionamento, testes de isolação e troca do medidor bidirecional',
+            stage: 'Grid',
+            done: isCompleted,
+        },
+    ];
+}
+
+function buildFormData(project: ProjectItem | null): ProjectFormData {
+    if (!project) {
+        return {
+            code: '',
+            client_name: '',
+            consumer_unit_code: '',
+            power_kwp: 0,
+            city: '',
+            state: 'SP',
+            address: '',
+            responsible_engineer_name: '',
+            distributor: 'CPFL Paulista',
+            installation_type: 'Telhado Metálico',
+            inverter_spec: 'String Trifásico 50kW',
+            module_spec: '585W Monocristalino Tier 1',
+            homologation_protocol: '',
+            homologation_stage: 'ART & Memorial',
+            field_team: 'Equipe Alfa (Campo)',
+            scheduled_start: '2026-10-05',
+            expected_delivery: '2026-10-28',
+            notes: '',
+        };
+    }
+
+    return {
+        code: project.code,
+        client_name: project.client_name,
+        consumer_unit_code: project.consumer_unit_code ?? `UC-${project.id}84021`,
+        power_kwp: project.power_kwp,
+        city: project.city ?? 'Ribeirão Preto',
+        state: project.state ?? 'SP',
+        address: project.address ?? `Av. Industrial, ${120 + project.id * 15} — Distrito Empresarial`,
+        responsible_engineer_name: project.responsible_engineer?.name ?? 'Eng. Carlos Eduardo',
+        distributor:
+            project.distributor ??
+            (project.state === 'MG' ? 'CEMIG Distribuição' : 'CPFL Paulista'),
+        installation_type:
+            project.installation_type ??
+            (project.power_kwp >= 80 ? 'Solo' : 'Telhado Metálico'),
+        inverter_spec:
+            project.inverter_spec ??
+            (project.power_kwp >= 100
+                ? '2x Inversor String 50kW Trifásico 380V'
+                : 'Inversor String Trifásico 220/380V'),
+        module_spec: project.module_spec ?? 'Módulos 585W N-Type TOPCon Tier 1',
+        homologation_protocol:
+            project.homologation_protocol ?? `PROT-2026-${1040 + project.id}`,
+        homologation_stage:
+            project.homologation_stage ?? defaultHomologationStage(project.status),
+        field_team:
+            project.field_team ??
+            (project.power_kwp >= 100
+                ? 'Equipe Bravo (Alta Potência)'
+                : 'Equipe Alfa (Telhado & String)'),
+        scheduled_start: project.scheduled_start ?? '2026-10-05',
+        expected_delivery: project.expected_delivery ?? '2026-10-28',
+        notes:
+            project.notes ??
+            'Estrutura avaliada em vistoria inicial com acesso liberado para caminhão munck. Ponto de conexão no QGBT principal junto à subestação existente; necessário agendar desligamento programado para interligação final.',
+    };
+}
+
+function formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function getAttachmentExtension(fileName: string): string {
+    const parts = fileName.split('.');
+    if (parts.length < 2) {
+        return 'ARQ';
+    }
+    return parts[parts.length - 1].slice(0, 6).toUpperCase();
+}
+
+function inferAttachmentCategory(
+    fileName: string,
+    mimeType: string,
+): ProjectAttachment['category'] {
+    const lower = fileName.toLowerCase();
+    if (lower.includes('art') || lower.includes('unifilar') || lower.includes('projeto')) {
+        return 'Projeto / ART';
+    }
+    if (lower.includes('parecer') || lower.includes('memorial') || lower.includes('homolog')) {
+        return 'Memorial / Parecer';
+    }
+    if (lower.includes('nf') || lower.includes('nota') || lower.includes('inversor')) {
+        return 'NF / Equipamento';
+    }
+    if (mimeType.startsWith('image/')) {
+        return 'Foto de Obra / RDO';
+    }
+    return 'Outro';
+}
+
+function renderAttachmentIcon(attachment: ProjectAttachment) {
+    const lower = attachment.name.toLowerCase();
+    if (attachment.type.startsWith('image/')) {
+        return <FileImage className="size-4 text-on-surface/80 shrink-0" />;
+    }
+    if (/\.(xls|xlsx|csv|ods)$/i.test(lower)) {
+        return <FileSpreadsheet className="size-4 text-on-surface/80 shrink-0" />;
+    }
+    if (attachment.type === 'application/pdf' || /\.(pdf|doc|docx|txt|odt|dwg)$/i.test(lower)) {
+        return <FileText className="size-4 text-primary shrink-0" />;
+    }
+    return <File className="size-4 text-on-surface-variant shrink-0" />;
+}
+
+function InlineFieldActions({
+    onSave,
+    onCancel,
+    compact = false,
+}: {
+    onSave: () => void;
+    onCancel: () => void;
+    compact?: boolean;
+}) {
+    const pad = compact ? 'p-1' : 'p-1.5';
+    return (
+        <>
+            <button
+                type="button"
+                onClick={onSave}
+                className={`${pad} text-tertiary hover:bg-tertiary/10 rounded cursor-pointer shrink-0 transition-colors`}
+                title="Salvar (Enter)"
+                aria-label="Salvar alteração"
+            >
+                <Check className="size-3.5" />
+            </button>
+            <button
+                type="button"
+                onClick={onCancel}
+                className={`${pad} text-destructive hover:bg-destructive/10 rounded cursor-pointer shrink-0 transition-colors`}
+                title="Cancelar (Esc)"
+                aria-label="Cancelar alteração"
+            >
+                <X className="size-3.5" />
+            </button>
+        </>
+    );
+}
+
+/**
+ * Drawer lateral de gestão técnica e operacional de Usinas & Projetos em layout Cockpit dividido,
+ * espelhado na arquitetura do módulo CRM com foco em engenharia, homologação, obra e documentos.
+ */
+export function ProjectDetailSheet({
+    project,
+    open,
+    onOpenChange,
+    macroStatuses,
+    onStatusChange,
+    onSaveProject,
+}: ProjectDetailSheetProps) {
+    const [activeTab, setActiveTab] = useState<ProjectSheetTab>('visao_geral');
+    const [editingField, setEditingField] = useState<string | null>(null);
+    const [savedNotice, setSavedNotice] = useState(false);
+    const [formData, setFormData] = useState<ProjectFormData>(() => buildFormData(project));
+    const [checklist, setChecklist] = useState<ProjectMilestoneItem[]>([]);
+    const [newLogNote, setNewLogNote] = useState('');
+    const [timelineEntries, setTimelineEntries] = useState<
+        Array<{ id: number; author: string; text: string; time: string }>
+    >([]);
+    const [attachments, setAttachments] = useState<ProjectAttachment[]>([]);
+    const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState<'auto' | ProjectAttachment['category']>('auto');
+    const [previewAttachment, setPreviewAttachment] = useState<ProjectAttachment | null>(null);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const tabRefs = useRef<Partial<Record<ProjectSheetTab, HTMLButtonElement | null>>>({});
+
+    useEffect(() => {
+        if (!project) {
+            return;
+        }
+        setFormData(buildFormData(project));
+        setEditingField(null);
+        setChecklist(project.checklist ?? buildDefaultChecklist(project.status));
+        setAttachments(project.attachments ?? []);
+        setPreviewAttachment(null);
+        setTimelineEntries([
+            {
+                id: 1,
+                author: project.responsible_engineer?.name ?? 'Engenharia',
+                text: `Projeto ${project.code} iniciado com potência nominal de ${project.power_kwp.toFixed(1)} kWp (${project.consumer_unit_code || 'UC pendente'}).`,
+                time: '3 dias atrás',
+            },
+            {
+                id: 2,
+                author: 'Homologação & Grid',
+                text: `Acompanhamento na etapa "${project.status}" — protocolo ${project.homologation_protocol ?? `PROT-2026-${1040 + project.id}`}.`,
+                time: 'Ontem',
+            },
+        ]);
+    }, [project]);
+
+    if (!project) {
+        return null;
+    }
+
+    const completedMilestones = checklist.filter((item) => item.done).length;
+    const computedProgress =
+        checklist.length > 0
+            ? Math.round((completedMilestones / checklist.length) * 100)
+            : 0;
+    const estimatedModulesCount =
+        formData.power_kwp > 0
+            ? Math.max(1, Math.round((formData.power_kwp * 1000) / 585))
+            : 0;
+    const estimatedMonthlyGeneration = Math.round(formData.power_kwp * 125);
+    const estimatedAreaSqm = Math.round(formData.power_kwp * 6.5);
+
+    const currentStatusIndex = macroStatuses.indexOf(project.status);
+    const nextStatus =
+        currentStatusIndex >= 0 && currentStatusIndex < macroStatuses.length - 1
+            ? macroStatuses[currentStatusIndex + 1]
+            : null;
+
+    const persistProject = (overrides?: Partial<ProjectItem>) => {
+        const updated: ProjectItem = {
+            ...project,
+            client_name: formData.client_name.trim() || project.client_name,
+            consumer_unit_code: formData.consumer_unit_code.trim(),
+            power_kwp: Math.max(0.1, Number(formData.power_kwp) || project.power_kwp),
+            city: formData.city.trim(),
+            state: formData.state.trim().toUpperCase(),
+            address: formData.address.trim(),
+            responsible_engineer: {
+                id: project.responsible_engineer?.id ?? 12,
+                name: formData.responsible_engineer_name.trim() || 'Eng. Responsável',
+            },
+            distributor: formData.distributor.trim(),
+            installation_type: formData.installation_type,
+            inverter_spec: formData.inverter_spec.trim(),
+            module_spec: formData.module_spec.trim(),
+            homologation_protocol: formData.homologation_protocol.trim(),
+            homologation_stage: formData.homologation_stage,
+            field_team: formData.field_team.trim(),
+            scheduled_start: formData.scheduled_start,
+            expected_delivery: formData.expected_delivery,
+            notes: formData.notes.trim(),
+            checklist,
+            attachments,
+            ...overrides,
+        };
+
+        onSaveProject?.(updated);
+        return updated;
+    };
+
+    const handleSaveEdits = () => {
+        persistProject();
+        setEditingField(null);
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 3000);
+    };
+
+    const handleCancelEdits = () => {
+        setFormData(buildFormData(project));
+        setEditingField(null);
+    };
+
+    const handleFieldKeyDown = (e: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+        if (e.key === 'Enter') {
+            handleSaveEdits();
+        } else if (e.key === 'Escape') {
+            handleCancelEdits();
+        }
+    };
+
+    const handleToggleMilestone = (milestoneId: number) => {
+        const nextChecklist = checklist.map((item) =>
+            item.id === milestoneId ? { ...item, done: !item.done } : item,
+        );
+        setChecklist(nextChecklist);
+        persistProject({ checklist: nextChecklist });
+    };
+
+    const handleAddLogNote = () => {
+        if (!newLogNote.trim()) {
+            return;
+        }
+        const entry = {
+            id: Date.now(),
+            author: formData.responsible_engineer_name || 'Engenharia',
+            text: newLogNote.trim(),
+            time: 'Agora mesmo',
+        };
+        setTimelineEntries([entry, ...timelineEntries]);
+        setNewLogNote('');
+    };
+
+    const handleFilesAdded = (fileList: FileList | File[]) => {
+        const files = Array.from(fileList);
+        if (files.length === 0) {
+            return;
+        }
+
+        const nowLabel = new Date().toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+
+        const added: ProjectAttachment[] = files.map((file, index) => ({
+            id: Date.now() + index,
+            name: file.name,
+            size: file.size,
+            type: file.type || 'application/octet-stream',
+            category:
+                selectedCategory === 'auto'
+                    ? inferAttachmentCategory(file.name, file.type)
+                    : selectedCategory,
+            uploaded_at: `Hoje às ${nowLabel}`,
+            uploaded_by: formData.responsible_engineer_name || 'Engenharia',
+            url: URL.createObjectURL(file),
+        }));
+
+        const nextAttachments = [...added, ...attachments];
+        setAttachments(nextAttachments);
+        persistProject({ attachments: nextAttachments });
+    };
+
+    const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            handleFilesAdded(e.target.files);
+            e.target.value = '';
+        }
+    };
+
+    const handleDropFiles = (e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDraggingFiles(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleFilesAdded(e.dataTransfer.files);
+        }
+    };
+
+    const handleRemoveAttachment = (attachmentId: number) => {
+        const target = attachments.find((item) => item.id === attachmentId);
+        if (target?.url) {
+            URL.revokeObjectURL(target.url);
+        }
+        if (previewAttachment?.id === attachmentId) {
+            setPreviewAttachment(null);
+        }
+        const nextAttachments = attachments.filter((item) => item.id !== attachmentId);
+        setAttachments(nextAttachments);
+        persistProject({ attachments: nextAttachments });
+    };
+
+    const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        const currentIndex = TAB_ITEMS.findIndex((t) => t.id === activeTab);
+        let nextIndex: number | null = null;
+
+        if (e.key === 'ArrowRight') {
+            nextIndex = (currentIndex + 1) % TAB_ITEMS.length;
+        } else if (e.key === 'ArrowLeft') {
+            nextIndex = (currentIndex - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
+        } else if (e.key === 'Home') {
+            nextIndex = 0;
+        } else if (e.key === 'End') {
+            nextIndex = TAB_ITEMS.length - 1;
+        }
+
+        if (nextIndex !== null) {
+            e.preventDefault();
+            const nextTab = TAB_ITEMS[nextIndex].id;
+            setActiveTab(nextTab);
+            const btn = tabRefs.current[nextTab];
+            btn?.focus();
+            btn?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+    };
+
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent
+                side="right"
+                className="w-full sm:max-w-3xl md:max-w-4xl lg:max-w-5xl h-full flex flex-col p-0 gap-0 overflow-hidden bg-surface-container-lowest border-l border-border-glass text-on-surface shadow-2xl"
+            >
+                {/* CABEÇALHO EXECUTIVO */}
+                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-gradient-to-b from-surface-container-low to-surface-container-lowest border-b border-border-subtle shrink-0 pr-14">
+                    <div className="flex flex-col gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-primary font-semibold tracking-wide bg-primary/10 border border-primary/40">
+                                {project.code}
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle">
+                                <Zap className="size-3 shrink-0 text-primary" />
+                                <span>{formData.consumer_unit_code || 'UC Pendente'}</span>
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface-variant bg-surface-container border border-border-subtle">
+                                <HardHat className="size-3 shrink-0 text-on-surface-variant" />
+                                <span>{formData.responsible_engineer_name}</span>
+                            </span>
+
+                            <StatusPill
+                                status={STATUS_PILL_MAP[project.status] ?? 'neutral'}
+                                size="sm"
+                                label={project.status}
+                                dotPulse={project.status === 'Em Obra' || project.status === 'Engenharia'}
+                            />
+                        </div>
+
+                        {savedNotice && (
+                            <div className="flex items-center gap-2 px-3 py-1.5 bg-tertiary/10 border border-tertiary/30 rounded-lg text-tertiary text-xs animate-in fade-in">
+                                <CheckCircle2 className="size-3.5 shrink-0" />
+                                <span>Dados técnicos da usina atualizados com sucesso!</span>
+                            </div>
+                        )}
+
+                        <div className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between gap-1.5 min-w-0">
+                            {editingField === 'client_name' ? (
+                                <div className="flex-1 min-w-0 space-y-1 animate-in fade-in">
+                                    <Label htmlFor="edit-project-client" className="text-[11px] text-on-surface-variant font-medium">
+                                        Nome da Usina / Cliente:
+                                    </Label>
+                                    <div className="flex items-center gap-1.5">
+                                        <Input
+                                            id="edit-project-client"
+                                            autoFocus
+                                            value={formData.client_name}
+                                            onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
+                                            onKeyDown={handleFieldKeyDown}
+                                            className="h-9.5 text-base font-semibold bg-surface-container"
+                                        />
+                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div
+                                    onDoubleClick={() => setEditingField('client_name')}
+                                    title="Duplo clique para editar o nome da usina"
+                                    className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
+                                >
+                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-semibold text-on-surface tracking-tight leading-tight truncate">
+                                        {formData.client_name}
+                                    </SheetTitle>
+                                    <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant shrink-0">
+                                <span>{formData.installation_type || 'Estrutura a definir'}</span>
+                                <span className="text-border-glass">•</span>
+                                <span className="font-mono text-xs">{formData.distributor}</span>
+                                <span className="text-border-glass">•</span>
+                                <span className="inline-flex items-center gap-1 text-on-surface">
+                                    <MapPin className="size-3.5 text-primary shrink-0" />
+                                    <span>
+                                        {formData.city}, {formData.state}
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </SheetHeader>
+
+                {/* CORPO COCKPIT DIVIDIDO */}
+                <main className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-6 sm:px-7 py-5 bg-surface-container-lowest">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* COLUNA ESQUERDA (5 cols): KPI FIXO, STATUS DE HOMOLOGAÇÃO & DIÁRIO */}
+                        <aside className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col gap-3.5 min-w-0">
+                            {/* Hero Card KPI: Potência & Avanço Físico */}
+                            <article className="bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl p-5 border border-border-glass/60 shadow-top-rim relative overflow-hidden">
+                                <div className="absolute -right-4 -bottom-4 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+                                <div>
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-2 flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-1.5 text-on-surface font-semibold">
+                                            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400]" />
+                                            POTÊNCIA INSTALADA
+                                        </span>
+                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
+                                            NOMINAL DC
+                                        </span>
+                                    </div>
+
+                                    {editingField === 'power_kwp' ? (
+                                        <div className="mt-2 flex items-center gap-1.5 animate-in fade-in">
+                                            <Input
+                                                type="number"
+                                                step="0.1"
+                                                autoFocus
+                                                value={formData.power_kwp}
+                                                onChange={(e) =>
+                                                    setFormData({ ...formData, power_kwp: Number(e.target.value) })
+                                                }
+                                                onKeyDown={handleFieldKeyDown}
+                                                className="h-9 text-lg font-mono font-bold bg-surface-container-high px-2.5"
+                                            />
+                                            <span className="font-mono text-xs font-semibold text-on-surface-variant">kWp</span>
+                                            <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
+                                        </div>
+                                    ) : (
+                                        <div
+                                            onDoubleClick={() => setEditingField('power_kwp')}
+                                            title="Duplo clique para editar a potência nominal"
+                                            className="group cursor-pointer flex items-baseline justify-between gap-2 mt-2 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/40 transition-colors"
+                                        >
+                                            <div className="flex items-baseline gap-1.5 font-mono">
+                                                <span className="text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
+                                                    {formData.power_kwp.toFixed(1)}
+                                                </span>
+                                                <span className="text-sm font-semibold text-primary">kWp</span>
+                                            </div>
+                                            <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="mt-4 pt-3 border-t border-border-subtle space-y-2">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="text-on-surface-variant">
+                                            Avanço dos Marcos ({completedMilestones}/{checklist.length}):
+                                        </span>
+                                        <span className="font-mono font-bold text-on-surface">
+                                            {computedProgress}%
+                                        </span>
+                                    </div>
+                                    <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+                                        <div
+                                            className="h-full rounded-full bg-primary transition-all duration-300"
+                                            style={{ width: `${computedProgress}%` }}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between text-[11px] font-mono text-on-surface-variant pt-0.5">
+                                        <span>~{estimatedModulesCount} módulos 585W</span>
+                                        <span>~{estimatedMonthlyGeneration.toLocaleString('pt-BR')} kWh/mês</span>
+                                    </div>
+                                </div>
+                            </article>
+
+                            {/* Card Horizontal: Homologação */}
+                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
+                                <div className="min-w-0">
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>HOMOLOGAÇÃO</span>
+                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
+                                            {formData.distributor}
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] font-mono text-on-surface-variant/80 truncate">
+                                        {formData.homologation_protocol || 'Sem protocolo'}
+                                    </p>
+                                </div>
+                                <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-lg shrink-0">
+                                    {formData.homologation_stage}
+                                </span>
+                            </article>
+
+                            {/* Card Horizontal: Cronograma de Campo */}
+                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
+                                <div className="min-w-0">
+                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5">
+                                        EXECUÇÃO & EQUIPE
+                                    </div>
+                                    <p className="text-xs font-medium text-on-surface truncate">
+                                        {formData.field_team}
+                                    </p>
+                                </div>
+                                <div className="text-right shrink-0 font-mono">
+                                    <span className="text-[10px] text-on-surface-variant block">Previsão Entrega</span>
+                                    <span className="text-xs font-semibold text-on-surface">
+                                        {formData.expected_delivery || 'A definir'}
+                                    </span>
+                                </div>
+                            </article>
+
+                            {/* Card Fixo: Histórico / Diário de Engenharia & Obra */}
+                            <article className="bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <History className="size-3.5 text-primary shrink-0" />
+                                        <span className="text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
+                                            HISTÓRICO DA USINA
+                                        </span>
+                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                            {timelineEntries.length}
+                                        </span>
+                                    </div>
+                                    <span className="text-[10px] text-on-surface-variant">
+                                        Obra & Homologação
+                                    </span>
+                                </div>
+
+                                <div className="flex gap-1.5">
+                                    <Input
+                                        id="newProjectLog"
+                                        placeholder="Registrar ocorrência / avanço..."
+                                        value={newLogNote}
+                                        onChange={(e) => setNewLogNote(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                handleAddLogNote();
+                                            }
+                                        }}
+                                        className="h-8 text-xs bg-surface-container-lowest"
+                                        aria-label="Registrar ocorrência ou avanço da usina"
+                                    />
+                                    <Button
+                                        variant="sunrise"
+                                        size="sm"
+                                        onClick={handleAddLogNote}
+                                        disabled={!newLogNote.trim()}
+                                        className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                    >
+                                        <Send className="size-3" />
+                                        <span>Salvar</span>
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-2.5 max-h-60 overflow-y-auto overscroll-contain pr-1">
+                                    {timelineEntries.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                        >
+                                            <div className="size-6 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
+                                                <MessageSquare className="size-3" />
+                                            </div>
+                                            <div className="space-y-1 flex-1 min-w-0">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                        {item.author}
+                                                    </span>
+                                                    <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                        {item.time}
+                                                    </span>
+                                                </div>
+                                                <p className="text-on-surface-variant text-[11px] leading-relaxed break-words">
+                                                    {item.text}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </article>
+                        </aside>
+
+                        {/* COLUNA DIREITA (7 cols): ABAS DE GESTÃO TÉCNICA */}
+                        <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+                            <div
+                                role="tablist"
+                                aria-label="Seções de gestão da usina"
+                                onKeyDown={handleTabListKeyDown}
+                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle shadow-inner flex items-center gap-1 overflow-x-auto text-xs font-medium"
+                            >
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.visao_geral = el;
+                                    }}
+                                    id="project-tab-visao_geral"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'visao_geral'}
+                                    tabIndex={activeTab === 'visao_geral' ? 0 : -1}
+                                    onClick={() => setActiveTab('visao_geral')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                        activeTab === 'visao_geral'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                    }`}
+                                >
+                                    <Building2 className="size-3.5 shrink-0" />
+                                    <span>Visão Geral</span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.engenharia = el;
+                                    }}
+                                    id="project-tab-engenharia"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'engenharia'}
+                                    tabIndex={activeTab === 'engenharia' ? 0 : -1}
+                                    onClick={() => setActiveTab('engenharia')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                        activeTab === 'engenharia'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                    }`}
+                                >
+                                    <ShieldCheck className="size-3.5 shrink-0" />
+                                    <span>Engenharia & Homologação</span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.obra = el;
+                                    }}
+                                    id="project-tab-obra"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'obra'}
+                                    tabIndex={activeTab === 'obra' ? 0 : -1}
+                                    onClick={() => setActiveTab('obra')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                        activeTab === 'obra'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                    }`}
+                                >
+                                    <Wrench className="size-3.5 shrink-0" />
+                                    <span>Obra & Cronograma</span>
+                                </button>
+
+                                <button
+                                    ref={(el) => {
+                                        tabRefs.current.anexos = el;
+                                    }}
+                                    id="project-tab-anexos"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'anexos'}
+                                    tabIndex={activeTab === 'anexos' ? 0 : -1}
+                                    onClick={() => setActiveTab('anexos')}
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                        activeTab === 'anexos'
+                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
+                                    }`}
+                                >
+                                    <Paperclip className="size-3.5 shrink-0" />
+                                    <span>Anexos</span>
+                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                        {attachments.length}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {/* ABA 1: VISÃO GERAL */}
+                            {activeTab === 'visao_geral' && (
+                                <div role="tabpanel" aria-labelledby="project-tab-visao_geral" className="space-y-4">
+                                    <section className="grid grid-cols-1 sm:grid-cols-2 items-stretch bg-surface-container-low rounded-xl border border-border-subtle shadow-xs overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-border-subtle">
+                                        {/* Coluna Esquerda: Responsáveis & Sistema */}
+                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-3.5 min-w-0">
+                                            <div className="flex items-center pb-2.5 border-b border-border-subtle">
+                                                <div className="flex items-center gap-2 text-primary font-semibold text-sm min-w-0">
+                                                    <HardHat className="size-4 shrink-0" />
+                                                    <h2>Responsáveis & Sistema</h2>
+                                                </div>
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Engenheiro Responsável
+                                                </Label>
+                                                {editingField === 'responsible_engineer_name' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.responsible_engineer_name}
+                                                            onChange={(e) =>
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    responsible_engineer_name: e.target.value,
+                                                                })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('responsible_engineer_name')}
+                                                        title="Duplo clique para editar o engenheiro responsável"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
+                                                    >
+                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                            {formData.responsible_engineer_name}
+                                                        </p>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                                <p className="text-[11px] text-on-surface-variant mt-0.5">
+                                                    Responsável técnico pela ART e execução
+                                                </p>
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Inversor Especificado
+                                                </Label>
+                                                {editingField === 'inverter_spec' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.inverter_spec}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, inverter_spec: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('inverter_spec')}
+                                                        title="Duplo clique para editar o inversor"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
+                                                    >
+                                                        <span className="font-medium text-on-surface truncate">
+                                                            {formData.inverter_spec}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Arranjo de Módulos
+                                                </Label>
+                                                {editingField === 'module_spec' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.module_spec}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, module_spec: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('module_spec')}
+                                                        title="Duplo clique para editar os módulos"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
+                                                    >
+                                                        <span className="text-on-surface/85 truncate">
+                                                            ~{estimatedModulesCount}x {formData.module_spec}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Equipe de Campo:</span>
+                                                <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded border border-border-subtle truncate">
+                                                    {formData.field_team}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {/* Coluna Direita: Local & Conexão */}
+                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-3.5 min-w-0">
+                                            <div className="flex items-center pb-2.5 border-b border-border-subtle">
+                                                <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
+                                                    <MapPin className="size-4 text-primary shrink-0" />
+                                                    <h2>Local & Conexão</h2>
+                                                </div>
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Município e Estado
+                                                </Label>
+                                                {editingField === 'city_state' ? (
+                                                    <div className="flex items-center gap-1.5 animate-in fade-in">
+                                                        <div className="grid grid-cols-3 gap-2 flex-1">
+                                                            <div className="col-span-2">
+                                                                <Input
+                                                                    autoFocus
+                                                                    value={formData.city}
+                                                                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                                                                    onKeyDown={handleFieldKeyDown}
+                                                                    placeholder="Cidade"
+                                                                    className="h-8 text-xs bg-surface-container-high"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Input
+                                                                    value={formData.state}
+                                                                    onChange={(e) =>
+                                                                        setFormData({ ...formData, state: e.target.value.toUpperCase() })
+                                                                    }
+                                                                    onKeyDown={handleFieldKeyDown}
+                                                                    placeholder="UF"
+                                                                    maxLength={2}
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-bold"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('city_state')}
+                                                        title="Duplo clique para editar município e estado"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
+                                                    >
+                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                            {formData.city} — {formData.state}
+                                                        </p>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                                <p className="text-[11px] text-on-surface-variant mt-0.5 truncate" title={formData.address}>
+                                                    {formData.address}
+                                                </p>
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Tipo de Estrutura / Instalação
+                                                </Label>
+                                                {editingField === 'installation_type' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <select
+                                                            autoFocus
+                                                            value={formData.installation_type}
+                                                            onChange={(e) =>
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    installation_type: e.target.value as ProjectFormData['installation_type'],
+                                                                })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 w-full text-xs bg-surface-container-high border border-border-subtle rounded-md px-2 text-on-surface"
+                                                        >
+                                                            <option value="Telhado Metálico">Telhado Metálico</option>
+                                                            <option value="Telhado Cerâmico">Telhado Cerâmico</option>
+                                                            <option value="Fibrocimento">Fibrocimento</option>
+                                                            <option value="Solo">Solo</option>
+                                                            <option value="Carport">Carport</option>
+                                                        </select>
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('installation_type')}
+                                                        title="Duplo clique para editar o tipo de estrutura"
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
+                                                    >
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-medium border border-border-subtle text-xs">
+                                                            {formData.installation_type}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="min-w-0 text-xs">
+                                                <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                    Área de Implantação & Geração
+                                                </span>
+                                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
+                                                    <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
+                                                        ~{estimatedAreaSqm} m²{' '}
+                                                        <span className="font-normal text-on-surface-variant">útil</span>
+                                                    </span>
+                                                    <span className="text-[11px] font-mono text-on-surface-variant truncate">
+                                                        • ~{estimatedMonthlyGeneration.toLocaleString('pt-BR')} kWh/mês
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Unidade Consumidora:</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveTab('engenharia')}
+                                                    className="font-mono text-[11px] text-on-surface/85 hover:text-primary bg-surface-container px-2 py-0.5 rounded border border-border-subtle hover:border-primary/40 transition-colors truncate cursor-pointer"
+                                                >
+                                                    {formData.consumer_unit_code || 'Pendente'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    {/* Notas Técnicas & Memorial da Obra */}
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
+                                        <div className="flex items-center pb-3 mb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                                <FileText className="size-4 text-primary shrink-0" />
+                                                <h2>Notas Técnicas & Diretrizes de Canteiro</h2>
+                                            </div>
+                                        </div>
+
+                                        {editingField === 'notes' ? (
+                                            <div className="space-y-2 animate-in fade-in">
+                                                <textarea
+                                                    autoFocus
+                                                    rows={3}
+                                                    value={formData.notes}
+                                                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                                            e.preventDefault();
+                                                            handleSaveEdits();
+                                                        } else if (e.key === 'Escape') {
+                                                            handleCancelEdits();
+                                                        }
+                                                    }}
+                                                    className="w-full rounded-lg bg-surface-container-high border border-border-subtle p-3 text-xs text-on-surface leading-relaxed focus:outline-none focus:border-primary"
+                                                />
+                                                <div className="flex justify-end gap-2">
+                                                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={handleCancelEdits}>
+                                                        Cancelar
+                                                    </Button>
+                                                    <Button type="button" variant="sunrise" size="sm" className="h-7 text-xs" onClick={handleSaveEdits}>
+                                                        Salvar Notas
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div
+                                                onDoubleClick={() => setEditingField('notes')}
+                                                title="Duplo clique para editar as diretrizes técnicas"
+                                                className="group cursor-pointer rounded-lg p-2.5 -m-1 hover:bg-surface-container/60 transition-colors"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <p className="text-xs text-on-surface/90 leading-relaxed">
+                                                        {formData.notes || 'Sem diretrizes técnicas registradas (duplo clique para adicionar).'}
+                                                    </p>
+                                                    <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0 mt-0.5" />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-border-subtle">
+                                            <span className="px-2.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/30 text-[11px] font-medium">
+                                                #{project.status}
+                                            </span>
+                                            <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant border border-border-subtle text-[11px]">
+                                                #{formData.distributor}
+                                            </span>
+                                            {formData.installation_type && (
+                                                <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant border border-border-subtle text-[11px]">
+                                                    #{formData.installation_type}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </article>
+                                </div>
+                            )}
+
+                            {/* ABA 2: ENGENHARIA & HOMOLOGAÇÃO */}
+                            {activeTab === 'engenharia' && (
+                                <div role="tabpanel" aria-labelledby="project-tab-engenharia" className="space-y-4">
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
+                                        <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                                <ShieldCheck className="size-4 text-primary shrink-0" />
+                                                <h2>Governança de Homologação & Grid</h2>
+                                            </div>
+                                            <span className="text-[11px] text-on-surface-variant font-mono">
+                                                Duplo clique para editar
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                            {/* Distribuidora */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Concessionária / Distribuidora
+                                                </Label>
+                                                {editingField === 'distributor' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.distributor}
+                                                            onChange={(e) => setFormData({ ...formData, distributor: e.target.value })}
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('distributor')}
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-semibold text-on-surface text-sm truncate">
+                                                            {formData.distributor}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Protocolo */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Protocolo de Acesso
+                                                </Label>
+                                                {editingField === 'homologation_protocol' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.homologation_protocol}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, homologation_protocol: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs font-mono bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('homologation_protocol')}
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-mono font-semibold text-on-surface text-sm truncate">
+                                                            {formData.homologation_protocol}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Número da UC */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Unidade Consumidora (UC)
+                                                </Label>
+                                                {editingField === 'consumer_unit_code' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in mt-1">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.consumer_unit_code}
+                                                            onChange={(e) =>
+                                                                setFormData({ ...formData, consumer_unit_code: e.target.value })
+                                                            }
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs font-mono bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('consumer_unit_code')}
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-mono font-semibold text-on-surface text-sm truncate">
+                                                            {formData.consumer_unit_code || 'Pendente'}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Etapa da Homologação */}
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Etapa na Distribuidora
+                                                </Label>
+                                                <select
+                                                    value={formData.homologation_stage}
+                                                    onChange={(e) => {
+                                                        const nextStage = e.target.value as ProjectFormData['homologation_stage'];
+                                                        setFormData({ ...formData, homologation_stage: nextStage });
+                                                        persistProject({ homologation_stage: nextStage });
+                                                    }}
+                                                    className="h-8 w-full text-xs bg-surface-container-high border border-border-subtle rounded-md px-2 text-on-surface mt-0.5"
+                                                >
+                                                    {HOMOLOGATION_STAGES.map((stage) => (
+                                                        <option key={stage} value={stage}>
+                                                            {stage}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </article>
+
+                                    {/* Checklist de Marcos Técnicos */}
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-3 shadow-xs">
+                                        <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                                <FileCheck2 className="size-4 text-primary shrink-0" />
+                                                <h2>Checklist de Marcos Técnicos</h2>
+                                            </div>
+                                            <span className="text-xs font-mono text-on-surface-variant">
+                                                {completedMilestones}/{checklist.length} concluídos ({computedProgress}%)
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            {checklist.map((item) => (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => handleToggleMilestone(item.id)}
+                                                    className={`w-full text-left flex items-center justify-between gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
+                                                        item.done
+                                                            ? 'bg-surface-container-lowest border-primary/30 text-on-surface'
+                                                            : 'bg-surface-container-lowest/60 border-border-subtle text-on-surface-variant hover:text-on-surface hover:border-border-glass'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <span
+                                                            className={`size-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
+                                                                item.done
+                                                                    ? 'bg-primary border-primary text-primary-foreground'
+                                                                    : 'border-border-glass bg-surface-container'
+                                                            }`}
+                                                        >
+                                                            {item.done && <Check className="size-3" />}
+                                                        </span>
+                                                        <span className={`text-xs ${item.done ? 'font-medium' : ''}`}>
+                                                            {item.title}
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle shrink-0">
+                                                        {item.stage}
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </article>
+                                </div>
+                            )}
+
+                            {/* ABA 3: OBRA & CRONOGRAMA */}
+                            {activeTab === 'obra' && (
+                                <div role="tabpanel" aria-labelledby="project-tab-obra" className="space-y-4">
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
+                                        <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                                <Calendar className="size-4 text-primary shrink-0" />
+                                                <h2>Cronograma & Equipe de Canteiro</h2>
+                                            </div>
+                                            <span className="text-[11px] font-mono text-on-surface-variant">
+                                                Duplo clique para editar
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Início Previsto
+                                                </Label>
+                                                <Input
+                                                    type="date"
+                                                    value={formData.scheduled_start}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData({ ...formData, scheduled_start: val });
+                                                        persistProject({ scheduled_start: val });
+                                                    }}
+                                                    className="h-8 text-xs font-mono bg-surface-container-high"
+                                                />
+                                            </div>
+
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Previsão de Entrega
+                                                </Label>
+                                                <Input
+                                                    type="date"
+                                                    value={formData.expected_delivery}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        setFormData({ ...formData, expected_delivery: val });
+                                                        persistProject({ expected_delivery: val });
+                                                    }}
+                                                    className="h-8 text-xs font-mono bg-surface-container-high"
+                                                />
+                                            </div>
+
+                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                                    Equipe Alocada
+                                                </Label>
+                                                {editingField === 'field_team' ? (
+                                                    <div className="flex items-center gap-1 animate-in fade-in">
+                                                        <Input
+                                                            autoFocus
+                                                            value={formData.field_team}
+                                                            onChange={(e) => setFormData({ ...formData, field_team: e.target.value })}
+                                                            onKeyDown={handleFieldKeyDown}
+                                                            className="h-8 text-xs bg-surface-container-high"
+                                                        />
+                                                        <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                                    </div>
+                                                ) : (
+                                                    <div
+                                                        onDoubleClick={() => setEditingField('field_team')}
+                                                        className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
+                                                    >
+                                                        <span className="font-medium text-on-surface text-xs truncate">
+                                                            {formData.field_team}
+                                                        </span>
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </article>
+
+                                    {/* Alteração de Status Operacional */}
+                                    <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-3 shadow-xs">
+                                        <div className="flex items-center gap-2 text-on-surface font-semibold text-sm pb-2 border-b border-border-subtle">
+                                            <Clock className="size-4 text-primary shrink-0" />
+                                            <h2>Etapa Operacional no Kanban</h2>
+                                        </div>
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                            {macroStatuses.map((status) => (
+                                                <button
+                                                    key={status}
+                                                    type="button"
+                                                    onClick={() => onStatusChange?.(project.id, status)}
+                                                    className={`px-3 py-2.5 rounded-lg text-xs font-medium transition-all text-left border cursor-pointer ${
+                                                        project.status === status
+                                                            ? 'bg-primary/15 border-primary text-primary font-semibold'
+                                                            : 'bg-surface-container-lowest border-border-subtle text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                                                    }`}
+                                                >
+                                                    {status}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </article>
+                                </div>
+                            )}
+
+                            {/* ABA 4: ANEXOS & DOCUMENTOS DA USINA */}
+                            {activeTab === 'anexos' && (
+                                <div role="tabpanel" aria-labelledby="project-tab-anexos" className="space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <h4 className="text-xs font-semibold text-on-surface">
+                                                Documentos, ART, Projetos & Fotos de Obra
+                                            </h4>
+                                            <p className="text-[11px] text-on-surface-variant">
+                                                Diagramas unifilares, parecer de acesso, RDOs, notas fiscais ou fotos em qualquer formato.
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="sunrise"
+                                            size="sm"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
+                                        >
+                                            <Upload className="size-3.5" />
+                                            <span>Anexar Arquivo</span>
+                                        </Button>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        <span className="text-on-surface-variant mr-1">Categoria:</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedCategory('auto')}
+                                            className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                                                selectedCategory === 'auto'
+                                                    ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                    : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
+                                            }`}
+                                        >
+                                            Automático
+                                        </button>
+                                        {ATTACHMENT_CATEGORIES.map((category) => (
+                                            <button
+                                                key={category}
+                                                type="button"
+                                                onClick={() => setSelectedCategory(category)}
+                                                className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                                                    selectedCategory === category
+                                                        ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                        : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
+                                                }`}
+                                            >
+                                                {category}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => fileInputRef.current?.click()}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                fileInputRef.current?.click();
+                                            }
+                                        }}
+                                        onDragOver={(e) => {
+                                            e.preventDefault();
+                                            setIsDraggingFiles(true);
+                                        }}
+                                        onDragLeave={(e) => {
+                                            e.preventDefault();
+                                            setIsDraggingFiles(false);
+                                        }}
+                                        onDrop={handleDropFiles}
+                                        className={`rounded-xl p-5 border border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${
+                                            isDraggingFiles
+                                                ? 'border-primary bg-primary/10 shadow-xs'
+                                                : 'border-border-glass/70 bg-surface-container-low/70 hover:border-primary/50 hover:bg-surface-container-low'
+                                        }`}
+                                    >
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            multiple
+                                            onChange={handleFileInputChange}
+                                            className="hidden"
+                                            aria-label="Selecionar arquivos da usina para anexar"
+                                        />
+                                        <div className="size-10 rounded-full bg-surface-container-high border border-border-subtle flex items-center justify-center text-primary">
+                                            <Upload className="size-4" />
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className="text-xs font-semibold text-on-surface">
+                                                Clique para selecionar ou arraste os documentos aqui
+                                            </p>
+                                            <p className="text-[11px] text-on-surface-variant">
+                                                Aceita qualquer formato: PDFs, DWG, fotos de vistoria/obra, planilhas e documentos técnicos.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {attachments.length === 0 ? (
+                                        <div className="bg-surface-container-low/60 rounded-xl p-6 border border-border-subtle text-center space-y-1.5">
+                                            <Paperclip className="size-5 text-on-surface-variant/60 mx-auto" />
+                                            <p className="text-xs font-medium text-on-surface-variant">
+                                                Nenhum documento anexado a esta usina
+                                            </p>
+                                            <p className="text-[11px] text-on-surface-variant/75">
+                                                Adicione ART, memorial descritivo, parecer da distribuidora ou fotos de campo.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2.5">
+                                            {attachments.map((item) => {
+                                                const isImage = item.type.startsWith('image/');
+                                                const isPdf =
+                                                    item.type === 'application/pdf' ||
+                                                    item.name.toLowerCase().endsWith('.pdf');
+                                                const canPreview = Boolean(item.url && (isImage || isPdf));
+
+                                                return (
+                                                    <div
+                                                        key={item.id}
+                                                        className="bg-surface-container-low rounded-xl p-3.5 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
+                                                    >
+                                                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                            {isImage && item.url ? (
+                                                                <img
+                                                                    src={item.url}
+                                                                    alt={item.name}
+                                                                    className="size-10 rounded-lg object-cover border border-border-subtle shrink-0 bg-surface-container-lowest"
+                                                                />
+                                                            ) : (
+                                                                <div className="size-10 rounded-lg bg-surface-container-lowest border border-border-subtle flex items-center justify-center shrink-0">
+                                                                    {renderAttachmentIcon(item)}
+                                                                </div>
+                                                            )}
+
+                                                            <div className="min-w-0 flex-1 space-y-1">
+                                                                <p className="text-xs font-semibold text-on-surface truncate" title={item.name}>
+                                                                    {item.name}
+                                                                </p>
+                                                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-on-surface-variant">
+                                                                    <span className="font-mono px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface border border-border-subtle">
+                                                                        {getAttachmentExtension(item.name)}
+                                                                    </span>
+                                                                    <span className="font-mono">{formatFileSize(item.size)}</span>
+                                                                    <span className="text-border-glass">•</span>
+                                                                    <span className="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
+                                                                        {item.category}
+                                                                    </span>
+                                                                    <span className="text-border-glass">•</span>
+                                                                    <span className="font-mono">{item.uploaded_at}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            {canPreview && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => setPreviewAttachment(item)}
+                                                                    className="h-8 w-8 p-0 text-on-surface-variant hover:text-primary"
+                                                                    title="Visualizar arquivo"
+                                                                    aria-label={`Visualizar ${item.name}`}
+                                                                >
+                                                                    <Eye className="size-3.5" />
+                                                                </Button>
+                                                            )}
+                                                            {item.url && (
+                                                                <a
+                                                                    href={item.url}
+                                                                    download={item.name}
+                                                                    className="inline-flex items-center justify-center h-8 w-8 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                                                    title="Baixar arquivo"
+                                                                    aria-label={`Baixar ${item.name}`}
+                                                                >
+                                                                    <Download className="size-3.5" />
+                                                                </a>
+                                                            )}
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => handleRemoveAttachment(item.id)}
+                                                                className="h-8 w-8 p-0 text-on-surface-variant hover:text-destructive"
+                                                                title="Remover anexo"
+                                                                aria-label={`Remover ${item.name}`}
+                                                            >
+                                                                <Trash2 className="size-3.5" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </main>
+
+                {/* RODAPÉ FIXO */}
+                <footer className="px-6 sm:px-7 py-3.5 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs text-on-surface-variant w-full sm:w-auto justify-between sm:justify-start">
+                        <span>
+                            Marcos técnicos: <strong className="font-mono text-on-surface">{completedMilestones}/{checklist.length}</strong>
+                        </span>
+                        <span className="text-border-glass">•</span>
+                        <span className="font-mono">{computedProgress}% concluído</span>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="sm"
+                            onClick={() => setActiveTab('anexos')}
+                            className="h-9 px-3.5 text-xs gap-1.5"
+                        >
+                            <Paperclip className="size-3.5" />
+                            <span>Anexar Documento</span>
+                        </Button>
+
+                        {nextStatus && onStatusChange ? (
+                            <Button
+                                type="button"
+                                variant="sunrise"
+                                size="sm"
+                                onClick={() => onStatusChange(project.id, nextStatus)}
+                                className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
+                            >
+                                <span>Avançar para {nextStatus}</span>
+                                <ArrowRight className="size-3.5" />
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                variant="sunrise"
+                                size="sm"
+                                onClick={() => onOpenChange(false)}
+                                className="h-9 px-5 text-xs font-bold"
+                            >
+                                Concluir Revisão
+                            </Button>
+                        )}
+                    </div>
+                </footer>
+            </SheetContent>
+
+            {/* Modal de Pré-visualização de Anexos */}
+            <Dialog open={Boolean(previewAttachment)} onOpenChange={(isOpen) => !isOpen && setPreviewAttachment(null)}>
+                <DialogContent className="sm:max-w-3xl bg-surface-container-lowest border border-border-glass text-on-surface">
+                    <DialogHeader>
+                        <DialogTitle className="text-sm font-semibold flex items-center gap-2 truncate pr-6">
+                            {previewAttachment && renderAttachmentIcon(previewAttachment)}
+                            <span className="truncate">{previewAttachment?.name}</span>
+                        </DialogTitle>
+                    </DialogHeader>
+                    {previewAttachment?.url && (
+                        <div className="mt-2 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-low flex items-center justify-center max-h-[70vh]">
+                            {previewAttachment.type.startsWith('image/') ? (
+                                <img
+                                    src={previewAttachment.url}
+                                    alt={previewAttachment.name}
+                                    className="max-h-[68vh] w-auto object-contain"
+                                />
+                            ) : (
+                                <iframe
+                                    src={previewAttachment.url}
+                                    title={previewAttachment.name}
+                                    className="w-full h-[68vh] bg-white"
+                                />
+                            )}
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+        </Sheet>
+    );
+}
+
+export default ProjectDetailSheet;

@@ -16,7 +16,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-10-01 |
+| Atualizada em | 2026-11-24 |
 
 ## Ato I — Definir
 
@@ -547,7 +547,7 @@ tests/
 
 #### Composição e disposição
 
-- Shell da aplicação contendo Sidebar retrátil à esquerda, cabeçalho de página com Breadcrumbs dinâmicos, faixa de 4 MetricCards executivos no topo da página, barra de busca e filtros rápidos, e DataGrid em largura total com cantos arredondados;
+- Shell da aplicação contendo Sidebar retrátil à esquerda, cabeçalho de página com Breadcrumbs dinâmicos, faixa compacta de 4 `InsightCard`s executivos no topo da página, barra de busca e filtros rápidos, e DataGrid em largura total com cantos arredondados;
 - Aplicação servida via Laravel Octane com Open Swoole (`--server=swoole`), configurado com workers persistentes para latência mínima e healthcheck integrado.
 
 #### Blocos React e componentes selecionados
@@ -930,6 +930,9 @@ tests/
 - **DEC-003**: Divisão modular em dois itens de menu independentes na Sidebar: **Almoxarifado** (`/inventory`) para insumos e **Ferramentaria** (`/tools`) para ativos patrimoniais e termos.
 - **DEC-004**: Bloqueio rígido de saldo negativo (< 0) com suporte a estoque mínimo = 0 desabilitando alertas visuais de estoque crítico.
 - **DEC-005**: Destinos de movimentação padronizados em Usina Ativa (com apropriação de custos), Consumo Interno do Galpão da empresa, e Outro Fim (com justificativa textual obrigatória).
+- **DEC-006 (PDF Minimalista para Economia de Tinta no Termo de Responsabilidade)**: Redesenho do gerador `ResponsibilityTermPdfGenerator.php` para layout A4 em fundo 100% branco, fios finos cinza, bloco único cinza suave (`#f6f6f7`), tabela sem preenchimento escuro, escape completo de caracteres PDF e tabela `xref` exata para impressão econômica e legível.
+- **DEC-007 (Hidratação Real do Banco, Proteção CSRF e Remoção de ID Simulado na Ferramentaria)**: Criação de `ToolController@page` servindo `/tools` e `/demo/tools` com dados reais do banco (corrigindo a relação `currentTerm`), adição de `<meta name="csrf-token">` em `app.blade.php` com cabeçalhos CSRF nos `fetch` de `Tooling/Index.tsx`, e eliminação do fallback de ID aleatório que gerava `NotFoundHttpException` ao abrir o PDF.
+- **DEC-008 (Padronização Compacta de KPIs com InsightCard)**: Substituição dos `MetricCard`s de **Almoxarifado** e **Ferramentaria** pelo componente compacto `InsightCard`, uniformizando o visual executivo e a altura da faixa superior com CRM e Usinas & Projetos.
 
 ### 18. Definition of Done
 

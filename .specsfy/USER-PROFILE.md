@@ -46,6 +46,13 @@ produção.
 | Almoxarifado / Cadastro | Cadastro e carga inicial de itens | Cadastro individual ágil via painel lateral (Sheet) e suporte a importação em lote via planilha (CSV/Excel) | Conversa atual | 2026-10-01 |
 | Projetos / Interface | Colunas do Kanban de Usinas & Projetos | Versão simplificada com 4 colunas: Engenharia, Em Obra, Concluído e Pós-Venda | Conversa atual | 2026-11-03 |
 | Stack / Runtime | Versão do PHP | Atualizado para PHP 8.5.12 (workspace herd-lite) e dependência no composer.json para ^8.5 | Conversa atual | 2026-11-03 |
+| CRM / Drawer | Posição do Histórico e aba de Anexos | Histórico movido para local fixo abaixo do card Potência Estimada na coluna esquerda; submenu "Histórico" substituído por "Anexos" com suporte a upload de qualquer formato (contas de luz, fotos, PDFs, documentos) | Conversa atual | 2026-11-24 |
+| Interface / Cards Kanban | Formato de pasta e contenção cromática | Cards de CRM (`OpportunityFolderCard`) e Usinas & Projetos (`ProjectFolderCard`) adotam silhueta em formato de pasta (folder-tab) sem código `CRM-0000`/`USI-0000`, com opacidade suavizada no valor previsto e redução de poluição visual (reservando laranja para destaques e branco suave para dados secundários) | Conversa atual | 2026-11-24 |
+| Projetos / Drawer | Drawer Cockpit completo para Usinas & Projetos | Substituição do modal simples por `ProjectDetailSheet` espelhado no drawer do CRM, com KPIs e Histórico fixos à esquerda e abas Visão Geral, Engenharia & Homologação (com checklist de marcos), Obra & Cronograma e Anexos | Conversa atual | 2026-11-24 |
+| Engenharia / Escopo | Módulo autônomo de Homologação | Módulo de "Homologação" (`/engineering/homologation`) removido temporariamente do escopo ativo (sidebar, dashboard e rotas web), mantendo arquivos internos preservados no repositório | Conversa atual | 2026-11-24 |
+| Ferramentaria / PDF | Termo de Responsabilidade em PDF para impressão | Layout A4 minimalista em fundo branco com fios finos cinza e bloco único suave, otimizado para economia de tinta em impressoras | Conversa atual | 2026-11-24 |
+| Interface / KPIs | Padronização compacta dos cards de insight | Criação de `InsightCard` espelhado no card Valor Previsto, ocupando menos espaço vertical e padronizado nos módulos CRM, Usinas & Projetos, Almoxarifado e Ferramentaria | Conversa atual | 2026-11-24 |
+| Operação & Manutenção / Dados | Usinas de teste para O&M e Ferramentaria | Criação de `ProjectSeeder` com usinas de demonstração no banco (`USN-001`..`USN-004`) para seleção em Operação e Manutenção e Termos de Retirada | Conversa atual | 2026-11-24 |
 
 ## Uso pelo setup
 

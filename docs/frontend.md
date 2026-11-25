@@ -3,7 +3,7 @@
 <!-- specsfy:documentator:start -->
 ## Superfícies observadas
 
-- Componentes, páginas ou views: 118.
+- Componentes, páginas ou views: 122.
 - Tailwind: detectado.
 - Tokens CSS: --font-sans, --font-serif, --font-headline, --font-display, --font-body, --font-label, --radius-lg, --radius, --radius-md, --radius-sm, --radius-full, --color-background, --background, --color-foreground, --foreground, --color-card, --card, --color-card-foreground, --card-foreground, --color-popover, --popover, --color-popover-foreground, --popover-foreground, --color-primary, --primary, --color-primary-foreground, --primary-foreground, --color-primary-container, --primary-container, --color-on-primary, --on-primary, --color-on-primary-container, --on-primary-container, --color-secondary, --secondary, --color-secondary-foreground, --secondary-foreground, --color-secondary-container, --secondary-container, --color-on-secondary, --on-secondary, --color-on-secondary-container, --on-secondary-container, --color-tertiary, --tertiary, --color-tertiary-container, --tertiary-container, --color-on-tertiary, --on-tertiary, --color-surface, --surface, --color-surface-dim, --surface-dim, --color-surface-bright, --surface-bright, --color-surface-container-lowest, --surface-container-lowest, --color-surface-container-low, --surface-container-low, --color-surface-container, --surface-container, --color-surface-container-high, --surface-container-high, --color-surface-container-highest, --surface-container-highest, --color-on-surface, --on-surface, --color-on-surface-variant, --on-surface-variant, --color-muted, --muted, --color-muted-foreground, --muted-foreground, --color-accent, --accent, --color-accent-foreground, --accent-foreground, --color-destructive, --destructive, --color-destructive-foreground, --destructive-foreground, --color-border, --border, --color-border-subtle, --border-subtle, --color-border-glass, --border-glass, --color-input, --input, --color-ring, --ring, --color-chart-1, --chart-1, --color-chart-2, --chart-2, --color-chart-3, --chart-3, --color-chart-4, --chart-4, --color-chart-5, --chart-5, --color-sidebar, --sidebar, --color-sidebar-foreground, --sidebar-foreground, --color-sidebar-primary, --sidebar-primary, --color-sidebar-primary-foreground, --sidebar-primary-foreground, --color-sidebar-accent, --sidebar-accent, --color-sidebar-accent-foreground, --sidebar-accent-foreground, --color-sidebar-border, --sidebar-border, --color-sidebar-ring, --sidebar-ring, --radix-dropdown-menu-trigger-width, --spacing, --radix-navigation-menu-viewport-height, --radix-navigation-menu-viewport-width, --radix-select-content-available-height, --radix-select-content-transform-origin, --radix-select-trigger-height, --radix-select-trigger-width, --sidebar-width, --sidebar-width-icon, --skeleton-width, --normal-bg, --normal-text, --normal-border, --stroke-color.
 
@@ -60,6 +60,7 @@
 | resources\js\components\ui\icon.tsx |
 | resources\js\components\ui\input-otp.tsx |
 | resources\js\components\ui\input.tsx |
+| resources\js\components\ui\insight-card.tsx |
 | resources\js\components\ui\label.tsx |
 | resources\js\components\ui\metric-card.tsx |
 | resources\js\components\ui\navigation-menu.tsx |
@@ -102,6 +103,7 @@
 | resources\js\pages\Construction\RdoMobileEditor.tsx |
 | resources\js\pages\Crm\Index.tsx |
 | resources\js\pages\Crm\OpportunityDetailSheet.tsx |
+| resources\js\pages\Crm\OpportunityFolderCard.tsx |
 | resources\js\pages\Crm\ProposalSimulatorSheet.tsx |
 | resources\js\pages\dashboard.tsx |
 | resources\js\pages\Engineering\HomologationBoard.tsx |
@@ -116,6 +118,8 @@
 | resources\js\pages\Maintenance\TechnicalVisitReportSheet.tsx |
 | resources\js\pages\Projects\Index.tsx |
 | resources\js\pages\Projects\ProjectDataGrid.tsx |
+| resources\js\pages\Projects\ProjectDetailSheet.tsx |
+| resources\js\pages\Projects\ProjectFolderCard.tsx |
 | resources\js\pages\settings\appearance.tsx |
 | resources\js\pages\settings\profile.tsx |
 | resources\js\pages\settings\security.tsx |

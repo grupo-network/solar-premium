@@ -3,7 +3,6 @@ import {
     LayoutGrid,
     Building2,
     Sun,
-    FileCheck,
     HardHat,
     Package,
     Wrench,
@@ -85,12 +84,6 @@ export function AppSidebar() {
                     href: '/projects',
                     icon: Building2,
                     allowedRoles: ['super_admin', 'engineer', 'commercial'],
-                },
-                {
-                    title: 'Homologação',
-                    href: '/engineering/homologation',
-                    icon: FileCheck,
-                    allowedRoles: ['super_admin', 'engineer'],
                 },
                 {
                     title: 'Diário de Obra',

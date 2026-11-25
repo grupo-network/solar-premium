@@ -16,7 +16,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-10-01 |
+| Atualizada em | 2026-11-24 |
 
 ## Ato I — Definir
 
@@ -87,7 +87,8 @@ Uma plataforma web integrada baseada no ciclo de vida da usina solar (da prospec
 
 #### Fora de escopo
 
-- Módulo de Pranchas Técnicas e repositório de pranchas DWG/PDF no frontend (removido expressamente do escopo de interface do MVP por decisão do produto para focar estritamente na Homologação Regulatória; serviços de backend preservados);
+- Módulo autônomo de Homologação (`/engineering/homologation`, `/demo/homologation`): removido temporariamente do escopo ativo (sidebar, dashboard executivo e rotas web em `routes/web.php`), preservando os arquivos internos (`HomologationBoard.tsx` e serviços de backend) para futura reativação;
+- Módulo de Pranchas Técnicas e repositório de pranchas DWG/PDF no frontend (removido expressamente do escopo de interface do MVP por decisão do produto; serviços de backend preservados);
 - Módulo 4 (Compras e Suprimentos casadas por obra) — reservado para a Fase 2;
 - Módulo 5 (Almoxarifado e Ferramentaria com termos digitais) — reservado para a Fase 2;
 - Módulo 8 (Financeiro e DRE de Obra previsto vs. realizado) — reservado para a Fase 2;
@@ -532,11 +533,11 @@ tests/
 #### Menus e navegação principal
 
 - Menu lateral fixo (Sidebar) minimalista, responsivo e retrátil:
-  - **Item de menu**: Dashboard Geral (`/dashboard`) → Visão executiva de usinas ativas e funis;
-  - **Item de menu**: Usinas & Projetos (`/projects`) → Cadastro mestre e visão Kanban de usinas;
-  - **Item de menu**: CRM Comercial (`/crm`) → Funil comercial em Kanban de 6 etapas e simulador;
-  - **Item de menu**: Homologação (`/engineering/homologation`) → Kanban de acompanhamento regulatório junto a concessionárias;
+  - **Item de menu**: Dashboard Geral (`/dashboard`) → Visão executiva de usinas ativas e funis (com grade dos 3 módulos ativos: Usinas & Projetos, CRM e Diário de Obra);
+  - **Item de menu**: Usinas & Projetos (`/projects`) → Cadastro mestre, visão Kanban em cards formato pasta e drawer Cockpit completo (`ProjectDetailSheet`);
+  - **Item de menu**: CRM Comercial (`/crm`) → Funil comercial em Kanban de 6 etapas com cards formato pasta, simulador e drawer Cockpit (`OpportunityDetailSheet` com Histórico fixo e aba Anexos);
   - **Item de menu**: Diário de Obra (`/construction/rdo`) → Gestão de cronogramas e diários de obra de campo.
+  *(Nota: o item autônomo "Homologação" (`/engineering/homologation`) foi suspenso do menu e das rotas ativas por decisão de escopo.)*
 - Em dispositivos móveis, o menu converte-se em barra inferior de navegação com acesso direto a Obras e RDOs.
 
 #### Formulários e ações
@@ -555,11 +556,14 @@ tests/
 
 | Tela | Bloco React | Responsabilidade | Arquivo previsto | Componente ou composição | Origem | Reuso ou extensão |
 | --- | --- | --- | --- | --- | --- | --- |
-| CRM Funil & Propostas | `CrmKanbanBoard` | Funil comercial em Kanban de 6 etapas e simulação | `resources/js/Pages/Crm/Index.tsx` | ViewSwitcher, Table, MetricCard, PageHeader | shadcn/ui + ReUI | Componente integrado com DnD |
-| CRM Propostas | `ProposalSimulatorSheet` | Dimensionamento solar e emissão de PDF | `resources/js/Pages/Crm/ProposalSimulatorSheet.tsx` | Sheet, Input, Select, Button | shadcn/ui | Novo componente modular |
-| CRM Detalhes da Oportunidade | `OpportunityDetailSheet` | Painel lateral retrátil (Sheet à direita) com 4 abas visíveis (Visão Geral, Dados UC, Propostas, Histórico), edição in-place e sincronização reativa | `resources/js/Pages/Crm/OpportunityDetailSheet.tsx` | Sheet, Input, Label, Select, Button | shadcn/ui | Novo componente modular |
-| Projetos | `ProjectDataGrid` | Listagem mestre e Kanban de usinas fotovoltaicas | `resources/js/Pages/Projects/ProjectDataGrid.tsx` | DataGrid, Table, Badge, DropdownMenu | shadcn/ui + ReUI | Componente reaproveitável |
-| Homologação | `HomologationKanbanBoard` | Quadro de etapas regulatórias com alertas | `resources/js/Pages/Engineering/HomologationBoard.tsx` | Card, Badge, Dialog, Tooltip | shadcn/ui | Novo bloco visual com DnD |
+| CRM Funil & Propostas | `CrmKanbanBoard` | Funil comercial em Kanban de 6 etapas com faixa compacta `InsightCard` e simulação | `resources/js/pages/Crm/Index.tsx` | ViewSwitcher, Table, InsightCard, OpportunityFolderCard, PageHeader | shadcn/ui + ReUI | Componente integrado com DnD |
+| CRM Card Pasta | `OpportunityFolderCard` | Card em formato de pasta (folder-tab) sem código `CRM-XXXX`, valor suavizado, contenção cromática e pílulas diretas para Propostas e Anexos | `resources/js/pages/Crm/OpportunityFolderCard.tsx` | DropdownMenu, Badge, Lucide Icons | shadcn/ui + próprio | Novo componente modular |
+| CRM Propostas | `ProposalSimulatorSheet` | Dimensionamento solar e emissão de PDF | `resources/js/pages/Crm/ProposalSimulatorSheet.tsx` | Sheet, Input, Select, Button | shadcn/ui | Novo componente modular |
+| CRM Detalhes da Oportunidade | `OpportunityDetailSheet` | Painel lateral Cockpit com Histórico fixo abaixo de Potência Estimada e 4 abas (`Visão Geral`, `Dados UC & Fatura`, `Propostas`, `Anexos` multi-formato com pré-visualização) | `resources/js/pages/Crm/OpportunityDetailSheet.tsx` | Sheet, Dialog, Input, Label, Select, Button | shadcn/ui | Componente atualizado |
+| Projetos | `ProjectDataGrid` | Listagem mestre e Kanban de 4 etapas de usinas fotovoltaicas com faixa compacta `InsightCard` | `resources/js/pages/Projects/ProjectDataGrid.tsx` | InsightCard, ProjectFolderCard, ProjectDetailSheet, Table, DropdownMenu | shadcn/ui + ReUI | Componente reaproveitável |
+| Projetos Card Pasta | `ProjectFolderCard` | Card de usina em formato de pasta (folder-tab) com iniciais do engenheiro, `kWp`, UC, avanço físico e avanço rápido | `resources/js/pages/Projects/ProjectFolderCard.tsx` | DropdownMenu, Lucide Icons | shadcn/ui + próprio | Novo componente modular |
+| Projetos Drawer Cockpit | `ProjectDetailSheet` | Drawer lateral Cockpit espelhado no CRM com KPIs/Histórico fixos à esquerda e abas `Visão Geral`, `Engenharia & Homologação` (checklist 6 marcos), `Obra & Cronograma` e `Anexos` | `resources/js/pages/Projects/ProjectDetailSheet.tsx` | Sheet, Dialog, Input, Label, StatusPill, Button | shadcn/ui | Novo componente modular |
+| Homologação *(Suspenso)* | `HomologationKanbanBoard` | Quadro de etapas regulatórias preservado no repositório (removido temporariamente da navegação e rotas) | `resources/js/pages/Engineering/HomologationBoard.tsx` | Card, Badge, Dialog, Tooltip | shadcn/ui | Preservado para reativação |
 | Campo / RDO | `RdoMobileEditor` | Coleta de dados climáticos e fotos em canteiro | `resources/js/Pages/Construction/RdoMobileEditor.tsx` | Form, Textarea, CameraUpload, Alert | shadcn/ui + próprio | Componente mobile dedicado |
 
 #### Estados e acessibilidade
@@ -949,7 +953,12 @@ tests/
 - **DEC-014 (Ergonomia e Densidade Visual Executiva do Dashboard e Sidebar)**: Otimização de espaço horizontal através da remoção da barra superior desnecessária, links dev/repositório e card de status de rede da sidebar, introdução de botão recolhível/expansível na barra lateral e posicionamento superior da barra de rolagem horizontal em todos os painéis Kanban (Projetos, Homologação e CRM).
 - **DEC-015 (Painel Lateral Retrátil de Detalhes da Oportunidade no CRM - OpportunityDetailSheet)**: Substituição do modal centralizado por painel lateral retrátil (Sheet `side="right"`) de alta densidade e largura ampliada (`sm:max-w-xl md:max-w-2xl lg:max-w-3xl`), eliminando aperto visual e organizando o ciclo comercial em 4 abas compactas e simultaneamente visíveis na tela (`Visão Geral`, `Dados UC`, `Propostas`, `Histórico`), com remoção da aba redundante de vistoria técnica preliminar.
 - **DEC-016 (Edição Reativa de Informações da Oportunidade)**: Disponibilização de controle de edição com alternância rápida no cabeçalho e nos cartões da Sheet, permitindo atualização in-place de dados corporativos (nome, valor, kWp, consumo, decisor, contatos, localização, instalação, notas comerciais, distribuidora, código da UC e tarifas) com sincronização imediata no estado reativo do Kanban e da tabela do CRM.
-- **DEC-017 (Simplificação do Kanban de Usinas & Projetos em 4 Colunas)**: Redução das colunas do Kanban do módulo "Usinas & Projetos" (`ProjectDataGrid.tsx`) para uma versão simplificada de 4 colunas (`Engenharia`, `Em Obra`, `Concluído` e `Pós-Venda`), distribuindo o espaço horizontal de forma fluida e mantendo o acompanhamento detalhado de homologação no quadro regulatório dedicado.
+- **DEC-017 (Simplificação do Kanban de Usinas & Projetos em 4 Colunas)**: Redução das colunas do Kanban do módulo "Usinas & Projetos" (`ProjectDataGrid.tsx`) para uma versão simplificada de 4 colunas (`Engenharia`, `Em Obra`, `Concluído` e `Pós-Venda`), distribuindo o espaço horizontal de forma fluida.
+- **DEC-018 (Histórico Fixo e Submenu de Anexos no Drawer do CRM)**: No `OpportunityDetailSheet.tsx`, o card de **Histórico** (timeline + apontamento rápido) foi movido para posição fixa na coluna esquerda abaixo de *Potência Estimada*, e a quarta aba foi substituída por **Anexos**, permitindo upload por clique ou drag-and-drop em qualquer formato (contas de luz, fotos, PDFs, documentos) com categorização e pré-visualização em modal.
+- **DEC-019 (Cards Kanban em Formato de Pasta e Contenção Cromática)**: Adoção de cards em formato de pasta (`OpportunityFolderCard` no CRM e `ProjectFolderCard` em Usinas & Projetos), remoção do código `CRM-XXXX` do card comercial, redução da opacidade do valor previsto (`text-on-surface/70`) e contenção de cores vibrantes simultâneas (laranja `primary` reservado para destaques e branco suave para dados secundários).
+- **DEC-020 (Drawer Cockpit Completo para Usinas & Projetos)**: Substituição do modal simples de detalhes em `ProjectDataGrid.tsx` pelo `ProjectDetailSheet.tsx`, espelhado no cockpit do CRM, contemplando KPIs e Histórico da Usina fixos à esquerda e abas *Visão Geral*, *Engenharia & Homologação* (com checklist interativo de 6 marcos), *Obra & Cronograma* e *Anexos*.
+- **DEC-021 (Remoção Temporária do Módulo Autônomo de Homologação do Escopo Ativo)**: Remoção do item "Homologação" da sidebar (`app-sidebar.tsx`), do card e KPI no `dashboard.tsx` e das rotas `/engineering/homologation` e `/demo/homologation` em `routes/web.php`, mantendo os arquivos internos preservados no repositório e atualizando `RoleBasedAccessControlTest.php` e `UserManagementController.php`.
+- **DEC-022 (Padronização Compacta de KPIs com InsightCard)**: Criação do componente `InsightCard` (`resources/js/components/ui/insight-card.tsx`) espelhado no cartão *Valor Previsto* para substituir os `MetricCard`s altos em **CRM** e **Usinas & Projetos**, reduzindo a ocupação vertical da faixa de indicadores.
 
 ### 18. Definition of Done
 

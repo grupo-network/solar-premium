@@ -5,7 +5,7 @@
 
 | Tipo | Quantidade |
 | --- | --- |
-| Código | 441 |
+| Código | 445 |
 | Testes | 41 |
 
 ## Diagramas

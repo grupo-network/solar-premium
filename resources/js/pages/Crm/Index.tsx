@@ -3,12 +3,12 @@ import { PageHeader } from '@/components/page-header';
 import { ProposalSimulatorSheet } from './ProposalSimulatorSheet';
 import { OpportunityDetailSheet } from './OpportunityDetailSheet';
 import { StatusPill } from '@/components/ui/status-pill';
-import { MetricCard } from '@/components/ui/metric-card';
+import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
-import { KanbanCard } from '@/components/kanban/kanban-card';
+import { OpportunityFolderCard } from './OpportunityFolderCard';
 import {
     Table,
     TableBody,
@@ -28,9 +28,8 @@ import {
 import {
     Sun,
     Zap,
-    DollarSign,
-    Users,
     ArrowUpRight,
+    TrendingUp,
     Search,
     Building2,
     Plus,
@@ -53,6 +52,17 @@ export type CrmStageId =
     | 'Contrato Assinado'
     | 'Perdido';
 
+export interface OpportunityAttachment {
+    id: number;
+    name: string;
+    size: number;
+    type: string;
+    category: 'Conta de Luz' | 'Foto / Vistoria' | 'Documento / PDF' | 'Outro';
+    uploaded_at: string;
+    uploaded_by: string;
+    url?: string;
+}
+
 export interface CommercialOpportunity {
     id: number;
     code: string;
@@ -73,6 +83,7 @@ export interface CommercialOpportunity {
     contracted_demand?: string;
     installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
     notes?: string;
+    attachments?: OpportunityAttachment[];
     sales_rep: {
         id: number;
         name: string;
@@ -316,6 +327,7 @@ export default function CrmIndex() {
     const [draggedOpportunityId, setDraggedOpportunityId] = useState<number | null>(null);
     const [isNewOpportunityModalOpen, setIsNewOpportunityModalOpen] = useState(false);
     const [selectedOpportunity, setSelectedOpportunity] = useState<CommercialOpportunity | null>(null);
+    const [detailInitialTab, setDetailInitialTab] = useState<'visao_geral' | 'propostas' | 'anexos'>('visao_geral');
 
     // Form para Nova Oportunidade
     const [newClientName, setNewClientName] = useState('');
@@ -611,44 +623,42 @@ export default function CrmIndex() {
 
             {/* Faixa de KPIs Executivos do Pipeline Comercial */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
-                <MetricCard
-                    className="p-3"
-                    title="Potência em Negociação"
-                    value={`${metrics.totalKwp} kWp`}
-                    trend="+18.5%"
-                    trendLabel="vs. ciclo anterior"
-                    icon={Zap}
-                    iconColor="primary"
-                    sparklineColor="primary"
+                <InsightCard
+                    label="POTÊNCIA EM NEGOCIAÇÃO"
+                    tag="DIMENSÃO"
+                    value={metrics.totalKwp}
+                    valueSuffix="kWp"
+                    footerLabel="Carteira ativa:"
+                    badgeText="+18.5% ciclo"
+                    badgeIcon={TrendingUp}
                 />
 
-                <MetricCard
-                    title="Pipeline Comercial"
-                    value={formatCompactCurrency(metrics.pipelineValue)}
-                    trend="+14.2%"
-                    trendLabel="Volume total em negociação"
-                    icon={DollarSign}
-                    iconColor="secondary"
-                    sparklineColor="secondary"
+                <InsightCard
+                    label="PIPELINE COMERCIAL"
+                    tag="EST. TURNKEY"
+                    value={formatCompactCurrency(metrics.pipelineValue).replace(/^R\$\s*/, '')}
+                    valuePrefix="R$"
+                    footerLabel="Em negociação:"
+                    badgeText="+14.2%"
+                    badgeIcon={TrendingUp}
                 />
 
-                <MetricCard
-                    title="Taxa de Conversão"
+                <InsightCard
+                    label="TAXA DE CONVERSÃO"
+                    tag="FUNIL"
                     value={metrics.conversionRate}
-                    trend="+4.2%"
-                    trendLabel="Conversão proposta -> contrato"
-                    icon={ArrowUpRight}
-                    iconColor="tertiary"
-                    sparklineColor="tertiary"
+                    footerLabel="Proposta → Contrato:"
+                    badgeText="+4.2%"
+                    badgeIcon={ArrowUpRight}
                 />
 
-                <MetricCard
-                    title="Oportunidades Ativas"
-                    value={`${metrics.activeCount} Oportunidades`}
-                    trend={`${metrics.highPriorityCount} alta potência`}
-                    trendLabel="Acima de 75 kWp"
-                    icon={Users}
-                    iconColor="warning"
+                <InsightCard
+                    label="OPORTUNIDADES ATIVAS"
+                    tag="QUALIFICAÇÃO"
+                    value={metrics.activeCount}
+                    footerLabel="Acima de 75 kWp:"
+                    badgeText={`${metrics.highPriorityCount} alta potência`}
+                    badgeIcon={Zap}
                 />
             </div>
 
@@ -783,7 +793,7 @@ export default function CrmIndex() {
 
                                             <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
                                                 <span className="truncate text-[10px] text-on-surface-variant/70">{col.subtitle}</span>
-                                                <span className="font-mono text-[10px] text-secondary font-semibold shrink-0">
+                                                <span className="font-mono text-[10px] text-on-surface/70 font-semibold shrink-0">
                                                     {formatCompactCurrency(stageValue)} • {stagePower} kWp
                                                 </span>
                                             </div>
@@ -804,7 +814,7 @@ export default function CrmIndex() {
                                                             : null;
 
                                                     return (
-                                                        <KanbanCard
+                                                        <OpportunityFolderCard
                                                             key={op.id}
                                                             draggable
                                                             onDragStart={(e) => {
@@ -815,44 +825,13 @@ export default function CrmIndex() {
                                                                 setDraggedOpportunityId(null);
                                                                 setDragOverStage(null);
                                                             }}
-                                                            onClick={() => setSelectedOpportunity(op)}
-                                                            clientName={<span className="font-mono text-xs font-bold text-primary">{op.code}</span>}
-                                                            subtitle={`${op.lead_source} • ${op.city}/${op.state}`}
-                                                            alertTooltip={`Oportunidade ${op.code}${op.estimated_kwp > 0 ? ` • ${op.estimated_kwp.toFixed(1)} kWp` : ''}`}
-                                                            onOpenDetails={() => setSelectedOpportunity(op)}
-                                                            heroIcon={<Sun className="size-5 text-primary" />}
-                                                            title={op.client_name}
-                                                            metricLabel="Valor"
-                                                            metricValue={op.estimated_value > 0 ? formatCurrency(op.estimated_value) : 'A definir'}
-                                                            extraContent={
-                                                                <div className="flex items-center justify-between text-[11px] text-on-surface-variant font-mono">
-                                                                    <span className="flex items-center gap-1 text-secondary font-semibold">
-                                                                        <Zap className="size-3 text-secondary shrink-0" />
-                                                                        <span>{op.estimated_kwp > 0 ? `${op.estimated_kwp.toFixed(1)} kWp` : '— kWp'}</span>
-                                                                    </span>
-                                                                    <span className="text-[10px] text-on-surface-variant/80">
-                                                                        {op.consumption_kwh > 0 ? `${op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês` : 'Consumo em branco'}
-                                                                    </span>
-                                                                </div>
-                                                            }
-                                                            statusLabel="Status do Funil"
-                                                            statusText={op.stage}
-                                                            onStatusClick={nextStage ? () => handleAdvanceStage(op) : undefined}
-                                                            primaryAction={
-                                                                <ProposalSimulatorSheet
-                                                                    leadName={op.client_name}
-                                                                    initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
-                                                                    trigger={
-                                                                        <button
-                                                                            type="button"
-                                                                            title="Simular Proposta A/B/C"
-                                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
-                                                                        >
-                                                                            <Sun className="size-5 text-amber-500 shrink-0" />
-                                                                        </button>
-                                                                    }
-                                                                />
-                                                            }
+                                                            opportunity={op}
+                                                            nextStage={nextStage}
+                                                            onOpenDetails={(tab = 'visao_geral') => {
+                                                                setDetailInitialTab(tab);
+                                                                setSelectedOpportunity(op);
+                                                            }}
+                                                            onAdvanceStage={() => handleAdvanceStage(op)}
                                                         />
                                                     );
                                                 })
@@ -909,7 +888,7 @@ export default function CrmIndex() {
                                         <TableCell className="font-mono text-on-surface text-xs">
                                             {op.consumption_kwh > 0 ? `${op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês` : '—'}
                                         </TableCell>
-                                        <TableCell className="font-mono font-semibold text-secondary text-xs">
+                                        <TableCell className="font-mono font-semibold text-on-surface/85 text-xs">
                                             {op.estimated_kwp > 0 ? `${op.estimated_kwp.toFixed(1)} kWp` : '—'}
                                         </TableCell>
                                         <TableCell className="font-mono text-on-surface font-semibold text-xs">
@@ -1245,6 +1224,7 @@ export default function CrmIndex() {
             <OpportunityDetailSheet
                 opportunity={selectedOpportunity}
                 open={Boolean(selectedOpportunity)}
+                initialTab={detailInitialTab}
                 onOpenChange={(open) => {
                     if (!open) setSelectedOpportunity(null);
                 }}
