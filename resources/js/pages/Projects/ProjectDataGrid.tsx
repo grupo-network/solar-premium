@@ -386,12 +386,39 @@ export function ProjectDataGrid({
         return { total, totalPower: totalPower.toFixed(1), inEngineering, inConstruction };
     }, [scopedProjects]);
 
-    const handleStatusTransition = (projectId: number, newStatusVal: string) => {
+    const handleStatusTransition = async (projectId: number, newStatusVal: string) => {
         setLocalProjects((prev) =>
             prev.map((p) => (p.id === projectId ? { ...p, status: newStatusVal } : p))
         );
         if (onStatusChange) {
             onStatusChange(projectId, newStatusVal);
+        }
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch(`/api/projects/${projectId}/status`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ status: newStatusVal }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.project) {
+                    setLocalProjects((prev) =>
+                        prev.map((p) =>
+                            p.id === projectId
+                                ? { ...json.project, status: normalizeProjectStatus(json.project.status) }
+                                : p
+                        )
+                    );
+                }
+            }
+        } catch {
+            // mantém estado otimista
         }
     };
 
@@ -402,24 +429,58 @@ export function ProjectDataGrid({
         }
     };
 
-    const handleCreateProject = () => {
+    const handleCreateProject = async () => {
         if (!newClient) return;
 
         const nextId = Math.max(...localProjects.map((p) => p.id), 0) + 1;
         const generatedCode = newCode || `USI-${String(nextId).padStart(4, '0')}`;
 
-        const createdItem: ProjectItem = {
+        const payload = {
+            code: newCode.trim() || undefined,
+            client_name: newClient.trim(),
+            consumer_unit_code: newUc.trim() || undefined,
+            power_kwp: parseFloat(newPower) || 45.0,
+            status: newStatus,
+            city: newCity.trim() || 'São Paulo',
+            state: 'SP',
+        };
+
+        let createdItem: ProjectItem = {
             id: nextId,
             code: generatedCode,
             client_name: newClient,
             consumer_unit_code: newUc || undefined,
             power_kwp: parseFloat(newPower) || 45.0,
             status: newStatus,
-            responsible_engineer: { id: 12, name: 'Eng. Carlos Eduardo' },
+            responsible_engineer: { id: 12, name: 'Engenharia' },
             responsible_engineer_id: 12,
             city: newCity || 'São Paulo',
             state: 'SP',
         };
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch('/api/projects', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.project) {
+                    createdItem = {
+                        ...json.project,
+                        status: normalizeProjectStatus(json.project.status),
+                    };
+                }
+            }
+        } catch {
+            // fallback local
+        }
 
         setLocalProjects((prev) => [createdItem, ...prev]);
         setIsNewProjectModalOpen(false);
@@ -828,11 +889,59 @@ export function ProjectDataGrid({
                         prev && prev.id === projectId ? { ...prev, status: newStatus } : prev,
                     );
                 }}
-                onSaveProject={(updated) => {
+                onSaveProject={async (updated) => {
                     setLocalProjects((prev) =>
                         prev.map((item) => (item.id === updated.id ? updated : item)),
                     );
                     setSelectedProjectForDetail(updated);
+
+                    const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+                    try {
+                        const res = await fetch(`/api/projects/${updated.id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Accept: 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({
+                                code: updated.code,
+                                client_name: updated.client_name,
+                                consumer_unit_code: updated.consumer_unit_code,
+                                power_kwp: updated.power_kwp,
+                                status: updated.status,
+                                city: updated.city,
+                                state: updated.state,
+                                address: updated.address,
+                                distributor: updated.distributor,
+                                installation_type: updated.installation_type,
+                                inverter_spec: updated.inverter_spec,
+                                module_spec: updated.module_spec,
+                                homologation_protocol: updated.homologation_protocol,
+                                homologation_stage: updated.homologation_stage,
+                                field_team: updated.field_team,
+                                scheduled_start: updated.scheduled_start,
+                                expected_delivery: updated.expected_delivery,
+                                notes: updated.notes,
+                                checklist: updated.checklist,
+                            }),
+                        });
+                        if (res.ok) {
+                            const json = await res.json();
+                            if (json.project) {
+                                const normalized = {
+                                    ...json.project,
+                                    status: normalizeProjectStatus(json.project.status),
+                                };
+                                setLocalProjects((prev) =>
+                                    prev.map((item) => (item.id === updated.id ? normalized : item)),
+                                );
+                                setSelectedProjectForDetail(normalized);
+                            }
+                        }
+                    } catch {
+                        // mantém estado otimista
+                    }
                 }}
             />
 

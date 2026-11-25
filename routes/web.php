@@ -3,13 +3,15 @@
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Teams\TeamInvitationController;
+use App\Modules\Construction\Controllers\RdoController;
+use App\Modules\Crm\Controllers\CrmController;
 use App\Modules\Inventory\Controllers\InventoryItemController;
 use App\Modules\Inventory\Controllers\InventoryMovementController;
 use App\Modules\Maintenance\Controllers\MaintenanceController;
+use App\Modules\Projects\Controllers\ProjectController;
 use App\Modules\Tooling\Controllers\ResponsibilityTermController;
 use App\Modules\Tooling\Controllers\ToolController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 // Redirecionamento da Raiz (Visitantes para /login, Autenticados para /dashboard)
 Route::get('/', function () {
@@ -22,10 +24,10 @@ Route::get('/', function () {
 
 // Acesso Direto de Demonstração Visual (Apenas para Testes no Navegador)
 Route::prefix('demo')->group(function () {
-    Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('demo.projects');
-    Route::get('crm', fn () => Inertia::render('Crm/Index'))->name('demo.crm');
-    Route::get('rdo', fn () => Inertia::render('Construction/RdoMobileEditor'))->name('demo.rdo');
-    Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('demo.inventory');
+    Route::get('projects', [ProjectController::class, 'page'])->name('demo.projects');
+    Route::get('crm', [CrmController::class, 'page'])->name('demo.crm');
+    Route::get('rdo', [RdoController::class, 'page'])->name('demo.rdo');
+    Route::get('inventory', [InventoryItemController::class, 'page'])->name('demo.inventory');
     Route::get('tools', [ToolController::class, 'page'])->name('demo.tools');
     Route::get('maintenance', [MaintenanceController::class, 'index'])->name('demo.maintenance');
     Route::get('users', [UserManagementController::class, 'index'])->name('demo.users');
@@ -53,23 +55,23 @@ Route::middleware(['auth', 'verified', 'role'])->group(function () {
 
     // 2. Comercial & CRM (Super Admin e Comercial)
     Route::middleware('role:commercial,super_admin')->group(function () {
-        Route::get('crm', fn () => Inertia::render('Crm/Index'))->name('crm.index');
+        Route::get('crm', [CrmController::class, 'page'])->name('crm.index');
     });
 
     // 3. Usinas & Projetos (Super Admin, Engenharia e Comercial)
     Route::middleware('role:engineer,commercial,super_admin')->group(function () {
-        Route::get('projects', fn () => Inertia::render('Projects/ProjectDataGrid'))->name('projects.index');
+        Route::get('projects', [ProjectController::class, 'page'])->name('projects.index');
     });
 
     // 4. Obras & Campo / O&M (Super Admin, Engenharia e Operador de Campo)
     Route::middleware('role:engineer,field_operator,super_admin')->group(function () {
-        Route::get('construction/rdo', fn () => Inertia::render('Construction/RdoMobileEditor'))->name('construction.rdo');
+        Route::get('construction/rdo', [RdoController::class, 'page'])->name('construction.rdo');
         Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
     });
 
     // 6. Administrativo: Almoxarifado & Ferramentaria (Super Admin e Administrativo)
     Route::middleware('role:administrative,super_admin')->group(function () {
-        Route::get('inventory', fn () => Inertia::render('Inventory/Index'))->name('inventory.index');
+        Route::get('inventory', [InventoryItemController::class, 'page'])->name('inventory.index');
         Route::get('tools', [ToolController::class, 'page'])->name('tools.index');
     });
 
@@ -78,8 +80,39 @@ Route::middleware(['auth', 'verified', 'role'])->group(function () {
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
 
-// APIs RESTful para Almoxarifado, Ferramentaria e Operação & Manutenção
+// APIs RESTful para CRM, Projetos, RDO, Almoxarifado, Ferramentaria e O&M
 Route::prefix('api')->group(function () {
+    // CRM & Oportunidades + Anexos Cloudflare R2
+    Route::get('crm/opportunities', [CrmController::class, 'index'])->name('api.crm.opportunities.index');
+    Route::post('crm/opportunities', [CrmController::class, 'store'])->name('api.crm.opportunities.store');
+    Route::put('crm/opportunities/{opportunity}', [CrmController::class, 'update'])->name('api.crm.opportunities.update');
+    Route::patch('crm/opportunities/{opportunity}/stage', [CrmController::class, 'updateStage'])->name('api.crm.opportunities.stage');
+    Route::patch('crm/opportunities/{opportunity}/archive', [CrmController::class, 'toggleArchive'])->name('api.crm.opportunities.archive');
+    Route::post('crm/opportunities/{opportunity}/activities', [CrmController::class, 'storeActivity'])->name('api.crm.opportunities.activities.store');
+    Route::post('crm/opportunities/{opportunity}/attachments/presign', [CrmController::class, 'presignAttachment'])->name('api.crm.opportunities.attachments.presign');
+    Route::post('crm/opportunities/{opportunity}/attachments/confirm', [CrmController::class, 'confirmAttachment'])->name('api.crm.opportunities.attachments.confirm');
+    Route::post('crm/opportunities/{opportunity}/attachments', [CrmController::class, 'uploadAttachment'])->name('api.crm.opportunities.attachments.store');
+    Route::get('crm/opportunities/{opportunity}/attachments/{attachment}', [CrmController::class, 'downloadAttachment'])->name('api.crm.opportunities.attachments.show');
+    Route::delete('crm/opportunities/{opportunity}/attachments/{attachment}', [CrmController::class, 'deleteAttachment'])->name('api.crm.opportunities.attachments.destroy');
+
+    // Usinas & Projetos + Anexos Cloudflare R2
+    Route::get('projects', [ProjectController::class, 'index'])->name('api.projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->name('api.projects.store');
+    Route::put('projects/{project}', [ProjectController::class, 'update'])->name('api.projects.update');
+    Route::patch('projects/{project}/status', [ProjectController::class, 'transition'])->name('api.projects.status');
+    Route::post('projects/{project}/attachments/presign', [ProjectController::class, 'presignAttachment'])->name('api.projects.attachments.presign');
+    Route::post('projects/{project}/attachments/confirm', [ProjectController::class, 'confirmAttachment'])->name('api.projects.attachments.confirm');
+    Route::post('projects/{project}/attachments', [ProjectController::class, 'uploadAttachment'])->name('api.projects.attachments.store');
+    Route::get('projects/{project}/attachments/{attachment}', [ProjectController::class, 'downloadAttachment'])->name('api.projects.attachments.show');
+    Route::delete('projects/{project}/attachments/{attachment}', [ProjectController::class, 'deleteAttachment'])->name('api.projects.attachments.destroy');
+
+    // Diário de Obra (RDO) + Fotos Cloudflare R2
+    Route::post('construction/rdo/photos/presign', [RdoController::class, 'presignPhoto'])->name('api.construction.rdo.photos.presign');
+    Route::post('construction/rdo', [RdoController::class, 'submit'])->name('api.construction.rdo.submit');
+    Route::post('construction/rdo/{report}/review', [RdoController::class, 'review'])->name('api.construction.rdo.review');
+    Route::get('construction/rdo/{report}/photos/{photo}', [RdoController::class, 'downloadPhoto'])->name('api.construction.rdo.photos.show');
+    Route::patch('construction/milestones/{milestone}', [RdoController::class, 'updateMilestone'])->name('api.construction.milestones.update');
+
     // Insumos e Movimentações de Estoque
     Route::get('inventory/items', [InventoryItemController::class, 'index'])->name('api.inventory.items.index');
     Route::post('inventory/items', [InventoryItemController::class, 'store'])->name('api.inventory.items.store');

@@ -52,20 +52,23 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Models/Team.php | Team, boot, owner, members, memberships, invitations, casts, getRouteKeyName |
 | Outras fontes | app/Models/TeamInvitation.php | TeamInvitation, boot, team, inviter, isAccepted, isPending, isExpired, casts |
 | Outras fontes | app/Models/User.php | User, casts, effectiveRoles, effectiveModules, isSuperAdmin, hasRole, canAccessModule |
-| Outras fontes | app/Modules/Construction/Controllers/RdoController.php | RdoController, __construct, index, submit, review |
+| Outras fontes | app/Modules/Construction/Controllers/RdoController.php | RdoController, __construct, page, index, presignPhoto, submit, updateMilestone, downloadPhoto |
 | Outras fontes | app/Modules/Construction/Models/ConstructionMilestone.php | ConstructionMilestone, project |
 | Outras fontes | app/Modules/Construction/Models/DailyWorkReport.php | DailyWorkReport, project, submitter, reviewer, photoRecords |
-| Outras fontes | app/Modules/Construction/Models/RdoPhoto.php | RdoPhoto, report |
+| Outras fontes | app/Modules/Construction/Models/RdoPhoto.php | RdoPhoto, dailyWorkReport |
 | Serviços | app/Modules/Construction/Services/MilestoneProgressService.php | MilestoneProgressService, calculateTotalProgress, validateMilestoneWeights, updateMilestoneProgress |
 | Serviços | app/Modules/Construction/Services/RdoAsyncSubmissionService.php | RdoAsyncSubmissionService, submitReport, createLocalDraft |
 | Serviços | app/Modules/Construction/Services/RdoDraft.php | RdoDraft, __construct, isPendingSync, getAttributes |
 | Serviços | app/Modules/Construction/Services/RdoReviewResult.php | RdoReviewResult, __construct, isApproved, hasNotificationDispatched |
 | Serviços | app/Modules/Construction/Services/RdoReviewService.php | RdoReviewService, approve, requestAdjustment |
 | Outras fontes | app/Modules/Crm/Contracts/GeneratedProposalDocument.php | GeneratedProposalDocument, __construct, getContent, getFilename, getStoragePath |
+| Outras fontes | app/Modules/Crm/Controllers/CrmController.php | CrmController, __construct, page, index, store, update, updateStage, toggleArchive |
 | Outras fontes | app/Modules/Crm/Models/CommercialProposal.php | CommercialProposal, opportunity, lead |
 | Outras fontes | app/Modules/Crm/Models/ConsumerUnit.php | ConsumerUnit, lead, opportunity |
 | Outras fontes | app/Modules/Crm/Models/Lead.php | Lead, commercialUser, opportunities, consumerUnits |
-| Outras fontes | app/Modules/Crm/Models/Opportunity.php | Opportunity, lead, proposals |
+| Outras fontes | app/Modules/Crm/Models/Opportunity.php | Opportunity, STAGES, lead, salesRep, proposals, attachments, activities |
+| Outras fontes | app/Modules/Crm/Models/OpportunityActivity.php | OpportunityActivity, opportunity, user |
+| Outras fontes | app/Modules/Crm/Models/OpportunityAttachment.php | OpportunityAttachment, opportunity, uploader |
 | Outras fontes | app/Modules/Crm/Requests/SaveProposalRequest.php | SaveProposalRequest, authorize, rules |
 | Serviços | app/Modules/Crm/Services/ProposalSelectionService.php | ProposalSelectionService, selectWinningProposal, validateContractSignature, extractProjectScope |
 | Serviços | app/Modules/Crm/Services/ProposalService.php | ProposalService, __construct, generatePdf |
@@ -80,7 +83,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Serviços | app/Modules/Engineering/Services/RevisionVersioningService.php | RevisionVersioningService, publishNewRevision, getDownloadUrl |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentUploadValidator.php | TechnicalDocumentUploadValidator, MAX_SIZE_BYTES, ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES, validate |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentValidationResult.php | TechnicalDocumentValidationResult, __construct, isValid, getErrors |
-| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, index, store, update, import |
+| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, page, index, store, update, import |
 | Outras fontes | app/Modules/Inventory/Controllers/InventoryMovementController.php | InventoryMovementController, __construct, index, store |
 | Outras fontes | app/Modules/Inventory/Models/InventoryItem.php | InventoryItem, hasCriticalStock, movements |
 | Outras fontes | app/Modules/Inventory/Models/InventoryMovement.php | InventoryMovement, item, user, project |
@@ -90,8 +93,9 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Modules/Maintenance/Models/MaintenanceVisit.php | MaintenanceVisit, team, project, contract, report |
 | Outras fontes | app/Modules/Maintenance/Models/SupportTicket.php | SupportTicket, team, project, reports, isSlaBreached, calculateSlaDueAt |
 | Outras fontes | app/Modules/Maintenance/Models/TechnicalVisitReport.php | TechnicalVisitReport, team, project, visit, ticket |
-| Outras fontes | app/Modules/Projects/Controllers/ProjectController.php | ProjectController, __construct, index, show, transition |
+| Outras fontes | app/Modules/Projects/Controllers/ProjectController.php | ProjectController, __construct, page, index, store, update, show, transition |
 | Outras fontes | app/Modules/Projects/Models/Project.php | Project, MACRO_STATUSES, responsibleEngineer, approvedProposal, consumerUnit, opportunity, assignedEngineers, auditLogs |
+| Outras fontes | app/Modules/Projects/Models/ProjectAttachment.php | ProjectAttachment, project, uploader |
 | Outras fontes | app/Modules/Projects/Models/ProjectAuditLog.php | ProjectAuditLog, project, user |
 | Outras fontes | app/Modules/Projects/Policies/ProjectSecurityScope.php | ProjectSecurityScope, filterForUser, canAccess, hasUnrestrictedAccess |
 | Serviços | app/Modules/Projects/Services/ConversionExecutionResult.php | ConversionExecutionResult, __construct, isCommitted, getGeneratedProjectId |
@@ -114,6 +118,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Rules/UniqueTeamInvitation.php | UniqueTeamInvitation, __construct, validate |
 | Outras fontes | app/Rules/ValidTeamInvitation.php | ValidTeamInvitation, __construct, validate |
 | Outras fontes | app/Support/AccessControl.php | AccessControl, ROLES, MODULES, roleKeys, moduleKeys, roleOptions, moduleOptions, defaultModulesForRoles |
+| Outras fontes | app/Support/CloudflareR2StorageService.php | CloudflareR2StorageService, isR2Configured, isR2Faked, resolveDisk, generateObjectPath, createPresignedUpload, exists, storeUploadedFile |
 | Outras fontes | bootstrap/app.php | — |
 | Outras fontes | bootstrap/cache/packages.php | — |
 | Outras fontes | bootstrap/cache/services.php | — |
@@ -150,6 +155,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_10_08_000001_add_role_to_users_table.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_25_000003_expand_crm_projects_and_create_attachments_tables.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
@@ -168,6 +174,12 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Páginas | resources/js/actions/App/Http/Controllers/Teams/TeamMemberController.ts | TeamMemberController |
 | Páginas | resources/js/actions/App/Http/index.ts | Http |
 | Páginas | resources/js/actions/App/index.ts | App |
+| Páginas | resources/js/actions/App/Modules/Construction/Controllers/index.ts | Controllers |
+| Páginas | resources/js/actions/App/Modules/Construction/Controllers/RdoController.ts | RdoController |
+| Páginas | resources/js/actions/App/Modules/Construction/index.ts | Construction |
+| Páginas | resources/js/actions/App/Modules/Crm/Controllers/CrmController.ts | CrmController |
+| Páginas | resources/js/actions/App/Modules/Crm/Controllers/index.ts | Controllers |
+| Páginas | resources/js/actions/App/Modules/Crm/index.ts | Crm |
 | Páginas | resources/js/actions/App/Modules/index.ts | Modules |
 | Páginas | resources/js/actions/App/Modules/Inventory/Controllers/index.ts | Controllers |
 | Páginas | resources/js/actions/App/Modules/Inventory/Controllers/InventoryItemController.ts | InventoryItemController |
@@ -176,6 +188,9 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Páginas | resources/js/actions/App/Modules/Maintenance/Controllers/index.ts | Controllers |
 | Páginas | resources/js/actions/App/Modules/Maintenance/Controllers/MaintenanceController.ts | MaintenanceController |
 | Páginas | resources/js/actions/App/Modules/Maintenance/index.ts | Maintenance |
+| Páginas | resources/js/actions/App/Modules/Projects/Controllers/index.ts | Controllers |
+| Páginas | resources/js/actions/App/Modules/Projects/Controllers/ProjectController.ts | ProjectController |
+| Páginas | resources/js/actions/App/Modules/Projects/index.ts | Projects |
 | Páginas | resources/js/actions/App/Modules/Tooling/Controllers/index.ts | Controllers |
 | Páginas | resources/js/actions/App/Modules/Tooling/Controllers/ResponsibilityTermController.ts | ResponsibilityTermController |
 | Páginas | resources/js/actions/App/Modules/Tooling/Controllers/ToolController.ts | ToolController |
@@ -244,19 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Componentes | resources/js/components/app-content.tsx | AppContent |
 | Componentes | resources/js/components/app-header.tsx | AppHeader |
 | Componentes | resources/js/components/app-logo-icon.tsx | AppLogoIcon |
-| Componentes | resources/js/components/app-logo.tsx | AppLogo |
-| Componentes | resources/js/components/app-shell.tsx | AppShell |
-| Componentes | resources/js/components/app-sidebar-header.tsx | AppSidebarHeader |
-| Componentes | resources/js/components/app-sidebar.tsx | AppSidebar |
-| Componentes | resources/js/components/appearance-tabs.tsx | AppearanceToggleTab |
-| Componentes | resources/js/components/breadcrumbs.tsx | Breadcrumbs |
-| Componentes | resources/js/components/cancel-invitation-modal.tsx | CancelInvitationModal |
-| Componentes | resources/js/components/create-team-modal.tsx | CreateTeamModal |
-| Componentes | resources/js/components/delete-team-modal.tsx | DeleteTeamModal |
-| Componentes | resources/js/components/delete-user.tsx | DeleteUser |
-| Componentes | resources/js/components/heading.tsx | Heading |
-| Componentes | resources/js/components/input-error.tsx | InputError |
-| Componentes | resources/js/components/invite-member-modal.tsx | InviteMemberModal |
-| Componentes | resources/js/components/kanban/kanban-card.tsx | KanbanCardProps, KanbanCard, KanbanCardActionButton |
-| Componentes | resources/js/components/leave-team-modal.tsx | LeaveTeamModal |
 <!-- specsfy:documentator:end -->

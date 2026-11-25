@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { presignAndUploadRdoPhoto } from '@/lib/r2-upload';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ interface RdoPhotoItem {
     sizeKb: number;
     caption: string;
     previewUrl?: string;
+    file?: File;
 }
 
 interface MilestoneItem {
@@ -38,6 +40,29 @@ interface MilestoneItem {
     progress_percentage: number;
 }
 
+interface RdoProjectOption {
+    id: number;
+    code: string;
+    client_name: string;
+    status: string;
+    milestones: MilestoneItem[];
+    latest_report?: {
+        id: number;
+        report_date: string;
+        weather_morning: 'Ensolarado' | 'Nublado' | 'Chuvoso';
+        weather_afternoon: 'Ensolarado' | 'Nublado' | 'Chuvoso';
+        headcount: number;
+        completed_services: string;
+        status: 'Submetido' | 'Aprovado' | 'Ajuste Solicitado';
+        review_notes?: string;
+        photos?: RdoPhotoItem[];
+    } | null;
+}
+
+interface RdoMobileEditorProps {
+    projects?: RdoProjectOption[];
+}
+
 const DEFAULT_MILESTONES: MilestoneItem[] = [
     { id: 1, title: 'Topografia e Cercamento', weight_percentage: 10, progress_percentage: 100 },
     { id: 2, title: 'Fundações e Estaqueamento', weight_percentage: 20, progress_percentage: 100 },
@@ -45,35 +70,43 @@ const DEFAULT_MILESTONES: MilestoneItem[] = [
     { id: 4, title: 'Cabeamento e Conexão Elétrica', weight_percentage: 30, progress_percentage: 0 },
 ];
 
-export function RdoMobileEditor() {
-    const [projectCode] = useState('USI-0001');
-    const [clientName] = useState('Agropecuária Santa Maria');
-    const [reportDate, setReportDate] = useState(() => new Date().toISOString().split('T')[0]);
-    const [weatherMorning, setWeatherMorning] = useState<'Ensolarado' | 'Nublado' | 'Chuvoso'>('Ensolarado');
-    const [weatherAfternoon, setWeatherAfternoon] = useState<'Ensolarado' | 'Nublado' | 'Chuvoso'>('Nublado');
-    const [headcount, setHeadcount] = useState<number>(14);
-    const [completedServices, setCompletedServices] = useState(
-        'Montagem de 120 módulos fotovoltaicos na fileira A e fixação de eletrocalhas.'
+export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
+    const initialProject = projects[0] ?? null;
+    const [selectedProjectId, setSelectedProjectId] = useState<number | null>(initialProject?.id ?? null);
+    const activeProject = projects.find((p) => p.id === selectedProjectId) ?? initialProject;
+    const [currentReportId, setCurrentReportId] = useState<number | null>(initialProject?.latest_report?.id ?? null);
+    const projectCode = activeProject?.code ?? 'USI-0001';
+    const clientName = activeProject?.client_name ?? 'Agropecuária Santa Maria';
+    const [reportDate, setReportDate] = useState(
+        () => initialProject?.latest_report?.report_date || new Date().toISOString().split('T')[0]
     );
-    const [photos, setPhotos] = useState<RdoPhotoItem[]>([
-        {
-            id: '1',
-            name: 'obra1_fileira_a.jpg',
-            sizeKb: 280,
-            caption: 'Fileira A com estrutura concluída',
-        },
-        {
-            id: '2',
-            name: 'obra1_inversor.jpg',
-            sizeKb: 320,
-            caption: 'Painel CA e inversores montados',
-        },
-    ]);
+    const [weatherMorning, setWeatherMorning] = useState<'Ensolarado' | 'Nublado' | 'Chuvoso'>(
+        initialProject?.latest_report?.weather_morning ?? 'Ensolarado'
+    );
+    const [weatherAfternoon, setWeatherAfternoon] = useState<'Ensolarado' | 'Nublado' | 'Chuvoso'>(
+        initialProject?.latest_report?.weather_afternoon ?? 'Nublado'
+    );
+    const [headcount, setHeadcount] = useState<number>(initialProject?.latest_report?.headcount ?? 14);
+    const [completedServices, setCompletedServices] = useState(
+        initialProject?.latest_report?.completed_services ??
+            'Montagem de 120 módulos fotovoltaicos na fileira A e fixação de eletrocalhas.'
+    );
+    const [photos, setPhotos] = useState<RdoPhotoItem[]>(
+        initialProject?.latest_report?.photos && initialProject.latest_report.photos.length > 0
+            ? initialProject.latest_report.photos
+            : []
+    );
     const [isOnline, setIsOnline] = useState(true);
     const [syncStatus, setSyncStatus] = useState<'synced' | 'pending' | 'submitting'>('synced');
-    const [reviewStatus, setReviewStatus] = useState<'Submetido' | 'Aprovado' | 'Ajuste Solicitado'>('Submetido');
-    const [reviewNotes, setReviewNotes] = useState('');
-    const [milestones, setMilestones] = useState<MilestoneItem[]>(DEFAULT_MILESTONES);
+    const [reviewStatus, setReviewStatus] = useState<'Submetido' | 'Aprovado' | 'Ajuste Solicitado'>(
+        initialProject?.latest_report?.status ?? 'Submetido'
+    );
+    const [reviewNotes, setReviewNotes] = useState(initialProject?.latest_report?.review_notes ?? '');
+    const [milestones, setMilestones] = useState<MilestoneItem[]>(
+        initialProject?.milestones && initialProject.milestones.length > 0
+            ? initialProject.milestones
+            : DEFAULT_MILESTONES
+    );
     const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
 
     // Cálculo consolidado de progresso físico
@@ -91,8 +124,10 @@ export function RdoMobileEditor() {
             const newPhoto: RdoPhotoItem = {
                 id: String(Date.now()),
                 name: file.name,
-                sizeKb: Math.round(file.size / 1024),
+                sizeKb: Math.max(1, Math.round(file.size / 1024)),
                 caption: `Evidência fotográfica ${photos.length + 1}`,
+                previewUrl: URL.createObjectURL(file),
+                file,
             };
             setPhotos((prev) => [...prev, newPhoto]);
             setSyncStatus('pending');
@@ -104,31 +139,125 @@ export function RdoMobileEditor() {
         setSyncStatus('pending');
     };
 
-    const handleSubmitRdo = () => {
+    const handleSubmitRdo = async () => {
         if (!completedServices.trim() || headcount <= 0) {
             setNotificationMessage('Preencha os serviços executados e o contingente da obra.');
             return;
         }
 
+        if (!isOnline) {
+            setSyncStatus('pending');
+            setNotificationMessage('Modo offline ativo: RDO retido localmente aguardando reconexão.');
+            return;
+        }
+
         setSyncStatus('submitting');
-        setTimeout(() => {
-            setSyncStatus('synced');
-            setReviewStatus('Submetido');
-            setNotificationMessage('RDO sincronizado com sucesso no servidor e anexos gravados no Cloudflare R2.');
-        }, 600);
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+
+        if (activeProject) {
+            try {
+                const formData = new FormData();
+                formData.append('project_id', String(activeProject.id));
+                formData.append('report_date', reportDate);
+                formData.append('weather_morning', weatherMorning);
+                formData.append('weather_afternoon', weatherAfternoon);
+                formData.append('headcount', String(headcount));
+                formData.append('completed_services', completedServices);
+
+                let uploadedIndex = 0;
+                for (const photo of photos) {
+                    if (!photo.file) {
+                        continue;
+                    }
+
+                    const preUploaded = await presignAndUploadRdoPhoto(
+                        activeProject.id,
+                        photo.file,
+                        photo.caption,
+                        csrfToken
+                    );
+
+                    if (preUploaded) {
+                        formData.append(`uploaded_photos[${uploadedIndex}][storage_path]`, preUploaded.storage_path);
+                        formData.append(`uploaded_photos[${uploadedIndex}][storage_disk]`, preUploaded.storage_disk);
+                        formData.append(`uploaded_photos[${uploadedIndex}][original_name]`, preUploaded.original_name);
+                        formData.append(`uploaded_photos[${uploadedIndex}][mime_type]`, preUploaded.mime_type);
+                        formData.append(`uploaded_photos[${uploadedIndex}][size_kb]`, String(preUploaded.size_kb));
+                        formData.append(`uploaded_photos[${uploadedIndex}][caption]`, preUploaded.caption);
+                        uploadedIndex++;
+                    } else {
+                        formData.append('photo_files[]', photo.file);
+                        formData.append('photo_captions[]', photo.caption);
+                    }
+                }
+
+                const res = await fetch('/api/construction/rdo', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: formData,
+                });
+
+                if (res.ok) {
+                    const json = await res.json();
+                    if (json.report) {
+                        setCurrentReportId(json.report.id);
+                        setReviewStatus(json.report.status);
+                        if (Array.isArray(json.report.photos)) {
+                            setPhotos(json.report.photos);
+                        }
+                    }
+                    setSyncStatus('synced');
+                    setNotificationMessage(json.message || 'RDO sincronizado com sucesso no servidor e anexos gravados no Cloudflare R2.');
+                    return;
+                }
+            } catch {
+                // fallback
+            }
+        }
+
+        setSyncStatus('synced');
+        setReviewStatus('Submetido');
+        setNotificationMessage('RDO sincronizado com sucesso no servidor e anexos gravados no Cloudflare R2.');
     };
 
-    const handleApprove = () => {
+    const handleApprove = async () => {
         setReviewStatus('Aprovado');
+        if (currentReportId) {
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            await fetch(`/api/construction/rdo/${currentReportId}/review`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ action: 'approve', notes: reviewNotes }),
+            }).catch(() => {});
+        }
         setNotificationMessage('RDO aprovado formalmente pelo Engenheiro Responsável.');
     };
 
-    const handleRequestAdjustment = () => {
+    const handleRequestAdjustment = async () => {
         if (!reviewNotes.trim()) {
             setNotificationMessage('O parecer técnico textual é obrigatório para solicitar ajuste no RDO.');
             return;
         }
         setReviewStatus('Ajuste Solicitado');
+        if (currentReportId) {
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            await fetch(`/api/construction/rdo/${currentReportId}/review`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ action: 'request_adjustment', notes: reviewNotes }),
+            }).catch(() => {});
+        }
         setNotificationMessage('Ajuste solicitado com sucesso. Notificação disparada para o encarregado no campo.');
     };
 

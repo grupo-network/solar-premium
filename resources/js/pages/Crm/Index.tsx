@@ -332,8 +332,21 @@ const INITIAL_OPPORTUNITIES: CommercialOpportunity[] = [
     },
 ];
 
-export default function CrmIndex() {
-    const [opportunities, setOpportunities] = useState<CommercialOpportunity[]>(INITIAL_OPPORTUNITIES);
+export interface CrmIndexProps {
+    initialOpportunities?: CommercialOpportunity[];
+    storageProvider?: string;
+}
+
+function getCsrfToken(): string {
+    return (
+        (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || ''
+    );
+}
+
+export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
+    const [opportunities, setOpportunities] = useState<CommercialOpportunity[]>(
+        initialOpportunities !== undefined ? initialOpportunities : INITIAL_OPPORTUNITIES
+    );
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedListFilters, setSelectedListFilters] = useState<Array<CrmStageId | 'arquivadas'>>([]);
     const [viewMode, setViewMode] = useState<ViewMode>('kanban');
@@ -486,22 +499,85 @@ export default function CrmIndex() {
         };
     }, [opportunities]);
 
-    const handleArchiveOpportunity = (opportunityId: number) => {
+    const handleArchiveOpportunity = async (opportunityId: number) => {
         setOpportunities((prev) =>
             prev.map((op) => (op.id === opportunityId ? { ...op, is_archived: true } : op))
         );
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunityId}/archive`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({ is_archived: true }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    setOpportunities((prev) =>
+                        prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
+                    );
+                }
+            }
+        } catch {
+            // Mantém atualização otimista em caso de indisponibilidade momentânea
+        }
     };
 
-    const handleUnarchiveOpportunity = (opportunityId: number) => {
+    const handleUnarchiveOpportunity = async (opportunityId: number) => {
         setOpportunities((prev) =>
             prev.map((op) => (op.id === opportunityId ? { ...op, is_archived: false } : op))
         );
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunityId}/archive`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({ is_archived: false }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    setOpportunities((prev) =>
+                        prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
+                    );
+                }
+            }
+        } catch {
+            // Mantém atualização otimista em caso de indisponibilidade momentânea
+        }
     };
 
-    const handleStageTransition = (opportunityId: number, targetStage: CrmStageId) => {
+    const handleStageTransition = async (opportunityId: number, targetStage: CrmStageId) => {
         setOpportunities((prev) =>
             prev.map((op) => (op.id === opportunityId ? { ...op, stage: targetStage } : op))
         );
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunityId}/stage`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({ stage: targetStage }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    setOpportunities((prev) =>
+                        prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
+                    );
+                }
+            }
+        } catch {
+            // Mantém atualização otimista
+        }
     };
 
     const handleAdvanceStage = (op: CommercialOpportunity) => {
@@ -556,7 +632,7 @@ export default function CrmIndex() {
         setFormSubmitted(false);
     };
 
-    const handleCreateOpportunity = (e?: React.FormEvent<HTMLFormElement>) => {
+    const handleCreateOpportunity = async (e?: React.FormEvent<HTMLFormElement>) => {
         e?.preventDefault();
         setFormSubmitted(true);
 
@@ -583,25 +659,53 @@ export default function CrmIndex() {
         const kwp = hasConsumption ? parseFloat(((consumption / 30.0) / (4.5 * 0.78)).toFixed(1)) : 0;
         const val = hasConsumption ? Math.round(kwp * 3900) : 0;
 
-        const created: CommercialOpportunity = {
-            id: nextId,
-            code,
+        const payload = {
             client_name: newClientName.trim(),
             city: newCity.trim(),
             state: newState.trim().toUpperCase(),
             consumption_kwh: consumption,
             estimated_kwp: kwp,
             estimated_value: val,
-            stage: 'Prospecção',
-            lead_source: 'Indicação',
+            stage: 'Prospecção' as CrmStageId,
+            lead_source: 'Indicação' as const,
             contact_name: newContactName.trim(),
             contact_phone: newContactPhone.trim(),
+            contact_email: newContactEmail.trim() || null,
+            installation_type: newInstallationType || null,
+            notes: newNotes.trim() || null,
+        };
+
+        let created: CommercialOpportunity = {
+            id: nextId,
+            code,
+            ...payload,
             contact_email: newContactEmail.trim(),
             installation_type: newInstallationType,
             notes: newNotes.trim(),
-            sales_rep: { id: 1, name: 'Marina Costa', initials: 'MC' },
+            sales_rep: { id: 1, name: 'Equipe Comercial', initials: 'EC' },
             created_at: new Date().toISOString().split('T')[0],
         };
+
+        try {
+            const res = await fetch('/api/crm/opportunities', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify(payload),
+            });
+
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    created = json.opportunity;
+                }
+            }
+        } catch {
+            // fallback local caso offline
+        }
 
         setOpportunities((prev) => [created, ...prev]);
         setIsNewOpportunityModalOpen(false);
@@ -1391,9 +1495,50 @@ export default function CrmIndex() {
                     handleStageTransition(opId, newStage);
                     setSelectedOpportunity((prev) => (prev && prev.id === opId ? { ...prev, stage: newStage } : prev));
                 }}
-                onSaveOpportunity={(updated) => {
+                onSaveOpportunity={async (updated) => {
                     setOpportunities((prev) => prev.map((op) => (op.id === updated.id ? updated : op)));
                     setSelectedOpportunity(updated);
+                    try {
+                        const res = await fetch(`/api/crm/opportunities/${updated.id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Accept: 'application/json',
+                                'X-CSRF-TOKEN': getCsrfToken(),
+                            },
+                            body: JSON.stringify({
+                                client_name: updated.client_name,
+                                city: updated.city,
+                                state: updated.state,
+                                consumption_kwh: updated.consumption_kwh,
+                                estimated_kwp: updated.estimated_kwp,
+                                estimated_value: updated.estimated_value,
+                                stage: updated.stage,
+                                lead_source: updated.lead_source,
+                                contact_name: updated.contact_name,
+                                contact_phone: updated.contact_phone,
+                                contact_email: updated.contact_email,
+                                consumer_unit_code: updated.consumer_unit_code,
+                                distributor: updated.distributor,
+                                tariff_class: updated.tariff_class,
+                                contracted_demand: updated.contracted_demand,
+                                installation_type: updated.installation_type,
+                                notes: updated.notes,
+                                is_archived: updated.is_archived,
+                            }),
+                        });
+                        if (res.ok) {
+                            const json = await res.json();
+                            if (json.opportunity) {
+                                setOpportunities((prev) =>
+                                    prev.map((op) => (op.id === updated.id ? json.opportunity : op))
+                                );
+                                setSelectedOpportunity(json.opportunity);
+                            }
+                        }
+                    } catch {
+                        // mantém estado otimista
+                    }
                 }}
                 crmStages={CRM_STAGES}
             />

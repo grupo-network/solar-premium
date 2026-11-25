@@ -22,6 +22,7 @@
 | database\migrations\2026_10_08_000001_add_role_to_users_table.php |
 | database\migrations\2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php |
 | database\migrations\2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php |
+| database\migrations\2026_11_25_000003_expand_crm_projects_and_create_attachments_tables.php |
 | Nenhuma estrutura confirmada além das fontes listadas. |
 
 ```mermaid

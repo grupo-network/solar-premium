@@ -6,6 +6,7 @@ import {
     type DragEvent,
     type ChangeEvent,
 } from 'react';
+import { uploadAttachmentToR2 } from '@/lib/r2-upload';
 import {
     Sheet,
     SheetContent,
@@ -474,32 +475,58 @@ export function ProjectDetailSheet({
         setNewLogNote('');
     };
 
-    const handleFilesAdded = (fileList: FileList | File[]) => {
+    const handleFilesAdded = async (fileList: FileList | File[]) => {
         const files = Array.from(fileList);
         if (files.length === 0) {
             return;
         }
 
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
         const nowLabel = new Date().toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',
         });
 
-        const added: ProjectAttachment[] = files.map((file, index) => ({
-            id: Date.now() + index,
-            name: file.name,
-            size: file.size,
-            type: file.type || 'application/octet-stream',
-            category:
+        const uploadedItems: ProjectAttachment[] = [];
+
+        for (let index = 0; index < files.length; index++) {
+            const file = files[index];
+            const category =
                 selectedCategory === 'auto'
                     ? inferAttachmentCategory(file.name, file.type)
-                    : selectedCategory,
-            uploaded_at: `Hoje às ${nowLabel}`,
-            uploaded_by: formData.responsible_engineer_name || 'Engenharia',
-            url: URL.createObjectURL(file),
-        }));
+                    : selectedCategory;
 
-        const nextAttachments = [...added, ...attachments];
+            try {
+                const uploaded = await uploadAttachmentToR2<ProjectAttachment>({
+                    presignUrl: `/api/projects/${project.id}/attachments/presign`,
+                    confirmUrl: `/api/projects/${project.id}/attachments/confirm`,
+                    directUploadUrl: `/api/projects/${project.id}/attachments`,
+                    file,
+                    category,
+                    csrfToken,
+                });
+
+                if (uploaded) {
+                    uploadedItems.push(uploaded);
+                    continue;
+                }
+            } catch {
+                // fallback local
+            }
+
+            uploadedItems.push({
+                id: Date.now() + index,
+                name: file.name,
+                size: file.size,
+                type: file.type || 'application/octet-stream',
+                category,
+                uploaded_at: `Hoje às ${nowLabel}`,
+                uploaded_by: formData.responsible_engineer_name || 'Engenharia',
+                url: URL.createObjectURL(file),
+            });
+        }
+
+        const nextAttachments = [...uploadedItems, ...attachments];
         setAttachments(nextAttachments);
         persistProject({ attachments: nextAttachments });
     };
@@ -519,9 +546,9 @@ export function ProjectDetailSheet({
         }
     };
 
-    const handleRemoveAttachment = (attachmentId: number) => {
+    const handleRemoveAttachment = async (attachmentId: number) => {
         const target = attachments.find((item) => item.id === attachmentId);
-        if (target?.url) {
+        if (target?.url && target.url.startsWith('blob:')) {
             URL.revokeObjectURL(target.url);
         }
         if (previewAttachment?.id === attachmentId) {
@@ -530,6 +557,15 @@ export function ProjectDetailSheet({
         const nextAttachments = attachments.filter((item) => item.id !== attachmentId);
         setAttachments(nextAttachments);
         persistProject({ attachments: nextAttachments });
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        fetch(`/api/projects/${project.id}/attachments/${attachmentId}`, {
+            method: 'DELETE',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+        }).catch(() => {});
     };
 
     const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

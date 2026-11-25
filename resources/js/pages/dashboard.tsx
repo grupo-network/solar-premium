@@ -20,11 +20,26 @@ import {
     Sparkles,
 } from 'lucide-react';
 
-type Props = {
-    pendingInvitations?: DashboardInvitation[];
+type DashboardStats = {
+    projectsCount: number;
+    totalPowerKwp: number;
+    opportunitiesCount: number;
+    pipelineKwp: number;
+    avgMilestoneProgress: number;
+    criticalInventoryCount: number;
+    toolsInFieldCount: number;
 };
 
-export default function Dashboard({ pendingInvitations = [] }: Props) {
+type Props = {
+    pendingInvitations?: DashboardInvitation[];
+    stats?: DashboardStats;
+};
+
+export default function Dashboard({ pendingInvitations = [], stats }: Props) {
+    const projectsCount = stats?.projectsCount ?? 4;
+    const totalPowerKwp = stats?.totalPowerKwp ?? 275.5;
+    const pipelineKwp = stats?.pipelineKwp ?? 275.5;
+    const avgProgress = stats?.avgMilestoneProgress ?? 62.0;
     const page = usePage();
     const currentTeam = (page.props as any).currentTeam;
     const teamSlug = currentTeam?.slug;
@@ -42,7 +57,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
             icon: Building2,
             badge: 'Núcleo ERP',
             status: 'active' as const,
-            kpi: '4 usinas ativas',
+            kpi: `${projectsCount} usinas ativas`,
             iconColor: 'bg-primary-container/15 text-primary border-primary/20',
         },
         {
@@ -52,7 +67,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
             icon: Sun,
             badge: 'Comercial',
             status: 'progress' as const,
-            kpi: '275.5 kWp em funil',
+            kpi: `${pipelineKwp.toFixed(1)} kWp em funil`,
             iconColor: 'bg-amber-500/15 text-amber-500 border-amber-500/20',
         },
         {
@@ -96,7 +111,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                     <MetricCard
                         className="p-3"
                         title="Potência em Carteira"
-                        value="275.5 kWp"
+                        value={`${totalPowerKwp.toFixed(1)} kWp`}
                         trend="+14.8%"
                         trendDirection="up"
                         trendLabel="vs. último ciclo"
@@ -116,7 +131,7 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                     {/* KPI 2 */}
                     <MetricCard
                         title="Usinas Monitoradas"
-                        value="4 Projetos"
+                        value={`${projectsCount} Projetos`}
                         trend="+2 novas"
                         trendDirection="up"
                         trendLabel="100% com engenheiro"
@@ -147,13 +162,13 @@ export default function Dashboard({ pendingInvitations = [] }: Props) {
                     {/* KPI 4 */}
                     <MetricCard
                         title="Avanço Físico Médio"
-                        value="62.0%"
+                        value={`${avgProgress.toFixed(1)}%`}
                         trend="+8.5%"
                         trendDirection="up"
                         trendLabel="Média ponderada RDO"
                         icon={HardHat}
                         iconColor="warning"
-                        progress={62}
+                        progress={Math.round(avgProgress)}
                         sparklineColor="secondary"
                     />
                 </section>

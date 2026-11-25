@@ -3,7 +3,7 @@
 <!-- specsfy:documentator:start -->
 ## Resumo
 
-- Arquivos de teste: 41.
+- Arquivos de teste: 42.
 - Runner: Pest.
 - Scripts: build: vite build; build:ssr: vite build && vite build --ssr; dev: comando composto; format: prettier --write resources/; format:check: prettier --check resources/; lint: comando composto; lint:check: comando composto; types:check: comando composto; setup: comando composto; ci:check: comando composto; test: comando composto; post-autoload-dump: comando composto; post-update-cmd: comando composto; post-root-package-install: comando composto; post-create-project-cmd: comando composto; pre-package-uninstall: comando composto.
 
@@ -40,6 +40,7 @@
 | tests\Feature\ResponsibilityTermPdfTest.php |
 | tests\Feature\Settings\ProfileUpdateTest.php |
 | tests\Feature\Settings\SecurityTest.php |
+| tests\Feature\SupabaseAndCloudflareR2PersistenceTest.php |
 | tests\Feature\SupportTicketTest.php |
 | tests\Feature\Teams\PruneExpiredTeamInvitationsTest.php |
 | tests\Feature\Teams\TeamInvitationTest.php |

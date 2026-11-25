@@ -89,7 +89,7 @@ export default function InventoryIndex({
     projects = DEFAULT_PROJECTS,
 }: InventoryIndexProps) {
     const [items, setItems] = useState<InventoryItemData[]>(
-        initialItems && initialItems.length > 0 ? initialItems : DEFAULT_ITEMS
+        initialItems !== undefined ? initialItems : DEFAULT_ITEMS
     );
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);

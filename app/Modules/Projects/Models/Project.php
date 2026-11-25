@@ -3,6 +3,8 @@
 namespace App\Modules\Projects\Models;
 
 use App\Models\User;
+use App\Modules\Construction\Models\ConstructionMilestone;
+use App\Modules\Construction\Models\DailyWorkReport;
 use App\Modules\Crm\Models\CommercialProposal;
 use App\Modules\Crm\Models\ConsumerUnit;
 use App\Modules\Crm\Models\Opportunity;
@@ -27,10 +29,24 @@ class Project extends Model
         'address',
         'city',
         'state',
+        'distributor',
+        'installation_type',
+        'inverter_spec',
+        'module_spec',
+        'homologation_protocol',
+        'homologation_stage',
+        'field_team',
+        'scheduled_start',
+        'expected_delivery',
+        'notes',
+        'checklist',
     ];
 
     protected $casts = [
         'power_kwp' => 'float',
+        'checklist' => 'array',
+        'scheduled_start' => 'date:Y-m-d',
+        'expected_delivery' => 'date:Y-m-d',
     ];
 
     public const MACRO_STATUSES = [
@@ -75,6 +91,21 @@ class Project extends Model
 
     public function auditLogs(): HasMany
     {
-        return $this->hasMany(ProjectAuditLog::class);
+        return $this->hasMany(ProjectAuditLog::class)->latest();
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ProjectAttachment::class)->latest();
+    }
+
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(ConstructionMilestone::class)->orderBy('order_index');
+    }
+
+    public function dailyWorkReports(): HasMany
+    {
+        return $this->hasMany(DailyWorkReport::class)->latest('report_date');
     }
 }

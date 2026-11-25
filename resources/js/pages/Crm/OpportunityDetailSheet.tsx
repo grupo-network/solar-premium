@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type KeyboardEvent, type DragEvent, type ChangeEvent } from 'react';
+import { uploadAttachmentToR2 } from '@/lib/r2-upload';
 import {
     Sheet,
     SheetContent,
@@ -379,43 +380,81 @@ export function OpportunityDetailSheet({
         if (!newComment.trim()) {
             return;
         }
+        const text = newComment.trim();
         const entry = {
             id: Date.now(),
             author: opportunity.sales_rep.name,
-            text: newComment.trim(),
+            text,
             time: 'Agora mesmo',
             type: 'nota',
         };
         setLocalComments([entry, ...localComments]);
         setNewComment('');
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        fetch(`/api/crm/opportunities/${opportunity.id}/activities`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ description: text, type: 'note' }),
+        }).catch(() => {});
     };
 
-    const handleFilesAdded = (fileList: FileList | File[]) => {
+    const handleFilesAdded = async (fileList: FileList | File[]) => {
         const files = Array.from(fileList);
         if (files.length === 0) {
             return;
         }
 
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
         const nowLabel = new Date().toLocaleTimeString('pt-BR', {
             hour: '2-digit',
             minute: '2-digit',
         });
 
-        const added: OpportunityAttachment[] = files.map((file, index) => ({
-            id: Date.now() + index,
-            name: file.name,
-            size: file.size,
-            type: file.type || 'application/octet-stream',
-            category:
+        const uploadedItems: OpportunityAttachment[] = [];
+
+        for (let index = 0; index < files.length; index++) {
+            const file = files[index];
+            const category =
                 selectedCategory === 'auto'
                     ? inferAttachmentCategory(file.name, file.type)
-                    : selectedCategory,
-            uploaded_at: `Hoje às ${nowLabel}`,
-            uploaded_by: opportunity.sales_rep.name,
-            url: URL.createObjectURL(file),
-        }));
+                    : selectedCategory;
 
-        const nextAttachments = [...added, ...attachments];
+            try {
+                const uploaded = await uploadAttachmentToR2<OpportunityAttachment>({
+                    presignUrl: `/api/crm/opportunities/${opportunity.id}/attachments/presign`,
+                    confirmUrl: `/api/crm/opportunities/${opportunity.id}/attachments/confirm`,
+                    directUploadUrl: `/api/crm/opportunities/${opportunity.id}/attachments`,
+                    file,
+                    category,
+                    csrfToken,
+                });
+
+                if (uploaded) {
+                    uploadedItems.push(uploaded);
+                    continue;
+                }
+            } catch {
+                // fallback local
+            }
+
+            uploadedItems.push({
+                id: Date.now() + index,
+                name: file.name,
+                size: file.size,
+                type: file.type || 'application/octet-stream',
+                category,
+                uploaded_at: `Hoje às ${nowLabel}`,
+                uploaded_by: opportunity.sales_rep.name,
+                url: URL.createObjectURL(file),
+            });
+        }
+
+        const nextAttachments = [...uploadedItems, ...attachments];
         setAttachments(nextAttachments);
         onSaveOpportunity?.({
             ...opportunity,
@@ -438,9 +477,9 @@ export function OpportunityDetailSheet({
         }
     };
 
-    const handleRemoveAttachment = (attachmentId: number) => {
+    const handleRemoveAttachment = async (attachmentId: number) => {
         const target = attachments.find((item) => item.id === attachmentId);
-        if (target?.url) {
+        if (target?.url && target.url.startsWith('blob:')) {
             URL.revokeObjectURL(target.url);
         }
         if (previewAttachment?.id === attachmentId) {
@@ -453,6 +492,15 @@ export function OpportunityDetailSheet({
             ...opportunity,
             attachments: nextAttachments,
         });
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        fetch(`/api/crm/opportunities/${opportunity.id}/attachments/${attachmentId}`, {
+            method: 'DELETE',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+        }).catch(() => {});
     };
 
     const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

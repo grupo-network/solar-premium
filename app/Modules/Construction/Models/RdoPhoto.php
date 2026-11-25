@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class RdoPhoto extends Model
 {
     protected $fillable = [
-        'id',
         'daily_work_report_id',
+        'storage_disk',
         'photo_path',
+        'original_name',
+        'mime_type',
         'caption',
         'size_kb',
     ];
@@ -19,8 +21,8 @@ class RdoPhoto extends Model
         'size_kb' => 'integer',
     ];
 
-    public function report(): BelongsTo
+    public function dailyWorkReport(): BelongsTo
     {
-        return $this->belongsTo(DailyWorkReport::class, 'daily_work_report_id');
+        return $this->belongsTo(DailyWorkReport::class);
     }
 }

@@ -5,12 +5,47 @@ namespace App\Modules\Inventory\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Inventory\Services\InventoryStockService;
+use App\Modules\Projects\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class InventoryItemController extends Controller
 {
+    /**
+     * Página principal do módulo de Almoxarifado com dados reais do banco.
+     */
+    public function page(): Response
+    {
+        $items = InventoryItem::query()
+            ->latest()
+            ->get()
+            ->map(fn (InventoryItem $item): array => [
+                'id' => $item->id,
+                'description' => $item->description,
+                'category' => $item->category,
+                'unit' => $item->unit,
+                'current_quantity' => (float) $item->current_quantity,
+                'minimum_quantity' => (float) $item->minimum_quantity,
+                'average_unit_cost' => (float) $item->average_unit_cost,
+                'notes' => $item->notes,
+                'created_at' => $item->created_at?->format('Y-m-d'),
+            ])
+            ->values();
+
+        $projects = Project::query()
+            ->select(['id', 'code', 'client_name'])
+            ->orderBy('code')
+            ->get();
+
+        return Inertia::render('Inventory/Index', [
+            'initialItems' => $items,
+            'projects' => $projects,
+        ]);
+    }
+
     /**
      * Listagem de insumos de almoxarifado.
      */

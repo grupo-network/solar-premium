@@ -1,0 +1,42 @@
+# Controle de versao e arquivos locais
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Segredos locais (nunca embutir na imagem Docker)
+.env
+.env.*
+!.env.example
+
+# Dependencias e artefatos reconstruidos dentro do container
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+bootstrap/ssr
+
+# Bancos SQLite e logs locais
+database/*.sqlite*
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/app/private/*
+storage/app/public/*
+
+# Documentacao, specs e testes (nao necessarios em runtime)
+tests
+specs
+docs
+.specsfy
+.agents
+.ai
+.phpunit.cache
+.phpunit.result.cache
+.pest
+*.md
+!README.md

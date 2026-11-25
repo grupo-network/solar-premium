@@ -35,7 +35,8 @@ Fornecer uma plataforma executiva de alta densidade e desempenho máximo para em
 
 ## Contexto técnico
 
-- **Stack**: Laravel 12 + React 19 + Inertia.js v3 + Tailwind CSS v4.
-- **Persistência**: PostgreSQL 15+ gerenciado (Supabase) via Transaction Pooler PgBouncer e Cloudflare R2 para storage de mídia e relatórios.
+- **Stack**: Laravel 13 + React 19 + Inertia.js v3 + Tailwind CSS v4.
+- **Persistência**: PostgreSQL 17 gerenciado no Supabase (projeto `solar-premium` / `zrblleaeyfkwdkfzrdxf`, região `sa-east-1`, 41 tabelas com RLS habilitado e Transaction Pooler PgBouncer) e Cloudflare R2 (bucket privado `solar-premium` via `App\Support\CloudflareR2StorageService` com suporte a URLs pré-assinadas PUT/GET para arquivos acima de 4,5 MB) para uploads de CRM, Usinas & Projetos e fotos de RDO.
+- **Deploy**: Container Linux FrankenPHP + PHP 8.5 (`Dockerfile.vercel` + `docker/Caddyfile` + `docker/entrypoint.sh`) pronto para execução stateless na Vercel Functions com proxy HTTPS confiável.
 - **Performance**: Laravel Octane com Open Swoole para latência ultra-baixa.
 - **Identidade Visual**: *Nocturnal Canopy & Sunrise Pulse* (Design System documentado em `DESIGNSYSTEM.MD` e `INTERFACE.md`).
