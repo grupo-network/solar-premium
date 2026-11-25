@@ -14,7 +14,6 @@ import { Package, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface InventoryItemFormData {
     id?: number;
-    code: string;
     description: string;
     category: string;
     unit: string;
@@ -50,7 +49,6 @@ export function InventoryItemSheet({
     itemToEdit,
     onSave,
 }: InventoryItemSheetProps) {
-    const [code, setCode] = useState('');
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState(CATEGORIES[0]);
     const [unit, setUnit] = useState('un');
@@ -62,7 +60,6 @@ export function InventoryItemSheet({
 
     useEffect(() => {
         if (itemToEdit) {
-            setCode(itemToEdit.code || '');
             setDescription(itemToEdit.description || '');
             setCategory(itemToEdit.category || CATEGORIES[0]);
             setUnit(itemToEdit.unit || 'un');
@@ -70,7 +67,6 @@ export function InventoryItemSheet({
             setAverageUnitCost(String(itemToEdit.average_unit_cost ?? 0));
             setNotes(itemToEdit.notes || '');
         } else {
-            setCode('');
             setDescription('');
             setCategory(CATEGORIES[0]);
             setUnit('un');
@@ -85,11 +81,6 @@ export function InventoryItemSheet({
         e.preventDefault();
         setErrorMessage(null);
 
-        if (!code.trim()) {
-            setErrorMessage('O código SKU é obrigatório.');
-            return;
-        }
-
         if (!description.trim()) {
             setErrorMessage('A descrição do item é obrigatória.');
             return;
@@ -99,7 +90,6 @@ export function InventoryItemSheet({
         try {
             await onSave({
                 id: itemToEdit?.id,
-                code: code.trim().toUpperCase(),
                 description: description.trim(),
                 category,
                 unit,
@@ -117,167 +107,176 @@ export function InventoryItemSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md bg-surface-container-low border-border-subtle text-on-surface overflow-y-auto">
-                <SheetHeader className="pb-4 border-b border-border-subtle/50">
-                    <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container border border-primary-container/30">
-                            <Package className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <SheetTitle className="font-headline text-lg text-on-surface">
+            <SheetContent
+                side="right"
+                className="w-full sm:max-w-lg bg-surface border-l border-border-subtle p-6 overflow-y-auto"
+            >
+                <form onSubmit={handleSubmit} className="flex flex-col h-full space-y-6">
+                    <SheetHeader className="text-left space-y-2 border-b border-border-subtle/60 pb-4">
+                        <div className="flex items-center gap-2">
+                            <div className="size-8 rounded-lg bg-primary-container/20 text-primary-container flex items-center justify-center">
+                                <Package className="w-4 h-4" />
+                            </div>
+                            <SheetTitle className="font-headline text-xl text-on-surface">
                                 {itemToEdit ? 'Editar Insumo' : 'Novo Insumo'}
                             </SheetTitle>
-                            <SheetDescription className="text-xs text-on-surface-variant">
-                                Cadastro no catálogo do almoxarifado solar
-                            </SheetDescription>
                         </div>
-                    </div>
-                </SheetHeader>
+                        <SheetDescription className="text-on-surface-variant text-sm font-sans">
+                            Cadastre cabos, conectores, proteções e materiais do almoxarifado solar.
+                        </SheetDescription>
+                    </SheetHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-4 py-4">
                     {errorMessage && (
-                        <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive text-xs flex items-center gap-2">
+                        <div
+                            role="alert"
+                            className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm flex items-center gap-2"
+                        >
                             <AlertCircle className="w-4 h-4 shrink-0" />
                             <span>{errorMessage}</span>
                         </div>
                     )}
 
-                    <div className="space-y-1.5">
-                        <Label htmlFor="item-code" className="text-xs font-medium text-on-surface-variant">
-                            Código / SKU <span className="text-primary-container">*</span>
-                        </Label>
-                        <Input
-                            id="item-code"
-                            value={code}
-                            onChange={(e) => setCode(e.target.value)}
-                            placeholder="Ex: CAB-SOLAR-001"
-                            className="font-mono uppercase bg-surface-container-lowest border-border-subtle text-on-surface"
-                            required
-                        />
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <Label htmlFor="item-desc" className="text-xs font-medium text-on-surface-variant">
-                            Descrição Detalhada <span className="text-primary-container">*</span>
-                        </Label>
-                        <Input
-                            id="item-desc"
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Ex: Cabo Solar 6mm Preto 1.8kV Cobre Estanhado"
-                            className="bg-surface-container-lowest border-border-subtle text-on-surface"
-                            required
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="item-cat" className="text-xs font-medium text-on-surface-variant">
-                                Categoria
-                            </Label>
-                            <select
-                                id="item-cat"
-                                value={category}
-                                onChange={(e) => setCategory(e.target.value)}
-                                className="w-full h-9 rounded-md bg-surface-container-lowest border border-border-subtle px-3 py-1 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
-                            >
-                                {CATEGORIES.map((c) => (
-                                    <option key={c} value={c} className="bg-surface-container text-on-surface">
-                                        {c}
-                                    </option>
-                                ))}
-                            </select>
+                    <div className="space-y-4 flex-1">
+                        {/* ID numérico único do sistema */}
+                        <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
+                            <span className="text-on-surface-variant">ID Numérico do Sistema</span>
+                            {itemToEdit?.id ? (
+                                <span className="font-mono font-bold text-primary-container">
+                                    #{itemToEdit.id}
+                                </span>
+                            ) : (
+                                <span className="text-[11px] text-on-surface-variant/80">
+                                    Gerado automaticamente ao cadastrar
+                                </span>
+                            )}
                         </div>
 
+                        {/* Descrição Detalhada */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="item-unit" className="text-xs font-medium text-on-surface-variant">
-                                Unidade de Medida
-                            </Label>
-                            <select
-                                id="item-unit"
-                                value={unit}
-                                onChange={(e) => setUnit(e.target.value)}
-                                className="w-full h-9 rounded-md bg-surface-container-lowest border border-border-subtle px-3 py-1 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
-                            >
-                                {UNITS.map((u) => (
-                                    <option key={u} value={u} className="bg-surface-container text-on-surface">
-                                        {u.toUpperCase()}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="item-min" className="text-xs font-medium text-on-surface-variant">
-                                Estoque Mínimo
+                            <Label htmlFor="item-desc" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                Descrição Detalhada <span className="text-amber-500">*</span>
                             </Label>
                             <Input
-                                id="item-min"
-                                type="number"
-                                step="any"
-                                min="0"
-                                value={minimumQuantity}
-                                onChange={(e) => setMinimumQuantity(e.target.value)}
-                                placeholder="0"
-                                className="bg-surface-container-lowest border-border-subtle text-on-surface"
+                                id="item-desc"
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                placeholder="Ex: Cabo Solar 6mm Preto 1.8kV Cobre Estanhado"
+                                className="bg-surface-container-low border-border-subtle text-on-surface"
+                                required
                             />
-                            <p className="text-[10px] text-on-surface-variant">
-                                0 desabilita alertas de estoque crítico
-                            </p>
                         </div>
 
+                        {/* Categoria e Unidade de Medida */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="item-cat" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    Categoria <span className="text-amber-500">*</span>
+                                </Label>
+                                <select
+                                    id="item-cat"
+                                    value={category}
+                                    onChange={(e) => setCategory(e.target.value)}
+                                    className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                >
+                                    {CATEGORIES.map((c) => (
+                                        <option key={c} value={c} className="bg-surface-container-high text-on-surface">
+                                            {c}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="item-unit" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    Unidade de Medida <span className="text-amber-500">*</span>
+                                </Label>
+                                <select
+                                    id="item-unit"
+                                    value={unit}
+                                    onChange={(e) => setUnit(e.target.value)}
+                                    className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                >
+                                    {UNITS.map((u) => (
+                                        <option key={u} value={u} className="bg-surface-container-high text-on-surface">
+                                            {u.toUpperCase()}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        {/* Estoque Mínimo e Custo Médio */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="item-min" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    Estoque Mínimo
+                                </Label>
+                                <Input
+                                    id="item-min"
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={minimumQuantity}
+                                    onChange={(e) => setMinimumQuantity(e.target.value)}
+                                    placeholder="0"
+                                    className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
+                                />
+                                <p className="text-[11px] text-on-surface-variant/80">
+                                    0 desabilita alertas de estoque crítico
+                                </p>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="item-cost" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    Custo Médio Unitário (R$)
+                                </Label>
+                                <Input
+                                    id="item-cost"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={averageUnitCost}
+                                    onChange={(e) => setAverageUnitCost(e.target.value)}
+                                    placeholder="0.00"
+                                    className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Observações / Especificações */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="item-cost" className="text-xs font-medium text-on-surface-variant">
-                                Custo Médio Unitário (R$)
+                            <Label htmlFor="item-notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                Observações / Especificações
                             </Label>
-                            <Input
-                                id="item-cost"
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={averageUnitCost}
-                                onChange={(e) => setAverageUnitCost(e.target.value)}
-                                placeholder="0.00"
-                                className="bg-surface-container-lowest border-border-subtle text-on-surface"
+                            <textarea
+                                id="item-notes"
+                                rows={3}
+                                value={notes}
+                                onChange={(e) => setNotes(e.target.value)}
+                                placeholder="Fabricante, especificações técnicas, bitola ou norma aplicável..."
+                                className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
                             />
                         </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                        <Label htmlFor="item-notes" className="text-xs font-medium text-on-surface-variant">
-                            Observações / Especificações do Fabricante
-                        </Label>
-                        <textarea
-                            id="item-notes"
-                            rows={3}
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            placeholder="Informações técnicas adicionais..."
-                            className="w-full rounded-md bg-surface-container-lowest border border-border-subtle p-3 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
-                        />
-                    </div>
-
-                    <SheetFooter className="pt-4 border-t border-border-subtle/50 flex items-center justify-end gap-2">
+                    <SheetFooter className="border-t border-border-subtle/60 pt-4 flex sm:justify-between items-center gap-2">
                         <Button
                             type="button"
-                            variant="glass"
-                            size="sm"
+                            variant="ghost"
                             onClick={() => onOpenChange(false)}
                             disabled={loading}
+                            className="text-on-surface-variant hover:text-on-surface"
                         >
                             Cancelar
                         </Button>
                         <Button
                             type="submit"
                             variant="sunrise"
-                            size="sm"
                             disabled={loading}
-                            className="gap-1.5"
+                            className="gap-2"
                         >
                             <CheckCircle2 className="w-4 h-4" />
-                            {loading ? 'Salvando...' : 'Salvar Insumo'}
+                            <span>{loading ? 'Salvando...' : itemToEdit ? 'Atualizar Insumo' : 'Salvar Insumo'}</span>
                         </Button>
                     </SheetFooter>
                 </form>

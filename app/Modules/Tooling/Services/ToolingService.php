@@ -12,12 +12,11 @@ use InvalidArgumentException;
 class ToolingService
 {
     /**
-     * Cadastra nova ferramenta patrimonial.
+     * Cadastra nova ferramenta com ID numérico único gerado pelo sistema.
      */
     public function createTool(array $data): Tool
     {
         return Tool::create([
-            'patrimony_code' => $data['patrimony_code'],
             'name' => $data['name'],
             'category' => $data['category'],
             'serial_number' => $data['serial_number'] ?? null,
@@ -47,7 +46,7 @@ class ToolingService
                 $tool = Tool::where('id', $toolId)->lockForUpdate()->firstOrFail();
 
                 if ($tool->status !== 'available') {
-                    throw new InvalidArgumentException("Ferramenta indisponível: {$tool->patrimony_code} está {$tool->status}");
+                    throw new InvalidArgumentException("Ferramenta indisponível: #{$tool->id} ({$tool->name}) está {$tool->status}");
                 }
 
                 $toolsToLock[] = $tool;

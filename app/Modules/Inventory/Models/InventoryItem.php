@@ -10,7 +10,6 @@ class InventoryItem extends Model
     protected $table = 'inventory_items';
 
     protected $fillable = [
-        'code',
         'description',
         'category',
         'unit',

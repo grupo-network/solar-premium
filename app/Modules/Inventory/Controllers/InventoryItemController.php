@@ -4,6 +4,7 @@ namespace App\Modules\Inventory\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\InventoryItem;
+use App\Modules\Inventory\Services\InventoryStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +23,16 @@ class InventoryItemController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->query('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
+            $search = (string) $request->query('search');
+            $normalizedId = ltrim($search, '#');
+
+            $query->where(function ($q) use ($search, $normalizedId) {
+                $q->where('description', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%");
+
+                if ($normalizedId !== '' && ctype_digit($normalizedId)) {
+                    $q->orWhere('id', (int) $normalizedId);
+                }
             });
         }
 
@@ -38,7 +45,6 @@ class InventoryItemController extends Controller
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'code' => 'required|string|max:100|unique:inventory_items,code',
             'description' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'unit' => 'required|string|max:20',
@@ -48,7 +54,6 @@ class InventoryItemController extends Controller
         ]);
 
         $item = InventoryItem::create([
-            'code' => strtoupper($validated['code']),
             'description' => $validated['description'],
             'category' => $validated['category'],
             'unit' => $validated['unit'],
@@ -61,7 +66,7 @@ class InventoryItemController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo cadastrado com sucesso.',
-                'item' => $item,
+                'item' => $item->fresh(),
             ], 201);
         }
 
@@ -74,7 +79,6 @@ class InventoryItemController extends Controller
     public function update(Request $request, InventoryItem $item): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'code' => 'required|string|max:100|unique:inventory_items,code,'.$item->id,
             'description' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'unit' => 'required|string|max:20',
@@ -84,7 +88,6 @@ class InventoryItemController extends Controller
         ]);
 
         $item->update([
-            'code' => strtoupper($validated['code']),
             'description' => $validated['description'],
             'category' => $validated['category'],
             'unit' => $validated['unit'],
@@ -96,10 +99,44 @@ class InventoryItemController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo atualizado com sucesso.',
-                'item' => $item,
+                'item' => $item->fresh(),
             ]);
         }
 
         return back()->with('success', 'Insumo atualizado com sucesso.');
+    }
+
+    /**
+     * Importação em lote de insumos com saldo atual, mínimo e custo médio.
+     */
+    public function import(Request $request, InventoryStockService $stockService): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.description' => 'required|string|max:255',
+            'items.*.category' => 'nullable|string|max:100',
+            'items.*.unit' => 'nullable|string|max:20',
+            'items.*.current_quantity' => 'nullable|numeric|min:0',
+            'items.*.minimum_quantity' => 'nullable|numeric|min:0',
+            'items.*.average_unit_cost' => 'nullable|numeric|min:0',
+            'items.*.notes' => 'nullable|string',
+        ]);
+
+        $importedCount = $stockService->importBatch($validated['items']);
+
+        $descriptions = array_values(array_unique(array_column($validated['items'], 'description')));
+        $items = InventoryItem::whereIn('description', $descriptions)
+            ->latest()
+            ->get();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => "{$importedCount} insumo(s) importado(s) com sucesso.",
+                'imported_count' => $importedCount,
+                'items' => $items,
+            ]);
+        }
+
+        return back()->with('success', "{$importedCount} insumo(s) importado(s) com sucesso.");
     }
 }

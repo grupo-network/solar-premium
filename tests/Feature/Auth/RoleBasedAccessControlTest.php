@@ -101,3 +101,41 @@ test('legacy team slug url redirects 301 to clean url without team name in url',
     $responseDashboard->assertStatus(301);
     $responseDashboard->assertRedirect('/dashboard');
 });
+
+test('user with multiple roles and custom allowed modules obeys checkbox permissions', function () {
+    $user = User::factory()->create([
+        'role' => 'commercial',
+        'roles' => ['commercial', 'administrative'],
+        'allowed_modules' => ['dashboard', 'crm', 'inventory'],
+    ]);
+
+    $this->actingAs($user)->get('/dashboard')->assertOk();
+    $this->actingAs($user)->get('/crm')->assertOk();
+    $this->actingAs($user)->get('/inventory')->assertOk();
+
+    // Módulos desmarcados nos checkboxes permanecem bloqueados
+    $this->actingAs($user)->get('/projects')->assertForbidden();
+    $this->actingAs($user)->get('/tools')->assertForbidden();
+    $this->actingAs($user)->get('/users')->assertForbidden();
+});
+
+test('user without dashboard access is blocked on dashboard and redirected to first allowed module after login', function () {
+    $operator = User::factory()->create([
+        'role' => 'field_operator',
+        'roles' => ['field_operator'],
+        'allowed_modules' => ['construction_rdo'],
+        'password' => bcrypt('password'),
+    ]);
+
+    $this->actingAs($operator)->get('/dashboard')->assertForbidden();
+    $this->actingAs($operator)->get('/construction/rdo')->assertOk();
+
+    auth()->logout();
+
+    $loginResponse = $this->post('/login', [
+        'email' => $operator->email,
+        'password' => 'password',
+    ]);
+
+    $loginResponse->assertRedirect('/construction/rdo');
+});

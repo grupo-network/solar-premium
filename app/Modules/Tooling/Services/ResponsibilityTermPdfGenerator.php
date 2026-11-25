@@ -60,7 +60,7 @@ class ResponsibilityTermPdfGenerator
         $stream .= $this->filledRect(44, 764, 28, 28, $inkDark);
         $stream .= $this->text(50.5, 774, 'SP', 'F2', 11, [1.0, 1.0, 1.0]);
         $stream .= $this->text(82, 780, 'SOLAR PREMIUM EPC', 'F2', 11, $inkDark);
-        $stream .= $this->text(82, 767, 'GESTÃO PATRIMONIAL & FERRAMENTARIA', 'F1', 7, $inkMuted);
+        $stream .= $this->text(82, 767, 'CONTROLE DE FERRAMENTARIA & CUSTÓDIA', 'F1', 7, $inkMuted);
 
         $stream .= $this->text(308, 779, 'TERMO DE RESPONSABILIDADE E CUSTODIA', 'F2', 10.5, $inkDark);
         $stream .= $this->text(422, 766, "DATA: {$issuedShortDate}  •  {$termNumber}", 'F1', 8, $inkMuted);
@@ -94,7 +94,7 @@ class ResponsibilityTermPdfGenerator
         $stream .= $this->line(44, $tableTop, 551, $tableTop, $ruleDark, 0.9);
         $headerY = $tableTop - 14;
         $stream .= $this->text(48, $headerY, 'NO', 'F2', 7.5, $inkDark);
-        $stream .= $this->text(76, $headerY, 'PATRIMÔNIO', 'F2', 7.5, $inkDark);
+        $stream .= $this->text(76, $headerY, 'ID', 'F2', 7.5, $inkDark);
         $stream .= $this->text(154, $headerY, 'DESCRIÇÃO DO EQUIPAMENTO', 'F2', 7.5, $inkDark);
         $stream .= $this->text(354, $headerY, 'CATEGORIA', 'F2', 7.5, $inkDark);
         $stream .= $this->text(452, $headerY, 'N. SÉRIE', 'F2', 7.5, $inkDark);
@@ -111,12 +111,12 @@ class ResponsibilityTermPdfGenerator
             $textY = $rowBottom + 9;
 
             $toolName = $item->tool ? $item->tool->name : 'Equipamento';
-            $patrimony = $item->tool ? $item->tool->patrimony_code : 'N/A';
+            $toolId = $item->tool ? '#'.$item->tool->id : 'N/A';
             $category = $item->tool ? $item->tool->category : 'Geral';
             $serial = ($item->tool && $item->tool->serial_number) ? $item->tool->serial_number : '-';
 
             $stream .= $this->text(48, $textY, sprintf('%02d.', $index + 1), 'F1', 8.5, $inkMuted);
-            $stream .= $this->text(76, $textY, $this->truncate($patrimony, 12), 'F3', 8.5, $inkDark);
+            $stream .= $this->text(76, $textY, $this->truncate($toolId, 12), 'F3', 8.5, $inkDark);
             $stream .= $this->text(154, $textY, $this->truncate($toolName, 36), 'F2', 8.5, $inkDark);
             $stream .= $this->text(354, $textY, $this->truncate($category, 18), 'F1', 8, $inkBody);
             $stream .= $this->text(452, $textY, $this->truncate($serial, 12), 'F3', 8, $inkBody);

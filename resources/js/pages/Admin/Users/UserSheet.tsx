@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { router } from '@inertiajs/react';
 import {
     User,
@@ -19,10 +20,10 @@ import {
     KeyRound,
     Sparkles,
     Check,
-    X,
     ShieldCheck,
     Eye,
     EyeOff,
+    LayoutGrid,
 } from 'lucide-react';
 
 export interface AdminUser {
@@ -30,6 +31,8 @@ export interface AdminUser {
     name: string;
     email: string;
     role: string;
+    roles?: string[];
+    allowed_modules?: string[];
     phone?: string | null;
     is_active: boolean;
     created_at: string;
@@ -40,6 +43,15 @@ export interface RoleOption {
     value: string;
     label: string;
     description: string;
+    default_modules?: string[];
+}
+
+export interface ModuleOption {
+    value: string;
+    label: string;
+    description: string;
+    sector: string;
+    path: string;
 }
 
 interface UserSheetProps {
@@ -47,6 +59,7 @@ interface UserSheetProps {
     onOpenChange: (open: boolean) => void;
     userToEdit?: AdminUser | null;
     availableRoles: RoleOption[];
+    availableModules: ModuleOption[];
 }
 
 export function UserSheet({
@@ -54,12 +67,14 @@ export function UserSheet({
     onOpenChange,
     userToEdit,
     availableRoles,
+    availableModules,
 }: UserSheetProps) {
     const isEditing = Boolean(userToEdit);
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
-    const [role, setRole] = useState('engineer');
+    const [selectedRoles, setSelectedRoles] = useState<string[]>(['engineer']);
+    const [selectedModules, setSelectedModules] = useState<string[]>([]);
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [isActive, setIsActive] = useState(true);
@@ -67,25 +82,104 @@ export function UserSheet({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
+    const allModuleKeys = availableModules.map((m) => m.value);
+
+    const defaultModulesFor = (rolesList: string[]) => {
+        const collected = new Set<string>();
+        rolesList.forEach((roleValue) => {
+            const found = availableRoles.find((r) => r.value === roleValue);
+            (found?.default_modules ?? []).forEach((mod) => collected.add(mod));
+        });
+        return Array.from(collected);
+    };
+
     useEffect(() => {
         if (userToEdit) {
+            const initialRoles =
+                userToEdit.roles && userToEdit.roles.length > 0
+                    ? userToEdit.roles
+                    : [userToEdit.role || 'member'];
+            const initialModules =
+                userToEdit.allowed_modules && userToEdit.allowed_modules.length >= 0
+                    ? userToEdit.allowed_modules
+                    : defaultModulesFor(initialRoles);
+
             setName(userToEdit.name);
             setEmail(userToEdit.email);
-            setRole(userToEdit.role);
+            setSelectedRoles(initialRoles);
+            setSelectedModules(
+                initialRoles.includes('super_admin') ? allModuleKeys : initialModules
+            );
             setPhone(userToEdit.phone || '');
             setPassword('');
             setIsActive(userToEdit.is_active);
             setErrors({});
         } else {
+            const defaultRoles = ['engineer'];
             setName('');
             setEmail('');
-            setRole('engineer');
+            setSelectedRoles(defaultRoles);
+            setSelectedModules(defaultModulesFor(defaultRoles));
             setPhone('');
             setPassword('');
             setIsActive(true);
             setErrors({});
         }
     }, [userToEdit, open]);
+
+    const isSuperAdminSelected = selectedRoles.includes('super_admin');
+
+    const toggleRole = (roleValue: string, checked: boolean) => {
+        const nextRoles = checked
+            ? Array.from(new Set([...selectedRoles, roleValue]))
+            : selectedRoles.filter((r) => r !== roleValue);
+
+        setSelectedRoles(nextRoles);
+
+        if (nextRoles.includes('super_admin')) {
+            setSelectedModules(allModuleKeys);
+            return;
+        }
+
+        const roleMeta = availableRoles.find((r) => r.value === roleValue);
+        const toggledRoleDefaults = roleMeta?.default_modules ?? [];
+
+        if (checked) {
+            setSelectedModules((prev) =>
+                Array.from(new Set([...prev, ...toggledRoleDefaults]))
+            );
+        } else {
+            const remainingDefaults = new Set(defaultModulesFor(nextRoles));
+            setSelectedModules((prev) =>
+                prev.filter(
+                    (mod) => !toggledRoleDefaults.includes(mod) || remainingDefaults.has(mod)
+                )
+            );
+        }
+    };
+
+    const toggleModule = (moduleValue: string, checked: boolean) => {
+        if (isSuperAdminSelected) {
+            return;
+        }
+
+        setSelectedModules((prev) =>
+            checked
+                ? Array.from(new Set([...prev, moduleValue]))
+                : prev.filter((m) => m !== moduleValue)
+        );
+    };
+
+    const handleSelectAllModules = () => {
+        setSelectedModules(allModuleKeys);
+    };
+
+    const handleClearModules = () => {
+        if (isSuperAdminSelected) {
+            return;
+        }
+        setSelectedModules([]);
+    };
 
     const generateRandomPassword = () => {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
@@ -99,13 +193,25 @@ export function UserSheet({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setProcessing(true);
         setErrors({});
+
+        if (selectedRoles.length === 0) {
+            setErrors({ roles: 'Selecione pelo menos um perfil de acesso.' });
+            return;
+        }
+
+        setProcessing(true);
+
+        const primaryRole = selectedRoles.includes('super_admin')
+            ? 'super_admin'
+            : selectedRoles[0];
 
         const payload: Record<string, any> = {
             name,
             email,
-            role,
+            role: primaryRole,
+            roles: selectedRoles,
+            allowed_modules: isSuperAdminSelected ? allModuleKeys : selectedModules,
             phone: phone || null,
             is_active: isActive,
         };
@@ -226,40 +332,158 @@ export function UserSheet({
                             </div>
                         </div>
 
-                        {/* Seção 2: Perfil Funcional & Permissões */}
+                        {/* Seção 2: Perfis de Acesso com Checkboxes */}
                         <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                            <div className="flex items-center gap-2 text-secondary font-semibold text-xs border-b border-border-subtle pb-2.5">
-                                <Shield className="size-4" />
-                                <span>Perfil de Acesso & Nível de Governança *</span>
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+                                <div className="flex items-center gap-2 text-secondary font-semibold text-xs">
+                                    <Shield className="size-4" />
+                                    <span>Perfis de Acesso *</span>
+                                </div>
+                                <span className="text-[11px] font-mono text-on-surface-variant">
+                                    {selectedRoles.length} selecionado(s)
+                                </span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {availableRoles.map((roleOpt) => {
-                                    const isSelected = role === roleOpt.value;
+                                    const isSelected = selectedRoles.includes(roleOpt.value);
+                                    const checkboxId = `role-checkbox-${roleOpt.value}`;
+
                                     return (
-                                        <div
+                                        <label
                                             key={roleOpt.value}
-                                            onClick={() => setRole(roleOpt.value)}
-                                            className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                                            htmlFor={checkboxId}
+                                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
                                                 isSelected
                                                     ? 'bg-surface-container-high border-primary/50 shadow-xs ring-1 ring-primary/30'
                                                     : 'bg-surface-container-low border-border-subtle hover:border-border-glass hover:bg-surface-container'
                                             }`}
                                         >
-                                            <div className="flex items-center justify-between">
-                                                <span className={`text-xs font-semibold ${isSelected ? 'text-primary' : 'text-on-surface'}`}>
+                                            <Checkbox
+                                                id={checkboxId}
+                                                checked={isSelected}
+                                                onCheckedChange={(checked) =>
+                                                    toggleRole(roleOpt.value, checked === true)
+                                                }
+                                                className="mt-0.5"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <span
+                                                    className={`text-xs font-semibold block ${
+                                                        isSelected ? 'text-primary' : 'text-on-surface'
+                                                    }`}
+                                                >
                                                     {roleOpt.label}
                                                 </span>
-                                                {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                                                <p className="text-[10px] text-on-surface-variant mt-1 leading-snug">
+                                                    {roleOpt.description}
+                                                </p>
                                             </div>
-                                            <p className="text-[10px] text-on-surface-variant mt-1.5 leading-snug">
-                                                {roleOpt.description}
-                                            </p>
-                                        </div>
+                                        </label>
                                     );
                                 })}
                             </div>
-                            {errors.role && <span className="text-[11px] text-destructive">{errors.role}</span>}
+                            {(errors.roles || errors.role) && (
+                                <span role="alert" className="text-[11px] text-destructive block">
+                                    {errors.roles || errors.role}
+                                </span>
+                            )}
+                        </div>
+
+                        {/* Seção 3: Módulos com Acesso Liberado */}
+                        <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
+                                <div className="flex items-center gap-2 text-primary font-semibold text-xs">
+                                    <LayoutGrid className="size-4" />
+                                    <span>Módulos com Acesso Liberado</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px]">
+                                    <span className="font-mono text-on-surface-variant">
+                                        {selectedModules.length}/{availableModules.length}
+                                    </span>
+                                    {!isSuperAdminSelected && (
+                                        <>
+                                            <span className="text-on-surface-variant/40">|</span>
+                                            <button
+                                                type="button"
+                                                onClick={handleSelectAllModules}
+                                                className="text-primary hover:underline cursor-pointer"
+                                            >
+                                                Marcar todos
+                                            </button>
+                                            <span className="text-on-surface-variant/40">|</span>
+                                            <button
+                                                type="button"
+                                                onClick={handleClearModules}
+                                                className="text-on-surface-variant hover:text-on-surface cursor-pointer"
+                                            >
+                                                Limpar
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {isSuperAdminSelected && (
+                                <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                                    O perfil Super Administrador concede acesso irrestrito a todos os módulos da plataforma.
+                                </p>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {availableModules.map((mod) => {
+                                    const isChecked = isSuperAdminSelected || selectedModules.includes(mod.value);
+                                    const checkboxId = `module-checkbox-${mod.value}`;
+
+                                    return (
+                                        <label
+                                            key={mod.value}
+                                            htmlFor={checkboxId}
+                                            className={`p-3 rounded-xl border transition-all flex items-start gap-3 ${
+                                                isSuperAdminSelected
+                                                    ? 'cursor-not-allowed opacity-80'
+                                                    : 'cursor-pointer'
+                                            } ${
+                                                isChecked
+                                                    ? 'bg-surface-container-high border-secondary/50 shadow-xs ring-1 ring-secondary/20'
+                                                    : 'bg-surface-container-low border-border-subtle hover:border-border-glass hover:bg-surface-container'
+                                            }`}
+                                        >
+                                            <Checkbox
+                                                id={checkboxId}
+                                                checked={isChecked}
+                                                disabled={isSuperAdminSelected}
+                                                onCheckedChange={(checked) =>
+                                                    toggleModule(mod.value, checked === true)
+                                                }
+                                                className="mt-0.5"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span
+                                                        className={`text-xs font-semibold truncate ${
+                                                            isChecked ? 'text-on-surface' : 'text-on-surface-variant'
+                                                        }`}
+                                                    >
+                                                        {mod.label}
+                                                    </span>
+                                                    <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant border border-border-subtle/60 shrink-0">
+                                                        {mod.sector}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[10px] text-on-surface-variant mt-1 leading-snug">
+                                                    {mod.description}
+                                                </p>
+                                            </div>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            {errors.allowed_modules && (
+                                <span role="alert" className="text-[11px] text-destructive block">
+                                    {errors.allowed_modules}
+                                </span>
+                            )}
                         </div>
 
                         {/* Seção 3: Credencial de Acesso (Senha) */}

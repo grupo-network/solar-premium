@@ -84,6 +84,7 @@ Route::prefix('api')->group(function () {
     Route::get('inventory/items', [InventoryItemController::class, 'index'])->name('api.inventory.items.index');
     Route::post('inventory/items', [InventoryItemController::class, 'store'])->name('api.inventory.items.store');
     Route::put('inventory/items/{item}', [InventoryItemController::class, 'update'])->name('api.inventory.items.update');
+    Route::post('inventory/import', [InventoryItemController::class, 'import'])->name('api.inventory.items.import');
     Route::get('inventory/movements', [InventoryMovementController::class, 'index'])->name('api.inventory.movements.index');
     Route::post('inventory/movements', [InventoryMovementController::class, 'store'])->name('api.inventory.movements.store');
 

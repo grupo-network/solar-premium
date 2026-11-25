@@ -84,11 +84,15 @@ export function ResponsibilityTermSheet({
     }, [open, preselectedToolId, projects]);
 
     const filteredTools = useMemo(() => {
+        const normalizedSearch = toolSearch.trim().toLowerCase();
+        const normalizedIdSearch = normalizedSearch.replace(/^#/, '');
+
         return availableTools.filter((t) => {
             const matchesSearch =
-                t.name.toLowerCase().includes(toolSearch.toLowerCase()) ||
-                t.patrimony_code.toLowerCase().includes(toolSearch.toLowerCase()) ||
-                t.category.toLowerCase().includes(toolSearch.toLowerCase());
+                normalizedSearch === '' ||
+                t.name.toLowerCase().includes(normalizedSearch) ||
+                String(t.id).includes(normalizedIdSearch) ||
+                t.category.toLowerCase().includes(normalizedSearch);
             return matchesSearch;
         });
     }, [availableTools, toolSearch]);
@@ -368,7 +372,7 @@ export function ResponsibilityTermSheet({
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-on-surface-variant/60" />
                                 <Input
                                     type="text"
-                                    placeholder="Filtrar por código ou nome..."
+                                    placeholder="Filtrar por ID, nome ou categoria..."
                                     value={toolSearch}
                                     onChange={(e) => setToolSearch(e.target.value)}
                                     className="bg-surface-container-high border-border-subtle text-on-surface text-xs pl-8 h-8"
@@ -405,7 +409,7 @@ export function ResponsibilityTermSheet({
                                                     </div>
                                                     <div>
                                                         <span className="font-mono font-semibold text-primary-container mr-2">
-                                                            {tool.patrimony_code}
+                                                            #{tool.id}
                                                         </span>
                                                         <span className="text-on-surface font-medium">{tool.name}</span>
                                                     </div>

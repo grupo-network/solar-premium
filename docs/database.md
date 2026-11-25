@@ -20,6 +20,8 @@
 | database\migrations\2026_10_01_000003_create_tools_table.php |
 | database\migrations\2026_10_02_000001_create_maintenance_tables.php |
 | database\migrations\2026_10_08_000001_add_role_to_users_table.php |
+| database\migrations\2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php |
+| database\migrations\2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php |
 | Nenhuma estrutura confirmada além das fontes listadas. |
 
 ```mermaid

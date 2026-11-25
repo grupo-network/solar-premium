@@ -28,7 +28,6 @@ interface ToolingIndexProps {
 const DEFAULT_TOOLS: ToolItemData[] = [
     {
         id: 1,
-        patrimony_code: 'FER-001',
         name: 'Alicate Crimpador MC4 Original 2.5-6.0mm²',
         category: 'Ferramentas Manuais',
         serial_number: 'SN-MC4-8842',
@@ -38,7 +37,6 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
     {
         id: 2,
-        patrimony_code: 'FER-002',
         name: 'Torquímetro de Estalo 10-60Nm 3/8"',
         category: 'Ferramentas Manuais',
         serial_number: 'TQ-38-1920',
@@ -51,7 +49,6 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
     {
         id: 3,
-        patrimony_code: 'FER-003',
         name: 'Megômetro Digital de Isolamento 1000V',
         category: 'Instrumentos de Medição',
         serial_number: 'MEG-1000-441',
@@ -61,7 +58,6 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
     {
         id: 4,
-        patrimony_code: 'FER-004',
         name: 'Alicate Decapador Solar Automático',
         category: 'Ferramentas Manuais',
         serial_number: 'DEC-SOLAR-09',
@@ -74,7 +70,6 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
     {
         id: 5,
-        patrimony_code: 'FER-005',
         name: 'Parafusadeira de Impacto 18V Brushless',
         category: 'Ferramentas a Bateria',
         serial_number: 'MAK-18V-7721',
@@ -84,7 +79,6 @@ const DEFAULT_TOOLS: ToolItemData[] = [
     },
     {
         id: 6,
-        patrimony_code: 'FER-006',
         name: 'Nível a Laser 360 Graus com Tripé',
         category: 'Instrumentos de Medição',
         serial_number: 'LASER-360-12',
@@ -297,7 +291,7 @@ export default function ToolingIndex({
             {/* Cabeçalho Executivo Padronizado */}
                 <PageHeader
                     title="Ferramentaria & Custódia"
-                    description="Controle patrimonial de ferramentas técnicas, emissão de termos com impressão de PDF e devoluções."
+                    description="Controle de ferramentas técnicas, emissão de termos com impressão de PDF e devoluções."
                     badge="Módulo 5"
                     actions={
                         <div className="flex items-center gap-2.5">
@@ -333,7 +327,7 @@ export default function ToolingIndex({
                 {/* Faixa Executiva de KPIs */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <InsightCard
-                        label="PATRIMÔNIO TOTAL"
+                        label="FERRAMENTAS TOTAIS"
                         tag="ATIVOS"
                         value={kpis.total}
                         footerLabel="Ferramentas registradas:"

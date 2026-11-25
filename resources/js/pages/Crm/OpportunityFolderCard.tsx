@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+    Archive,
     ArrowRight,
     ArrowUpRight,
     FileText,
@@ -26,6 +27,7 @@ interface OpportunityFolderCardProps
     onOpenDetails: (tab?: 'visao_geral' | 'propostas' | 'anexos') => void;
     onAdvanceStage?: () => void;
     onOpenSimulator?: () => void;
+    onArchive?: () => void;
 }
 
 function formatCurrencyDigits(value: number): string {
@@ -45,6 +47,7 @@ export function OpportunityFolderCard({
     onOpenDetails,
     onAdvanceStage,
     onOpenSimulator,
+    onArchive,
     className,
     ...props
 }: OpportunityFolderCardProps) {
@@ -117,6 +120,20 @@ export function OpportunityFolderCard({
                                     <DropdownMenuItem onClick={onAdvanceStage}>
                                         <ArrowRight className="size-3.5 mr-2 text-on-surface-variant" />
                                         <span>Mover para {nextStage}</span>
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                            {onArchive && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onArchive();
+                                        }}
+                                    >
+                                        <Archive className="size-3.5 mr-2 text-amber-400" />
+                                        <span>Arquivar</span>
                                     </DropdownMenuItem>
                                 </>
                             )}

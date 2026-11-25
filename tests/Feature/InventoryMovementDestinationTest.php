@@ -10,7 +10,6 @@ test('registra saida de insumos apropriando custo diretamente para usina ativa',
     $service = new InventoryStockService;
 
     $item = $service->createItem([
-        'code' => 'CAB-SOLAR-10MM',
         'description' => 'Cabo Solar 10mm Vermelho',
         'category' => 'Cabos e Condutores',
         'unit' => 'm',
@@ -51,7 +50,6 @@ test('registra saida para consumo interno do galpão sem exigir id de projeto', 
     $service = new InventoryStockService;
 
     $item = $service->createItem([
-        'code' => 'LAMP-LED-IND',
         'description' => 'Lâmpada LED Industrial 50W',
         'category' => 'Consumíveis',
         'unit' => 'un',
@@ -77,7 +75,6 @@ test('rejeita saida para outro fim quando justificativa nao for fornecida', func
     $service = new InventoryStockService;
 
     $item = $service->createItem([
-        'code' => 'ABRAC-NYLON-01',
         'description' => 'Abraçadeira de Nylon 300mm',
         'category' => 'Fixação',
         'unit' => 'pct',

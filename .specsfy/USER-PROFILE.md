@@ -53,6 +53,8 @@ produção.
 | Ferramentaria / PDF | Termo de Responsabilidade em PDF para impressão | Layout A4 minimalista em fundo branco com fios finos cinza e bloco único suave, otimizado para economia de tinta em impressoras | Conversa atual | 2026-11-24 |
 | Interface / KPIs | Padronização compacta dos cards de insight | Criação de `InsightCard` espelhado no card Valor Previsto, ocupando menos espaço vertical e padronizado nos módulos CRM, Usinas & Projetos, Almoxarifado e Ferramentaria | Conversa atual | 2026-11-24 |
 | Operação & Manutenção / Dados | Usinas de teste para O&M e Ferramentaria | Criação de `ProjectSeeder` com usinas de demonstração no banco (`USN-001`..`USN-004`) para seleção em Operação e Manutenção e Termos de Retirada | Conversa atual | 2026-11-24 |
+| Almoxarifado & Ferramentaria / Identificação | Remoção de SKU e código patrimonial | SKU (insumos) e Código patrimonial (ferramentas) removidos do escopo e formulários de cadastro; ferramentas e insumos usam ID numérico único gerado automaticamente pelo sistema no cadastro | Conversa atual | 2026-11-25 |
+| Governança / Permissões | Perfis e módulos granulares com checkboxes | Gestão de Usuários (`UserSheet`) alterada para múltiplos perfis (`users.roles`) e seleção granular de módulos acessíveis (`users.allowed_modules`) via checkboxes, com enforcement em `EnsureUserRole` e `AppSidebar` | Conversa atual | 2026-11-25 |
 
 ## Uso pelo setup
 

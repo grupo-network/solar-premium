@@ -11,13 +11,11 @@ test('emite termo de responsabilidade e gera documento PDF diagramado para assin
     $service = new ToolingService;
 
     $toolA = $service->createTool([
-        'patrimony_code' => 'FER-001',
         'name' => 'Alicate Crimpador MC4',
         'category' => 'Ferramentas Manuais',
     ]);
 
     $toolB = $service->createTool([
-        'patrimony_code' => 'FER-002',
         'name' => 'Torquímetro de Estalo 10-60Nm',
         'category' => 'Ferramentas Manuais',
     ]);
@@ -38,6 +36,7 @@ test('emite termo de responsabilidade e gera documento PDF diagramado para assin
     expect($pdf)->toBeInstanceOf(GeneratedResponsibilityTermDocument::class);
     expect($pdf->getContent())->toContain('%PDF-');
     expect($pdf->getContent())->toContain('TERMO DE RESPONSABILIDADE E CUSTODIA');
+    expect($pdf->getContent())->toContain("#{$toolA->id}");
     expect($pdf->getFilename())->toContain('.pdf');
 });
 
@@ -46,7 +45,6 @@ test('consulta historico de termos com filtros de status e dados de auditoria', 
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-012',
         'name' => 'Nível a Laser 360',
         'category' => 'Medição',
     ]);
@@ -67,7 +65,6 @@ test('emite termo de responsabilidade via endpoint http e baixa pdf valido', fun
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-099',
         'name' => 'Alicate Decapador Solar (2.5-10mm)',
         'category' => 'Ferramentas Manuais',
     ]);

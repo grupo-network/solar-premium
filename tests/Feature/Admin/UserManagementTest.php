@@ -22,6 +22,7 @@ test('authenticated user can view user management screen with inertia props', fu
         ->has('stats')
         ->has('filters')
         ->has('availableRoles')
+        ->has('availableModules')
     );
 });
 
@@ -106,4 +107,37 @@ test('user cannot delete their own authenticated account', function () {
 
     $response->assertSessionHasErrors('user');
     $this->assertDatabaseHas('users', ['id' => $admin->id]);
+});
+
+test('super admin can create and update user with multiple roles and granular module checkboxes', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+
+    $createResponse = $this->actingAs($admin)->post('/users', [
+        'name' => 'Gestora Híbrida',
+        'email' => 'hibrida@solarpremium.com.br',
+        'password' => 'SenhaSegura#2026',
+        'roles' => ['commercial', 'administrative'],
+        'allowed_modules' => ['dashboard', 'crm', 'inventory'],
+        'is_active' => true,
+    ]);
+
+    $createResponse->assertRedirect();
+
+    $created = User::where('email', 'hibrida@solarpremium.com.br')->firstOrFail();
+    expect($created->roles)->toBe(['commercial', 'administrative']);
+    expect($created->allowed_modules)->toBe(['dashboard', 'crm', 'inventory']);
+
+    $updateResponse = $this->actingAs($admin)->put("/users/{$created->id}", [
+        'name' => 'Gestora Híbrida Atualizada',
+        'email' => $created->email,
+        'roles' => ['engineer'],
+        'allowed_modules' => ['dashboard', 'projects', 'tools'],
+        'is_active' => true,
+    ]);
+
+    $updateResponse->assertRedirect();
+
+    $created->refresh();
+    expect($created->roles)->toBe(['engineer']);
+    expect($created->allowed_modules)->toBe(['dashboard', 'projects', 'tools']);
 });

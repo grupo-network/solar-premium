@@ -3,6 +3,7 @@
 namespace App\Http\Responses\Concerns;
 
 use App\Models\Team;
+use App\Support\AccessControl;
 use Illuminate\Http\Request;
 
 trait RedirectsToCurrentTeam
@@ -12,6 +13,11 @@ trait RedirectsToCurrentTeam
      */
     protected function redirectPathForCurrentTeam(Request $request, string $redirect): string
     {
+        $user = $request->user();
+        if ($user && $redirect === '/dashboard' && ! $user->canAccessModule('dashboard')) {
+            return AccessControl::homePathForUser($user);
+        }
+
         return $redirect;
     }
 

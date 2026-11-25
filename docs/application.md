@@ -51,7 +51,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Models/Membership.php | Membership, team, user, casts |
 | Outras fontes | app/Models/Team.php | Team, boot, owner, members, memberships, invitations, casts, getRouteKeyName |
 | Outras fontes | app/Models/TeamInvitation.php | TeamInvitation, boot, team, inviter, isAccepted, isPending, isExpired, casts |
-| Outras fontes | app/Models/User.php | User, casts, isSuperAdmin, hasRole |
+| Outras fontes | app/Models/User.php | User, casts, effectiveRoles, effectiveModules, isSuperAdmin, hasRole, canAccessModule |
 | Outras fontes | app/Modules/Construction/Controllers/RdoController.php | RdoController, __construct, index, submit, review |
 | Outras fontes | app/Modules/Construction/Models/ConstructionMilestone.php | ConstructionMilestone, project |
 | Outras fontes | app/Modules/Construction/Models/DailyWorkReport.php | DailyWorkReport, project, submitter, reviewer, photoRecords |
@@ -80,7 +80,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Serviços | app/Modules/Engineering/Services/RevisionVersioningService.php | RevisionVersioningService, publishNewRevision, getDownloadUrl |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentUploadValidator.php | TechnicalDocumentUploadValidator, MAX_SIZE_BYTES, ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES, validate |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentValidationResult.php | TechnicalDocumentValidationResult, __construct, isValid, getErrors |
-| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, index, store, update |
+| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, index, store, update, import |
 | Outras fontes | app/Modules/Inventory/Controllers/InventoryMovementController.php | InventoryMovementController, __construct, index, store |
 | Outras fontes | app/Modules/Inventory/Models/InventoryItem.php | InventoryItem, hasCriticalStock, movements |
 | Outras fontes | app/Modules/Inventory/Models/InventoryMovement.php | InventoryMovement, item, user, project |
@@ -113,6 +113,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Rules/TeamName.php | TeamName, validate, reservedNames, routesPrefixes |
 | Outras fontes | app/Rules/UniqueTeamInvitation.php | UniqueTeamInvitation, __construct, validate |
 | Outras fontes | app/Rules/ValidTeamInvitation.php | ValidTeamInvitation, __construct, validate |
+| Outras fontes | app/Support/AccessControl.php | AccessControl, ROLES, MODULES, roleKeys, moduleKeys, roleOptions, moduleOptions, defaultModulesForRoles |
 | Outras fontes | bootstrap/app.php | — |
 | Outras fontes | bootstrap/cache/packages.php | — |
 | Outras fontes | bootstrap/cache/services.php | — |
@@ -147,6 +148,8 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_10_01_000003_create_tools_table.php | extends, up, down |
 | Outras fontes | database/migrations/2026_10_02_000001_create_maintenance_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_10_08_000001_add_role_to_users_table.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
@@ -256,7 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Componentes | resources/js/components/invite-member-modal.tsx | InviteMemberModal |
 | Componentes | resources/js/components/kanban/kanban-card.tsx | KanbanCardProps, KanbanCard, KanbanCardActionButton |
 | Componentes | resources/js/components/leave-team-modal.tsx | LeaveTeamModal |
-| Componentes | resources/js/components/manage-passkeys.tsx | EmptyState, ManagePasskeys |
-| Componentes | resources/js/components/manage-two-factor.tsx | ManageTwoFactor |
-| Componentes | resources/js/components/nav-footer.tsx | NavFooter |
 <!-- specsfy:documentator:end -->

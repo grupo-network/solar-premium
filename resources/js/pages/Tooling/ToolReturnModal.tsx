@@ -125,7 +125,7 @@ export function ToolReturnModal({
                     <div className="p-3 rounded-lg bg-surface-container-low border border-border-subtle/60 space-y-1">
                         <div className="flex items-center justify-between">
                             <span className="font-mono text-xs font-semibold text-primary-container">
-                                {tool.patrimony_code}
+                                #{tool.id}
                             </span>
                             <Badge variant="outline" className="text-[10px]">
                                 {tool.category}

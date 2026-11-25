@@ -12,7 +12,6 @@ class Tool extends Model
     protected $table = 'tools';
 
     protected $fillable = [
-        'patrimony_code',
         'name',
         'category',
         'serial_number',

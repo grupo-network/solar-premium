@@ -47,7 +47,7 @@ class ToolController extends Controller
     }
 
     /**
-     * Listagem de ferramentas patrimoniais com filtros de status e categoria.
+     * Listagem de ferramentas com filtros de status e categoria.
      */
     public function index(Request $request): JsonResponse
     {
@@ -62,11 +62,16 @@ class ToolController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->query('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('patrimony_code', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
+            $search = (string) $request->query('search');
+            $normalizedId = ltrim($search, '#');
+
+            $query->where(function ($q) use ($search, $normalizedId) {
+                $q->where('name', 'like', "%{$search}%")
                     ->orWhere('serial_number', 'like', "%{$search}%");
+
+                if ($normalizedId !== '' && ctype_digit($normalizedId)) {
+                    $q->orWhere('id', (int) $normalizedId);
+                }
             });
         }
 
@@ -84,7 +89,6 @@ class ToolController extends Controller
     {
         return [
             'id' => $tool->id,
-            'patrimony_code' => $tool->patrimony_code,
             'name' => $tool->name,
             'category' => $tool->category,
             'serial_number' => $tool->serial_number,
@@ -98,12 +102,11 @@ class ToolController extends Controller
     }
 
     /**
-     * Cadastro de nova ferramenta patrimonial.
+     * Cadastro de nova ferramenta com ID numérico único gerado pelo sistema.
      */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'patrimony_code' => 'required|string|max:100|unique:tools,patrimony_code',
             'name' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'serial_number' => 'nullable|string|max:100',
@@ -118,7 +121,6 @@ class ToolController extends Controller
                 'message' => 'Ferramenta cadastrada com sucesso.',
                 'tool' => [
                     'id' => $tool->id,
-                    'patrimony_code' => $tool->patrimony_code,
                     'name' => $tool->name,
                     'category' => $tool->category,
                     'serial_number' => $tool->serial_number,
@@ -138,7 +140,6 @@ class ToolController extends Controller
     public function update(Request $request, Tool $tool): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'patrimony_code' => 'required|string|max:100|unique:tools,patrimony_code,'.$tool->id,
             'name' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'serial_number' => 'nullable|string|max:100',
@@ -151,7 +152,7 @@ class ToolController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Ferramenta atualizada com sucesso.',
-                'tool' => $tool,
+                'tool' => $this->serializeTool($tool->fresh(['currentTerm.requester'])),
             ]);
         }
 

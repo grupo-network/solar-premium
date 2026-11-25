@@ -1,18 +1,52 @@
 <?php
 
+use App\Models\User;
 use App\Modules\Tooling\Models\Tool;
 use App\Modules\Tooling\Services\ToolingService;
+
+test('cadastra e atualiza ferramentas via api sem codigo patrimonial gerando id numerico unico', function () {
+    $user = User::factory()->create(['role' => 'administrative']);
+
+    $firstResponse = $this->actingAs($user)->postJson('/api/tools', [
+        'name' => 'Alicate Crimpador MC4',
+        'category' => 'Ferramentas Manuais',
+        'serial_number' => 'SN-1001',
+    ]);
+
+    $firstResponse->assertCreated();
+    $firstId = $firstResponse->json('tool.id');
+    expect($firstId)->toBeInt()->toBeGreaterThan(0);
+
+    $secondResponse = $this->actingAs($user)->postJson('/api/tools', [
+        'name' => 'Torquímetro 3/8"',
+        'category' => 'Ferramentas Manuais',
+    ]);
+
+    $secondResponse->assertCreated();
+    $secondId = $secondResponse->json('tool.id');
+    expect($secondId)->toBeInt()->toBeGreaterThan($firstId);
+
+    $updateResponse = $this->actingAs($user)->putJson("/api/tools/{$firstId}", [
+        'name' => 'Alicate Crimpador MC4 Pro',
+        'category' => 'Ferramentas Manuais',
+        'status' => 'available',
+    ]);
+
+    $updateResponse->assertOk()
+        ->assertJsonPath('tool.id', $firstId)
+        ->assertJsonPath('tool.name', 'Alicate Crimpador MC4 Pro');
+});
 
 test('atualiza status da ferramenta para em campo automaticamente ao emitir termo', function () {
     // SPECSFY: US-003 FR-003 NFR-003 AC-008
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-003',
         'name' => 'Megômetro Digital',
         'category' => 'Instrumentos de Medição',
     ]);
 
+    expect($tool->id)->toBeInt()->toBeGreaterThan(0);
     expect($tool->status)->toBe('available');
 
     $term = $service->issueTerm([
@@ -31,7 +65,6 @@ test('bloqueia inclusao de ferramenta ja alocada em outro termo ativo', function
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-004',
         'name' => 'Alicate Decapador Solar',
         'category' => 'Ferramentas Manuais',
     ]);
@@ -54,7 +87,6 @@ test('realiza baixa digital de devolucao de ferramenta integra retornando status
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-005',
         'name' => 'Chave Dinamométrica',
         'category' => 'Ferramentas Manuais',
     ]);
@@ -79,7 +111,6 @@ test('realiza baixa digital com registro de avaria direcionando ferramenta para 
     $service = new ToolingService;
 
     $tool = $service->createTool([
-        'patrimony_code' => 'FER-006',
         'name' => 'Furadeira Martelete SDS-Plus',
         'category' => 'Ferramentas Elétricas',
     ]);

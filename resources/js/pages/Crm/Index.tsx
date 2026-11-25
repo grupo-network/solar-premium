@@ -26,6 +26,15 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
     Sun,
     Zap,
     ArrowUpRight,
@@ -34,6 +43,8 @@ import {
     Building2,
     Plus,
     ChevronRight,
+    ChevronDown,
+    Filter,
     Sparkles,
     CheckCircle2,
     XCircle,
@@ -42,6 +53,8 @@ import {
     Calendar,
     Phone,
     AlertCircle,
+    Archive,
+    ArchiveRestore,
 } from 'lucide-react';
 
 export type CrmStageId =
@@ -84,6 +97,7 @@ export interface CommercialOpportunity {
     installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
     notes?: string;
     attachments?: OpportunityAttachment[];
+    is_archived?: boolean;
     sales_rep: {
         id: number;
         name: string;
@@ -321,7 +335,7 @@ const INITIAL_OPPORTUNITIES: CommercialOpportunity[] = [
 export default function CrmIndex() {
     const [opportunities, setOpportunities] = useState<CommercialOpportunity[]>(INITIAL_OPPORTUNITIES);
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedStageFilter, setSelectedStageFilter] = useState<string>('todos');
+    const [selectedListFilters, setSelectedListFilters] = useState<Array<CrmStageId | 'arquivadas'>>([]);
     const [viewMode, setViewMode] = useState<ViewMode>('kanban');
     const [dragOverStage, setDragOverStage] = useState<CrmStageId | null>(null);
     const [draggedOpportunityId, setDraggedOpportunityId] = useState<number | null>(null);
@@ -405,9 +419,13 @@ export default function CrmIndex() {
         });
     };
 
-    // Filtragem por busca e etapa
+    // Filtragem por busca, etapa e arquivamento (arquivados ocultos no Kanban, mantidos na Lista)
     const filteredOpportunities = useMemo(() => {
         return opportunities.filter((op) => {
+            if (viewMode === 'kanban' && op.is_archived) {
+                return false;
+            }
+
             const matchesSearch =
                 op.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 op.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -415,16 +433,32 @@ export default function CrmIndex() {
                 (op.contact_name && op.contact_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 op.sales_rep.name.toLowerCase().includes(searchTerm.toLowerCase());
 
-            const matchesStage = viewMode === 'kanban' || selectedStageFilter === 'todos' || op.stage === selectedStageFilter;
+            const matchesStage =
+                viewMode === 'kanban' ||
+                selectedListFilters.length === 0 ||
+                selectedListFilters.some((filterKey) =>
+                    filterKey === 'arquivadas'
+                        ? Boolean(op.is_archived)
+                        : op.stage === filterKey
+                );
 
             return matchesSearch && matchesStage;
         });
-    }, [opportunities, searchTerm, selectedStageFilter]);
+    }, [opportunities, searchTerm, selectedListFilters, viewMode]);
+
+    const toggleListFilter = (filterKey: CrmStageId | 'arquivadas', checked: boolean) => {
+        setSelectedListFilters((prev) =>
+            checked
+                ? Array.from(new Set([...prev, filterKey]))
+                : prev.filter((item) => item !== filterKey)
+        );
+    };
 
     // Métricas Executivas do Pipeline Comercial
     const metrics = useMemo(() => {
-        const active = opportunities.filter((o) => o.stage !== 'Perdido');
-        const closed = opportunities.filter((o) => o.stage === 'Contrato Assinado');
+        const nonArchived = opportunities.filter((o) => !o.is_archived);
+        const active = nonArchived.filter((o) => o.stage !== 'Perdido');
+        const closed = nonArchived.filter((o) => o.stage === 'Contrato Assinado');
 
         const pipelineValue = active
             .filter((o) => o.stage !== 'Contrato Assinado')
@@ -435,8 +469,8 @@ export default function CrmIndex() {
             .reduce((acc, o) => acc + o.estimated_kwp, 0);
 
         const conversionRate =
-            opportunities.length > 0
-                ? ((closed.length / opportunities.length) * 100).toFixed(1)
+            nonArchived.length > 0
+                ? ((closed.length / nonArchived.length) * 100).toFixed(1)
                 : '0.0';
 
         const highPriorityCount = active.filter((o) => o.estimated_kwp >= 75.0).length;
@@ -446,11 +480,23 @@ export default function CrmIndex() {
             pipelineValue: pipelineValue,
             conversionRate: `${conversionRate}%`,
             closedCount: closed.length,
-            totalCount: opportunities.length,
+            totalCount: nonArchived.length,
             activeCount: active.length,
             highPriorityCount,
         };
     }, [opportunities]);
+
+    const handleArchiveOpportunity = (opportunityId: number) => {
+        setOpportunities((prev) =>
+            prev.map((op) => (op.id === opportunityId ? { ...op, is_archived: true } : op))
+        );
+    };
+
+    const handleUnarchiveOpportunity = (opportunityId: number) => {
+        setOpportunities((prev) =>
+            prev.map((op) => (op.id === opportunityId ? { ...op, is_archived: false } : op))
+        );
+    };
 
     const handleStageTransition = (opportunityId: number, targetStage: CrmStageId) => {
         setOpportunities((prev) =>
@@ -670,7 +716,7 @@ export default function CrmIndex() {
             {/* Barra de Filtros Rápidos e Alternador de Visão */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-surface-container-low rounded-xl p-2.5 border border-border-subtle shrink-0 shadow-xs">
                 {/* Input de Busca */}
-                <div className="relative w-full sm:w-80 flex items-center bg-surface-container rounded-lg px-3 py-1 border border-border-subtle">
+                <div className="relative w-full sm:flex-1 sm:max-w-sm flex items-center bg-surface-container rounded-lg px-3 py-1 border border-border-subtle">
                     <Search className="size-3.5 text-on-surface-variant mr-2 shrink-0" />
                     <input
                         placeholder="Buscar oportunidade, cliente, cidade..."
@@ -683,40 +729,109 @@ export default function CrmIndex() {
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                    {/* Quick Stage Pills - exibidos exclusivamente no modo lista */}
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
+                    {/* Filtro Suspenso Multisseleção com Checkboxes (exibido exclusivamente no modo lista) */}
                     {viewMode === 'list' && (
-                        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-none">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedStageFilter('todos')}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                                    selectedStageFilter === 'todos'
-                                        ? 'bg-surface-container-high text-primary shadow-xs border border-primary/30'
-                                        : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-                                }`}
-                            >
-                                Todos ({opportunities.length})
-                            </button>
-                            {CRM_STAGES.map((st) => {
-                                const count = opportunities.filter((o) => o.stage === st.id).length;
-                                const isSelected = selectedStageFilter === st.id;
-                                return (
-                                    <button
-                                        key={st.id}
-                                        type="button"
-                                        onClick={() => setSelectedStageFilter(st.id)}
-                                        className={`px-2 py-1 rounded-full text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer ${
-                                            isSelected
-                                                ? 'bg-surface-container-high text-primary font-semibold shadow-xs border border-primary/30'
-                                                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-                                        }`}
-                                    >
-                                        {st.title} ({count})
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className={`h-8 px-3 text-xs gap-2 border-border-subtle bg-surface-container hover:bg-surface-container-high ${
+                                        selectedListFilters.length > 0
+                                            ? 'border-primary/40 text-primary'
+                                            : 'text-on-surface'
+                                    }`}
+                                >
+                                    <Filter className="size-3.5 shrink-0" />
+                                    <span className="truncate max-w-[180px]">
+                                        {selectedListFilters.length === 0
+                                            ? 'Filtrar etapas'
+                                            : selectedListFilters.length === 1
+                                            ? selectedListFilters[0] === 'arquivadas'
+                                                ? 'Arquivadas'
+                                                : selectedListFilters[0]
+                                            : `${selectedListFilters.length} filtros`}
+                                    </span>
+                                    <span className="px-1.5 py-0.2 rounded-full bg-surface-container-high font-mono text-[10px] text-on-surface-variant">
+                                        {filteredOpportunities.length}
+                                    </span>
+                                    <ChevronDown className="size-3.5 opacity-70 shrink-0" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-64">
+                                <DropdownMenuLabel className="flex items-center justify-between text-xs">
+                                    <span>Etapas e Status</span>
+                                    {selectedListFilters.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedListFilters([])}
+                                            className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                                        >
+                                            Limpar
+                                        </button>
+                                    )}
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {CRM_STAGES.map((st) => {
+                                    const count = opportunities.filter((o) => o.stage === st.id).length;
+                                    const isChecked = selectedListFilters.includes(st.id);
+
+                                    return (
+                                        <DropdownMenuCheckboxItem
+                                            key={st.id}
+                                            checked={isChecked}
+                                            onSelect={(e) => e.preventDefault()}
+                                            onCheckedChange={(checked) =>
+                                                toggleListFilter(st.id, checked === true)
+                                            }
+                                            className="text-xs cursor-pointer"
+                                        >
+                                            <span className="flex items-center justify-between gap-2 w-full">
+                                                <span className="flex items-center gap-2 min-w-0">
+                                                    <span className={`size-2 rounded-full shrink-0 ${st.dotColor}`} />
+                                                    <span className="truncate">{st.title}</span>
+                                                </span>
+                                                <span className="font-mono text-[11px] text-muted-foreground">
+                                                    {count}
+                                                </span>
+                                            </span>
+                                        </DropdownMenuCheckboxItem>
+                                    );
+                                })}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuCheckboxItem
+                                    checked={selectedListFilters.includes('arquivadas')}
+                                    onSelect={(e) => e.preventDefault()}
+                                    onCheckedChange={(checked) =>
+                                        toggleListFilter('arquivadas', checked === true)
+                                    }
+                                    className="text-xs cursor-pointer"
+                                >
+                                    <span className="flex items-center justify-between gap-2 w-full">
+                                        <span className="flex items-center gap-2 min-w-0">
+                                            <Archive className="size-3.5 text-amber-400 shrink-0" />
+                                            <span>Arquivadas</span>
+                                        </span>
+                                        <span className="font-mono text-[11px] text-muted-foreground">
+                                            {opportunities.filter((o) => o.is_archived).length}
+                                        </span>
+                                    </span>
+                                </DropdownMenuCheckboxItem>
+                                {selectedListFilters.length > 0 && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onSelect={() => setSelectedListFilters([])}
+                                            className="justify-center text-xs font-medium text-primary cursor-pointer"
+                                        >
+                                            Limpar seleção (mostrar todos)
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
 
                     {/* View Switcher (Kanban como padrão inicial) */}
@@ -837,6 +952,7 @@ export default function CrmIndex() {
                                                                 setSelectedOpportunity(op);
                                                             }}
                                                             onAdvanceStage={() => handleAdvanceStage(op)}
+                                                            onArchive={() => handleArchiveOpportunity(op.id)}
                                                         />
                                                     );
                                                 })
@@ -877,11 +993,23 @@ export default function CrmIndex() {
                                     <TableRow
                                         key={op.id}
                                         onClick={() => setSelectedOpportunity(op)}
-                                        className="hover:bg-surface-container/60 transition-colors cursor-pointer"
+                                        className={`transition-colors cursor-pointer ${
+                                            op.is_archived
+                                                ? 'bg-surface-container-low/40 opacity-85 hover:bg-surface-container/60'
+                                                : 'hover:bg-surface-container/60'
+                                        }`}
                                     >
                                         <TableCell>
-                                            <div className="font-mono font-bold text-primary text-xs">
-                                                {op.code}
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="font-mono font-bold text-primary text-xs">
+                                                    {op.code}
+                                                </span>
+                                                {op.is_archived && (
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                                        <Archive className="size-2.5" />
+                                                        Arquivada
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="font-medium text-on-surface text-xs leading-snug">
                                                 {op.client_name}
@@ -911,16 +1039,42 @@ export default function CrmIndex() {
                                             {op.sales_rep.name}
                                         </TableCell>
                                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                                            <ProposalSimulatorSheet
-                                                leadName={op.client_name}
-                                                initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
-                                                trigger={
-                                                    <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-white h-7">
-                                                        <Sun className="size-3 text-primary" />
-                                                        <span>Simular</span>
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                {op.is_archived ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleUnarchiveOpportunity(op.id)}
+                                                        className="gap-1 text-xs h-7 border-amber-500/40 text-amber-400 hover:bg-amber-500/15 hover:text-amber-300"
+                                                    >
+                                                        <ArchiveRestore className="size-3" />
+                                                        <span>Desarquivar</span>
                                                     </Button>
-                                                }
-                                            />
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => handleArchiveOpportunity(op.id)}
+                                                        title="Arquivar oportunidade"
+                                                        className="gap-1 text-xs h-7 text-on-surface-variant hover:text-amber-400 hover:bg-amber-500/10"
+                                                    >
+                                                        <Archive className="size-3" />
+                                                        <span>Arquivar</span>
+                                                    </Button>
+                                                )}
+                                                <ProposalSimulatorSheet
+                                                    leadName={op.client_name}
+                                                    initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
+                                                    trigger={
+                                                        <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-white h-7">
+                                                            <Sun className="size-3 text-primary" />
+                                                            <span>Simular</span>
+                                                        </Button>
+                                                    }
+                                                />
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))

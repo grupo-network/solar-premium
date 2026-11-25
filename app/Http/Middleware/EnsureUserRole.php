@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AccessControl;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -9,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserRole
 {
     /**
-     * Handle an incoming request and ensure the user is active and possesses an authorized role.
+     * Handle an incoming request and ensure the user is active and possesses an authorized role or module access.
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -30,18 +31,26 @@ class EnsureUserRole
             ]);
         }
 
-        // Se nenhum papel específico foi solicitado (apenas verificação de conta ativa)
-        if (empty($roles)) {
-            return $next($request);
-        }
-
         // Super Admin tem acesso irrestrito a todos os setores e módulos
         if ($user->isSuperAdmin()) {
             return $next($request);
         }
 
-        // Obtém o perfil configurado do usuário (padrão: member)
-        $userRole = $user->role ?? 'member';
+        $module = AccessControl::resolveModuleForRequest($request);
+
+        // Quando o usuário possui lista explícita de módulos configurada, ela governa o acesso aos módulos
+        if ($module !== null && is_array($user->allowed_modules)) {
+            if ($user->canAccessModule($module)) {
+                return $next($request);
+            }
+
+            abort(403, 'Acesso não autorizado para este módulo.');
+        }
+
+        // Se nenhum papel específico foi solicitado (apenas verificação de conta ativa)
+        if (empty($roles)) {
+            return $next($request);
+        }
 
         // Suporta lista de papéis separados por vírgula ou parâmetros múltiplos
         $allowedRoles = [];
@@ -54,7 +63,7 @@ class EnsureUserRole
             }
         }
 
-        if (in_array($userRole, $allowedRoles, true)) {
+        if ($user->hasRole($allowedRoles)) {
             return $next($request);
         }
 

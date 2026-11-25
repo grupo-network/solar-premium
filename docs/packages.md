@@ -255,7 +255,7 @@
 | Terceiro | transitiva | @babel/template | 7.29.7 | Generate an AST from a string template. | https://github.com/babel/babel | https://github.com/babel/babel |
 | Terceiro | transitiva | @babel/traverse | 7.29.8 | The Babel Traverse module maintains the overall tree state, and is responsible for replacing, removing, and adding nodes | https://github.com/babel/babel | https://github.com/babel/babel |
 | Terceiro | transitiva | @babel/types | 7.29.8 | Babel Types is a Lodash-esque utility library for AST nodes | https://github.com/babel/babel | https://github.com/babel/babel |
-| Terceiro | transitiva | @emnapi/wasi-threads | 1.2.1 | WASI threads proposal implementation in JavaScript | https://github.com/toyobayashi/emnapi | https://github.com/toyobayashi/emnapi |
+| Terceiro | transitiva | @emnapi/wasi-threads | 1.2.1 | Finalidade não descrita nos metadados locais. |  | — |
 | Terceiro | transitiva | @eslint-community/eslint-utils | 4.10.1 | Utilities for ESLint plugins. | https://github.com/eslint-community/eslint-utils | https://github.com/eslint-community/eslint-utils |
 | Terceiro | transitiva | eslint-visitor-keys | 3.4.3 | Constants and utilities about visitor keys to traverse AST. | https://github.com/eslint/js | https://github.com/eslint/js |
 | Terceiro | transitiva | @eslint-community/regexpp | 4.12.2 | Regular expression parser for ECMAScript. | https://github.com/eslint-community/regexpp | https://github.com/eslint-community/regexpp |

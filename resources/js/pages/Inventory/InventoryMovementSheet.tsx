@@ -14,7 +14,6 @@ import { ArrowDownLeft, ArrowUpRight, AlertTriangle, Building2, Warehouse, HelpC
 
 export interface InventoryItemOption {
     id: number;
-    code: string;
     description: string;
     unit: string;
     current_quantity: number;
@@ -160,281 +159,289 @@ export function InventoryMovementSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-lg bg-surface-container-low border-border-subtle text-on-surface overflow-y-auto">
-                <SheetHeader className="pb-4 border-b border-border-subtle/50">
-                    <div className="flex items-center gap-2">
-                        <div
-                            className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
-                                type === 'exit'
-                                    ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                                    : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                            }`}
-                        >
-                            {type === 'exit' ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownLeft className="w-5 h-5" />}
-                        </div>
-                        <div>
-                            <SheetTitle className="font-headline text-lg text-on-surface">
+            <SheetContent
+                side="right"
+                className="w-full sm:max-w-lg bg-surface border-l border-border-subtle p-6 overflow-y-auto"
+            >
+                <form onSubmit={handleSubmit} className="flex flex-col h-full space-y-6">
+                    <SheetHeader className="text-left space-y-2 border-b border-border-subtle/60 pb-4">
+                        <div className="flex items-center gap-2">
+                            <div
+                                className={`size-8 rounded-lg flex items-center justify-center ${
+                                    type === 'exit'
+                                        ? 'bg-amber-500/20 text-amber-400'
+                                        : 'bg-emerald-500/20 text-emerald-400'
+                                }`}
+                            >
+                                {type === 'exit' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
+                            </div>
+                            <SheetTitle className="font-headline text-xl text-on-surface">
                                 Registrar Movimentação
                             </SheetTitle>
-                            <SheetDescription className="text-xs text-on-surface-variant">
-                                Lançamento de entradas de compra ou saídas para usinas e canteiros
-                            </SheetDescription>
                         </div>
-                    </div>
-                </SheetHeader>
+                        <SheetDescription className="text-on-surface-variant text-sm font-sans">
+                            Lançamento de entradas de compra ou saídas para usinas e canteiros.
+                        </SheetDescription>
+                    </SheetHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-4 py-4">
                     {errorMessage && (
-                        <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive text-xs flex items-center gap-2">
+                        <div
+                            role="alert"
+                            className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm flex items-center gap-2"
+                        >
                             <AlertTriangle className="w-4 h-4 shrink-0" />
                             <span>{errorMessage}</span>
                         </div>
                     )}
 
-                    {/* Alternador de Tipo de Movimentação */}
-                    <div className="grid grid-cols-2 gap-2 p-1 bg-surface-container-lowest rounded-lg border border-border-subtle">
-                        <button
-                            type="button"
-                            onClick={() => setType('exit')}
-                            className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-                                type === 'exit'
-                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                                    : 'text-on-surface-variant hover:text-on-surface'
-                            }`}
-                        >
-                            <ArrowUpRight className="w-4 h-4" />
-                            Saída / Retirada
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setType('entry')}
-                            className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-                                type === 'entry'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                                    : 'text-on-surface-variant hover:text-on-surface'
-                            }`}
-                        >
-                            <ArrowDownLeft className="w-4 h-4" />
-                            Entrada / Compra
-                        </button>
-                    </div>
-
-                    {/* Seleção do Insumo */}
-                    <div className="space-y-1.5">
-                        <Label htmlFor="mov-item" className="text-xs font-medium text-on-surface-variant">
-                            Insumo do Almoxarifado <span className="text-primary-container">*</span>
-                        </Label>
-                        <select
-                            id="mov-item"
-                            value={selectedItemId}
-                            onChange={(e) => setSelectedItemId(Number(e.target.value))}
-                            className="w-full h-9 rounded-md bg-surface-container-lowest border border-border-subtle px-3 py-1 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
-                        >
-                            {items.map((i) => (
-                                <option key={i.id} value={i.id} className="bg-surface-container text-on-surface">
-                                    [{i.code}] {i.description} (Saldo: {i.current_quantity} {i.unit})
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    {/* Cartão de Saldo Atual do Item Selecionado */}
-                    {currentSelectedItem && (
-                        <div className="p-3 rounded-lg bg-surface-container-lowest/70 border border-border-subtle/40 flex items-center justify-between text-xs">
-                            <span className="text-on-surface-variant">Saldo Disponível no Galpão:</span>
-                            <span className="font-mono font-semibold text-on-surface">
-                                {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
-                            </span>
+                    <div className="space-y-4 flex-1">
+                        {/* Alternador de Tipo de Movimentação */}
+                        <div className="grid grid-cols-2 gap-2 p-1 bg-surface-container-low rounded-lg border border-border-subtle">
+                            <button
+                                type="button"
+                                onClick={() => setType('exit')}
+                                className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
+                                    type === 'exit'
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                                        : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                            >
+                                <ArrowUpRight className="w-4 h-4" />
+                                Saída / Retirada
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setType('entry')}
+                                className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
+                                    type === 'entry'
+                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
+                                        : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                            >
+                                <ArrowDownLeft className="w-4 h-4" />
+                                Entrada / Compra
+                            </button>
                         </div>
-                    )}
 
-                    {/* Quantidade */}
-                    <div className="space-y-1.5">
-                        <Label htmlFor="mov-qty" className="text-xs font-medium text-on-surface-variant">
-                            Quantidade a Movimentar <span className="text-primary-container">*</span>
-                        </Label>
-                        <Input
-                            id="mov-qty"
-                            type="number"
-                            step="any"
-                            min="0.0001"
-                            value={quantity}
-                            onChange={(e) => setQuantity(e.target.value)}
-                            placeholder="0"
-                            className={`bg-surface-container-lowest border-border-subtle text-on-surface font-mono ${
-                                isExitExceedingBalance ? 'border-destructive focus-visible:ring-destructive' : ''
-                            }`}
-                            required
-                        />
-                        {isExitExceedingBalance && (
-                            <p className="text-[11px] text-destructive flex items-center gap-1">
-                                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                Quantidade excede o saldo atual ({currentSelectedItem?.current_quantity} {currentSelectedItem?.unit}). Saldo negativo é bloqueado!
-                            </p>
+                        {/* Seleção do Insumo */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="mov-item" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                Insumo do Almoxarifado <span className="text-amber-500">*</span>
+                            </Label>
+                            <select
+                                id="mov-item"
+                                value={selectedItemId}
+                                onChange={(e) => setSelectedItemId(Number(e.target.value))}
+                                className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
+                            >
+                                {items.map((i) => (
+                                    <option key={i.id} value={i.id} className="bg-surface-container-high text-on-surface">
+                                        #{i.id} - {i.description} (Saldo: {i.current_quantity} {i.unit})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Cartão de Saldo Atual do Item Selecionado */}
+                        {currentSelectedItem && (
+                            <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
+                                <span className="text-on-surface-variant">Saldo Disponível no Galpão</span>
+                                <span className="font-mono font-bold text-on-surface">
+                                    {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Quantidade */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor="mov-qty" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                Quantidade a Movimentar <span className="text-amber-500">*</span>
+                            </Label>
+                            <Input
+                                id="mov-qty"
+                                type="number"
+                                step="any"
+                                min="0.0001"
+                                value={quantity}
+                                onChange={(e) => setQuantity(e.target.value)}
+                                placeholder="0"
+                                className={`bg-surface-container-low border-border-subtle text-on-surface font-mono ${
+                                    isExitExceedingBalance ? 'border-destructive focus-visible:ring-destructive' : ''
+                                }`}
+                                required
+                            />
+                            {isExitExceedingBalance && (
+                                <p className="text-[11px] text-destructive flex items-center gap-1">
+                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                    Quantidade excede o saldo atual ({currentSelectedItem?.current_quantity} {currentSelectedItem?.unit}). Saldo negativo é bloqueado!
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Campos específicos para ENTRADA */}
+                        {type === 'entry' && (
+                            <div className="space-y-3 pt-2 border-t border-border-subtle/40">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="mov-cost" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                        Custo Unitário de Entrada (R$)
+                                    </Label>
+                                    <Input
+                                        id="mov-cost"
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        value={unitCost}
+                                        onChange={(e) => setUnitCost(e.target.value)}
+                                        placeholder="0.00"
+                                        className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
+                                    />
+                                    <p className="text-[11px] text-on-surface-variant/80">
+                                        O sistema recalculará o custo médio ponderado do estoque automaticamente.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="mov-supplier" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                            Fornecedor
+                                        </Label>
+                                        <Input
+                                            id="mov-supplier"
+                                            value={supplier}
+                                            onChange={(e) => setSupplier(e.target.value)}
+                                            placeholder="Ex: Prysmian Brasil"
+                                            className="bg-surface-container-low border-border-subtle text-on-surface"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="mov-invoice" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                            Número da NF
+                                        </Label>
+                                        <Input
+                                            id="mov-invoice"
+                                            value={invoiceNumber}
+                                            onChange={(e) => setInvoiceNumber(e.target.value)}
+                                            placeholder="NF-e 12345"
+                                            className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Campos específicos para SAÍDA / RETIRADA */}
+                        {type === 'exit' && (
+                            <div className="space-y-3 pt-2 border-t border-border-subtle/40">
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                        Destino da Retirada <span className="text-amber-500">*</span>
+                                    </Label>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setDestinationType('project')}
+                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                                destinationType === 'project'
+                                                    ? 'bg-primary-container/20 border-primary-container text-primary-container'
+                                                    : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
+                                            }`}
+                                        >
+                                            <Building2 className="w-4 h-4" />
+                                            <span>Usina Solar</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDestinationType('internal')}
+                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                                destinationType === 'internal'
+                                                    ? 'bg-primary-container/20 border-primary-container text-primary-container'
+                                                    : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
+                                            }`}
+                                        >
+                                            <Warehouse className="w-4 h-4" />
+                                            <span>Galpão</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDestinationType('other')}
+                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                                destinationType === 'other'
+                                                    ? 'bg-primary-container/20 border-primary-container text-primary-container'
+                                                    : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
+                                            }`}
+                                        >
+                                            <HelpCircle className="w-4 h-4" />
+                                            <span>Outro Fim</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Destino: USINA ATIVA */}
+                                {destinationType === 'project' && (
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="mov-proj" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                            Projeto / Usina Ativa <span className="text-amber-500">*</span>
+                                        </Label>
+                                        <select
+                                            id="mov-proj"
+                                            value={projectId}
+                                            onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : '')}
+                                            className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                            required
+                                        >
+                                            <option value="" className="bg-surface-container-high text-on-surface">
+                                                Selecione uma usina...
+                                            </option>
+                                            {projects.map((p) => (
+                                                <option key={p.id} value={p.id} className="bg-surface-container-high text-on-surface">
+                                                    [{p.code}] {p.client_name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <p className="text-[11px] text-on-surface-variant/80">
+                                            O custo de material será alocado diretamente no balanço da obra.
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* Destino: OUTRO FIM */}
+                                {destinationType === 'other' && (
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="mov-other-notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                            Justificativa Obrigatória <span className="text-amber-500">*</span>
+                                        </Label>
+                                        <textarea
+                                            id="mov-other-notes"
+                                            rows={3}
+                                            value={otherNotes}
+                                            onChange={(e) => setOtherNotes(e.target.value)}
+                                            placeholder="Especifique detalhadamente a finalidade desta saída de insumo..."
+                                            className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
+                                            required
+                                        />
+                                    </div>
+                                )}
+                            </div>
                         )}
                     </div>
 
-                    {/* Campos específicos para ENTRADA */}
-                    {type === 'entry' && (
-                        <div className="space-y-3 pt-1 border-t border-border-subtle/40">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="mov-cost" className="text-xs font-medium text-on-surface-variant">
-                                    Custo Unitário de Entrada (R$)
-                                </Label>
-                                <Input
-                                    id="mov-cost"
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    value={unitCost}
-                                    onChange={(e) => setUnitCost(e.target.value)}
-                                    placeholder="0.00"
-                                    className="bg-surface-container-lowest border-border-subtle text-on-surface"
-                                />
-                                <p className="text-[10px] text-on-surface-variant">
-                                    O sistema recalculará o custo médio ponderado do estoque automaticamente.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="mov-supplier" className="text-xs font-medium text-on-surface-variant">
-                                        Fornecedor
-                                    </Label>
-                                    <Input
-                                        id="mov-supplier"
-                                        value={supplier}
-                                        onChange={(e) => setSupplier(e.target.value)}
-                                        placeholder="Ex: Prysmian Brasil"
-                                        className="bg-surface-container-lowest border-border-subtle text-on-surface"
-                                    />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="mov-invoice" className="text-xs font-medium text-on-surface-variant">
-                                        Número da NF
-                                    </Label>
-                                    <Input
-                                        id="mov-invoice"
-                                        value={invoiceNumber}
-                                        onChange={(e) => setInvoiceNumber(e.target.value)}
-                                        placeholder="NF-e 12345"
-                                        className="bg-surface-container-lowest border-border-subtle text-on-surface"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Campos específicos para SAÍDA / RETIRADA */}
-                    {type === 'exit' && (
-                        <div className="space-y-3 pt-1 border-t border-border-subtle/40">
-                            <div className="space-y-1.5">
-                                <Label className="text-xs font-medium text-on-surface-variant">
-                                    Destino da Retirada <span className="text-primary-container">*</span>
-                                </Label>
-                                <div className="grid grid-cols-3 gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setDestinationType('project')}
-                                        className={`p-2 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
-                                            destinationType === 'project'
-                                                ? 'bg-primary-container/20 border-primary-container text-primary-container'
-                                                : 'bg-surface-container-lowest border-border-subtle text-on-surface-variant hover:text-on-surface'
-                                        }`}
-                                    >
-                                        <Building2 className="w-4 h-4" />
-                                        <span>Usina Solar</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDestinationType('internal')}
-                                        className={`p-2 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
-                                            destinationType === 'internal'
-                                                ? 'bg-primary-container/20 border-primary-container text-primary-container'
-                                                : 'bg-surface-container-lowest border-border-subtle text-on-surface-variant hover:text-on-surface'
-                                        }`}
-                                    >
-                                        <Warehouse className="w-4 h-4" />
-                                        <span>Galpão</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDestinationType('other')}
-                                        className={`p-2 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
-                                            destinationType === 'other'
-                                                ? 'bg-primary-container/20 border-primary-container text-primary-container'
-                                                : 'bg-surface-container-lowest border-border-subtle text-on-surface-variant hover:text-on-surface'
-                                        }`}
-                                    >
-                                        <HelpCircle className="w-4 h-4" />
-                                        <span>Outro Fim</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Destino: USINA ATIVA */}
-                            {destinationType === 'project' && (
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="mov-proj" className="text-xs font-medium text-on-surface-variant">
-                                        Projeto / Usina Ativa (Apropriação de Custo) <span className="text-primary-container">*</span>
-                                    </Label>
-                                    <select
-                                        id="mov-proj"
-                                        value={projectId}
-                                        onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : '')}
-                                        className="w-full h-9 rounded-md bg-surface-container-lowest border border-border-subtle px-3 py-1 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
-                                        required
-                                    >
-                                        <option value="">Selecione uma usina...</option>
-                                        {projects.map((p) => (
-                                            <option key={p.id} value={p.id} className="bg-surface-container text-on-surface">
-                                                [{p.code}] {p.client_name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <p className="text-[10px] text-on-surface-variant">
-                                        O custo de material será alocado diretamente no balanço da obra.
-                                    </p>
-                                </div>
-                            )}
-
-                            {/* Destino: OUTRO FIM */}
-                            {destinationType === 'other' && (
-                                <div className="space-y-1.5">
-                                    <Label htmlFor="mov-other-notes" className="text-xs font-medium text-on-surface-variant">
-                                        Justificativa Obrigatória <span className="text-primary-container">*</span>
-                                    </Label>
-                                    <textarea
-                                        id="mov-other-notes"
-                                        rows={3}
-                                        value={otherNotes}
-                                        onChange={(e) => setOtherNotes(e.target.value)}
-                                        placeholder="Especifique detalhadamente a finalidade desta saída de insumo..."
-                                        className="w-full rounded-md bg-surface-container-lowest border border-border-subtle p-3 text-xs text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
-                                        required
-                                    />
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    <SheetFooter className="pt-4 border-t border-border-subtle/50 flex items-center justify-end gap-2">
+                    <SheetFooter className="border-t border-border-subtle/60 pt-4 flex sm:justify-between items-center gap-2">
                         <Button
                             type="button"
-                            variant="glass"
-                            size="sm"
+                            variant="ghost"
                             onClick={() => onOpenChange(false)}
                             disabled={loading}
+                            className="text-on-surface-variant hover:text-on-surface"
                         >
                             Cancelar
                         </Button>
                         <Button
                             type="submit"
                             variant={type === 'exit' ? 'sunrise' : 'emerald'}
-                            size="sm"
                             disabled={loading || isExitExceedingBalance}
+                            className="gap-2"
                         >
-                            {loading ? 'Processando...' : 'Confirmar Movimentação'}
+                            <span>{loading ? 'Processando...' : 'Confirmar Movimentação'}</span>
                         </Button>
                     </SheetFooter>
                 </form>

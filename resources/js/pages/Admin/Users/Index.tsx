@@ -38,7 +38,12 @@ import {
     AlertTriangle,
 } from 'lucide-react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { UserSheet, type AdminUser, type RoleOption } from './UserSheet';
+import {
+    UserSheet,
+    type AdminUser,
+    type RoleOption,
+    type ModuleOption,
+} from './UserSheet';
 
 interface UsersIndexProps {
     users: AdminUser[];
@@ -55,12 +60,14 @@ interface UsersIndexProps {
         status: string;
     };
     availableRoles: RoleOption[];
+    availableModules: ModuleOption[];
 }
 
 export default function UsersIndex({
     users,
     filters,
     availableRoles,
+    availableModules = [],
 }: UsersIndexProps) {
     const { auth } = usePage().props as any;
     const currentUserId = auth?.user?.id;
@@ -365,8 +372,17 @@ export default function UsersIndex({
                                             </div>
                                         </TableCell>
 
-                                        {/* Função */}
-                                        <TableCell>{getRoleBadge(user.role)}</TableCell>
+                                        {/* Função / Perfis e Módulos */}
+                                        <TableCell>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {(user.roles?.length ? user.roles : [user.role]).map((r) => (
+                                                    <span key={r}>{getRoleBadge(r)}</span>
+                                                ))}
+                                                <span className="text-[11px] text-on-surface-variant/80 font-mono">
+                                                    • {(user.allowed_modules ?? []).length} módulo(s)
+                                                </span>
+                                            </div>
+                                        </TableCell>
 
                                         {/* Telefone */}
                                         <TableCell>
@@ -447,6 +463,7 @@ export default function UsersIndex({
                 onOpenChange={setIsSheetOpen}
                 userToEdit={editingUser}
                 availableRoles={availableRoles}
+                availableModules={availableModules}
             />
 
             {/* Modal de Confirmação de Exclusão */}

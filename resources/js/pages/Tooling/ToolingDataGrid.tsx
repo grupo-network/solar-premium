@@ -23,7 +23,6 @@ import {
 
 export interface ToolItemData {
     id: number;
-    patrimony_code: string;
     name: string;
     category: string;
     serial_number?: string;
@@ -71,12 +70,16 @@ export function ToolingDataGrid({
     }, [tools]);
 
     const filteredTools = useMemo(() => {
+        const normalizedSearch = searchTerm.trim().toLowerCase();
+        const normalizedIdSearch = normalizedSearch.replace(/^#/, '');
+
         return tools.filter((tool) => {
             const matchesSearch =
-                tool.patrimony_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                tool.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (tool.serial_number && tool.serial_number.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                (tool.current_holder_name && tool.current_holder_name.toLowerCase().includes(searchTerm.toLowerCase()));
+                normalizedSearch === '' ||
+                String(tool.id).includes(normalizedIdSearch) ||
+                tool.name.toLowerCase().includes(normalizedSearch) ||
+                (tool.serial_number && tool.serial_number.toLowerCase().includes(normalizedSearch)) ||
+                (tool.current_holder_name && tool.current_holder_name.toLowerCase().includes(normalizedSearch));
 
             const matchesCategory =
                 selectedCategory === 'todos' || tool.category === selectedCategory;
@@ -110,7 +113,7 @@ export function ToolingDataGrid({
                     <Input
                         ref={searchInputRef}
                         type="text"
-                        placeholder="Buscar por código, nome, serial ou encarregado... (Pressione '/' para buscar)"
+                        placeholder="Buscar por ID, nome, serial ou encarregado... (Pressione '/' para buscar)"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="pl-9 bg-surface-container-high border-border-subtle text-on-surface text-sm"
@@ -189,15 +192,17 @@ export function ToolingDataGrid({
             </div>
 
             {/* Tabela em Largura Total */}
-            <div className="rounded-xl border border-border-subtle bg-surface-container-low overflow-hidden shadow-sm">
+            <div
+                tabIndex={0}
+                role="region"
+                aria-label="Catálogo de ferramentas"
+                className="rounded-xl border border-border-subtle bg-surface-container-low overflow-x-auto shadow-sm"
+            >
                 <Table className="w-full">
                     <TableHeader className="bg-surface-container-high/60 border-b border-border-subtle">
                         <TableRow className="hover:bg-transparent border-border-subtle">
-                            <TableHead className="w-16 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
+                            <TableHead className="w-20 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
                                 ID
-                            </TableHead>
-                            <TableHead className="w-32 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
-                                Patrimônio
                             </TableHead>
                             <TableHead className="font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
                                 Ferramenta / Ativo
@@ -223,14 +228,14 @@ export function ToolingDataGrid({
                         {filteredTools.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={8}
+                                    colSpan={7}
                                     className="h-44 text-center text-on-surface-variant"
                                 >
                                     <div className="flex flex-col items-center justify-center gap-2">
                                         <Wrench className="w-8 h-8 text-on-surface-variant/40" />
                                         <p className="text-sm font-medium">Nenhuma ferramenta encontrada</p>
                                         <p className="text-xs text-on-surface-variant/70">
-                                            Ajuste os filtros de busca ou cadastre uma nova ferramenta patrimonial.
+                                            Ajuste os filtros de busca ou cadastre uma nova ferramenta.
                                         </p>
                                     </div>
                                 </TableCell>
@@ -241,15 +246,10 @@ export function ToolingDataGrid({
                                     key={tool.id}
                                     className="border-b border-border-subtle/40 hover:bg-surface-container-high/40 transition-colors"
                                 >
-                                    {/* Coluna ID explícita (contrato CRUD do Design System) */}
-                                    <TableCell className="font-mono text-xs text-on-surface-variant/80 font-medium">
-                                        #{tool.id}
-                                    </TableCell>
-
-                                    {/* Código Patrimonial */}
+                                    {/* Coluna ID explícita gerada automaticamente pelo sistema */}
                                     <TableCell>
                                         <span className="font-mono text-xs font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-md border border-primary-container/20">
-                                            {tool.patrimony_code}
+                                            #{tool.id}
                                         </span>
                                     </TableCell>
 

@@ -8,9 +8,8 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FileSpreadsheet, Upload, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import { FileSpreadsheet, Upload, Download, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
 import {
-    Table,
     TableBody,
     TableCell,
     TableHead,
@@ -19,10 +18,10 @@ import {
 } from '@/components/ui/table';
 
 interface ParsedImportRow {
-    code: string;
     description: string;
     category: string;
     unit: string;
+    current_quantity: number;
     minimum_quantity: number;
     average_unit_cost: number;
     isValid: boolean;
@@ -35,11 +34,28 @@ interface InventoryImportModalProps {
     onImportBatch: (rows: any[]) => Promise<number | void>;
 }
 
-const SAMPLE_CSV = `code;description;category;unit;minimum_quantity;average_unit_cost
-CAB-SOLAR-001;Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;100;4.50
-DISJ-DC-32A;Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;20;55.00
-MC4-PAR-EVO;Conector MC4 Par Stäubli;Conectores e Terminais;un;50;3.80
-ESTR-SOLAR-TELHA;Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;15;180.00`;
+const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost
+Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50
+Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00
+Conector MC4 Par Stäubli;Conectores e Terminais;un;80;50;3.80
+Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;35;15;180.00`;
+
+function parseLocalizedNumber(raw: string | undefined): number {
+    if (!raw) {
+        return 0;
+    }
+
+    const cleaned = raw.trim();
+    if (!cleaned) {
+        return 0;
+    }
+
+    if (cleaned.includes('.') && cleaned.includes(',')) {
+        return parseFloat(cleaned.replace(/\./g, '').replace(',', '.'));
+    }
+
+    return parseFloat(cleaned.replace(',', '.'));
+}
 
 export function InventoryImportModal({
     open,
@@ -54,7 +70,12 @@ export function InventoryImportModal({
 
     const parseCsvText = (text: string) => {
         setErrorMessage(null);
-        const lines = text.trim().split('\n').map((l) => l.trim()).filter(Boolean);
+        const lines = text
+            .replace(/^\uFEFF/, '')
+            .trim()
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
         if (lines.length < 2) {
             setErrorMessage('O arquivo deve conter ao menos a linha de cabeçalho e uma linha de dados.');
             return;
@@ -63,10 +84,19 @@ export function InventoryImportModal({
         const delimiter = lines[0].includes(';') ? ';' : ',';
         const headers = lines[0].split(delimiter).map((h) => h.trim().toLowerCase());
 
-        const codeIdx = headers.findIndex((h) => h.includes('cod') || h.includes('sku'));
         const descIdx = headers.findIndex((h) => h.includes('desc') || h.includes('nome'));
         const catIdx = headers.findIndex((h) => h.includes('cat'));
         const unitIdx = headers.findIndex((h) => h.includes('unid') || h.includes('unit'));
+        const currentQtyIdx = headers.findIndex(
+            (h) =>
+                !h.includes('min') &&
+                (h.includes('saldo') ||
+                    h.includes('current') ||
+                    h.includes('atual') ||
+                    h.includes('qtd') ||
+                    h.includes('quant') ||
+                    h.includes('estoque'))
+        );
         const minIdx = headers.findIndex((h) => h.includes('min'));
         const costIdx = headers.findIndex((h) => h.includes('cust') || h.includes('preco') || h.includes('cost'));
 
@@ -74,23 +104,36 @@ export function InventoryImportModal({
 
         for (let i = 1; i < lines.length; i++) {
             const cols = lines[i].split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-            const code = codeIdx >= 0 ? cols[codeIdx] : cols[0];
-            const description = descIdx >= 0 ? cols[descIdx] : cols[1];
+            const description = descIdx >= 0 ? cols[descIdx] : cols[0];
             const category = catIdx >= 0 && cols[catIdx] ? cols[catIdx] : 'Geral';
             const unit = unitIdx >= 0 && cols[unitIdx] ? cols[unitIdx].toLowerCase() : 'un';
-            const minQty = minIdx >= 0 ? parseFloat(cols[minIdx].replace(',', '.')) : 0;
-            const cost = costIdx >= 0 ? parseFloat(cols[costIdx].replace(',', '.')) : 0;
+            const currentQty = currentQtyIdx >= 0 ? parseLocalizedNumber(cols[currentQtyIdx]) : 0;
+            const minQty = minIdx >= 0 ? parseLocalizedNumber(cols[minIdx]) : 0;
+            const cost = costIdx >= 0 ? parseLocalizedNumber(cols[costIdx]) : 0;
 
-            const isValid = Boolean(code && description);
+            const safeCurrentQty = isNaN(currentQty) ? 0 : currentQty;
+            const safeMinQty = isNaN(minQty) ? 0 : minQty;
+            const safeCost = isNaN(cost) ? 0 : cost;
+
+            const error = !description
+                ? 'Descrição ausente'
+                : safeCurrentQty < 0
+                ? 'Saldo negativo'
+                : safeMinQty < 0
+                ? 'Mínimo negativo'
+                : safeCost < 0
+                ? 'Custo negativo'
+                : undefined;
+
             rows.push({
-                code: code || '',
                 description: description || '',
                 category: category || 'Geral',
                 unit: unit || 'un',
-                minimum_quantity: isNaN(minQty) ? 0 : minQty,
-                average_unit_cost: isNaN(cost) ? 0 : cost,
-                isValid,
-                error: !code ? 'Código ausente' : !description ? 'Descrição ausente' : undefined,
+                current_quantity: safeCurrentQty,
+                minimum_quantity: safeMinQty,
+                average_unit_cost: safeCost,
+                isValid: !error,
+                error,
             });
         }
 
@@ -113,10 +156,10 @@ export function InventoryImportModal({
 
     const handleConfirmImport = async () => {
         const validItems = parsedRows.filter((r) => r.isValid).map((r) => ({
-            code: r.code,
             description: r.description,
             category: r.category,
             unit: r.unit,
+            current_quantity: r.current_quantity,
             minimum_quantity: r.minimum_quantity,
             average_unit_cost: r.average_unit_cost,
         }));
@@ -140,51 +183,64 @@ export function InventoryImportModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl bg-surface-container-low border-border-subtle text-on-surface">
-                <DialogHeader>
-                    <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container border border-primary-container/30">
+            <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-3xl min-w-0 bg-surface-container-low border-border-subtle text-on-surface">
+                <DialogHeader className="min-w-0">
+                    <div className="flex items-center gap-2 pr-6">
+                        <div className="w-9 h-9 shrink-0 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container border border-primary-container/30">
                             <FileSpreadsheet className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <DialogTitle className="font-headline text-lg text-on-surface">
                                 Importação de Insumos em Lote
                             </DialogTitle>
                             <DialogDescription className="text-xs text-on-surface-variant">
-                                Carregue planilha CSV ou cole dados tabulares para cadastro massivo
+                                Carregue planilha CSV ou cole dados tabulares; o ID numérico único será gerado automaticamente
                             </DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
 
                 {errorMessage && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive text-xs flex items-center gap-2">
+                    <div
+                        role="alert"
+                        className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive text-xs flex items-center gap-2 min-w-0"
+                    >
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         <span>{errorMessage}</span>
                     </div>
                 )}
 
                 {!hasParsed ? (
-                    <div className="space-y-4 py-2">
-                        <div className="flex items-center justify-between">
+                    <div className="space-y-4 py-2 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <label className="text-xs font-medium text-on-surface-variant">
                                 Arquivo de Planilha (.CSV)
                             </label>
-                            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-primary-container hover:bg-surface-container-high transition-colors">
-                                <Upload className="w-3.5 h-3.5" />
-                                Escolher Arquivo
-                                <input
-                                    type="file"
-                                    accept=".csv,text/csv,text/plain"
-                                    onChange={handleFileUpload}
-                                    className="hidden"
-                                />
-                            </label>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                    href="/exemplo-importacao-insumos.csv"
+                                    download="exemplo-importacao-insumos.csv"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-lowest border border-border-subtle text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                >
+                                    <Download className="w-3.5 h-3.5" />
+                                    Baixar Modelo (.CSV)
+                                </a>
+                                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-primary-container hover:bg-surface-container-high transition-colors">
+                                    <Upload className="w-3.5 h-3.5" />
+                                    Escolher Arquivo
+                                    <input
+                                        type="file"
+                                        accept=".csv,text/csv,text/plain"
+                                        onChange={handleFileUpload}
+                                        className="hidden"
+                                    />
+                                </label>
+                            </div>
                         </div>
 
                         <div className="space-y-1.5">
                             <label className="text-xs font-medium text-on-surface-variant flex items-center gap-1.5">
-                                <FileText className="w-3.5 h-3.5" />
+                                <FileText className="w-3.5 h-3.5 shrink-0" />
                                 Ou cole dados no formato delimitado (ponto e vírgula ou vírgula):
                             </label>
                             <textarea
@@ -206,8 +262,8 @@ export function InventoryImportModal({
                         </Button>
                     </div>
                 ) : (
-                    <div className="space-y-3 py-2">
-                        <div className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle">
+                    <div className="space-y-3 py-2 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle">
                             <span className="text-on-surface-variant">
                                 Total Identificado: <strong className="text-on-surface">{parsedRows.length} linhas</strong>
                             </span>
@@ -223,29 +279,46 @@ export function InventoryImportModal({
                             </div>
                         </div>
 
-                        <div className="max-h-60 overflow-y-auto rounded-lg border border-border-subtle bg-surface-container-lowest">
-                            <Table className="text-xs">
-                                <TableHeader>
-                                    <TableRow className="border-border-subtle/50">
-                                        <TableHead className="text-on-surface-variant">Código</TableHead>
-                                        <TableHead className="text-on-surface-variant">Descrição</TableHead>
-                                        <TableHead className="text-on-surface-variant">Categoria</TableHead>
-                                        <TableHead className="text-on-surface-variant">Unid</TableHead>
-                                        <TableHead className="text-on-surface-variant text-right">Est. Mín</TableHead>
-                                        <TableHead className="text-on-surface-variant text-right">Custo (R$)</TableHead>
-                                        <TableHead className="text-on-surface-variant text-center">Status</TableHead>
+                        <div
+                            tabIndex={0}
+                            role="region"
+                            aria-label="Pré-visualização dos insumos importados"
+                            className="max-h-72 w-full overflow-auto rounded-lg border border-border-subtle bg-surface-container-lowest"
+                        >
+                            <table className="w-full caption-bottom text-xs text-left border-collapse">
+                                <TableHeader className="sticky top-0 z-10 bg-surface-container-lowest">
+                                    <TableRow className="border-border-subtle/50 hover:bg-transparent">
+                                        <TableHead className="h-9 px-3 text-on-surface-variant">Descrição</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant">Categoria</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-center">Unid</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Saldo Atual</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Est. Mín</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Custo (R$)</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-center">Status</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {parsedRows.map((row, idx) => (
                                         <TableRow key={idx} className="border-border-subtle/30">
-                                            <TableCell className="font-mono font-medium">{row.code || '-'}</TableCell>
-                                            <TableCell className="max-w-[160px] truncate">{row.description || '-'}</TableCell>
-                                            <TableCell>{row.category}</TableCell>
-                                            <TableCell className="uppercase">{row.unit}</TableCell>
-                                            <TableCell className="text-right">{row.minimum_quantity}</TableCell>
-                                            <TableCell className="text-right">{row.average_unit_cost.toFixed(2)}</TableCell>
-                                            <TableCell className="text-center">
+                                            <TableCell className="px-3 py-2.5 max-w-[200px] truncate" title={row.description}>
+                                                {row.description || '-'}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-on-surface-variant">
+                                                {row.category}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center font-mono uppercase">
+                                                {row.unit}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-right font-mono font-semibold text-emerald-400 whitespace-nowrap">
+                                                {row.current_quantity}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
+                                                {row.minimum_quantity}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
+                                                {row.average_unit_cost.toFixed(2)}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 text-center whitespace-nowrap">
                                                 {row.isValid ? (
                                                     <span className="text-[10px] text-emerald-400 font-semibold">OK</span>
                                                 ) : (
@@ -257,12 +330,12 @@ export function InventoryImportModal({
                                         </TableRow>
                                     ))}
                                 </TableBody>
-                            </Table>
+                            </table>
                         </div>
                     </div>
                 )}
 
-                <DialogFooter className="pt-3 border-t border-border-subtle/50 flex items-center justify-between">
+                <DialogFooter className="pt-3 border-t border-border-subtle/50 flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 min-w-0">
                     {hasParsed ? (
                         <Button
                             type="button"
@@ -274,9 +347,9 @@ export function InventoryImportModal({
                             Voltar ao Editor
                         </Button>
                     ) : (
-                        <div />
+                        <div className="hidden sm:block" />
                     )}
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                         <Button
                             type="button"
                             variant="glass"

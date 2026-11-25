@@ -14,7 +14,6 @@ import { Wrench, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface ToolFormData {
     id?: number;
-    patrimony_code: string;
     name: string;
     category: string;
     serial_number?: string;
@@ -45,7 +44,6 @@ export function ToolSheet({
     toolToEdit,
     onSave,
 }: ToolSheetProps) {
-    const [patrimonyCode, setPatrimonyCode] = useState('');
     const [name, setName] = useState('');
     const [category, setCategory] = useState(TOOL_CATEGORIES[0]);
     const [serialNumber, setSerialNumber] = useState('');
@@ -56,14 +54,12 @@ export function ToolSheet({
 
     useEffect(() => {
         if (toolToEdit) {
-            setPatrimonyCode(toolToEdit.patrimony_code || '');
             setName(toolToEdit.name || '');
             setCategory(toolToEdit.category || TOOL_CATEGORIES[0]);
             setSerialNumber(toolToEdit.serial_number || '');
             setStatus(toolToEdit.status || 'available');
             setNotes(toolToEdit.notes || '');
         } else {
-            setPatrimonyCode('');
             setName('');
             setCategory(TOOL_CATEGORIES[0]);
             setSerialNumber('');
@@ -77,11 +73,6 @@ export function ToolSheet({
         e.preventDefault();
         setErrorMessage(null);
 
-        if (!patrimonyCode.trim()) {
-            setErrorMessage('O código patrimonial (ex: FER-001) é obrigatório.');
-            return;
-        }
-
         if (!name.trim()) {
             setErrorMessage('O nome da ferramenta é obrigatório.');
             return;
@@ -91,7 +82,6 @@ export function ToolSheet({
         try {
             await onSave({
                 id: toolToEdit?.id,
-                patrimony_code: patrimonyCode.trim().toUpperCase(),
                 name: name.trim(),
                 category,
                 serial_number: serialNumber.trim() || undefined,
@@ -123,7 +113,7 @@ export function ToolSheet({
                                 <Wrench className="w-4 h-4" />
                             </div>
                             <SheetTitle className="font-headline text-xl text-on-surface">
-                                {toolToEdit ? 'Editar Ferramenta Patrimonial' : 'Nova Ferramenta no Patrimônio'}
+                                {toolToEdit ? 'Editar Ferramenta' : 'Nova Ferramenta'}
                             </SheetTitle>
                         </div>
                         <SheetDescription className="text-on-surface-variant text-sm font-sans">
@@ -132,26 +122,28 @@ export function ToolSheet({
                     </SheetHeader>
 
                     {errorMessage && (
-                        <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm flex items-center gap-2">
+                        <div
+                            role="alert"
+                            className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-sm flex items-center gap-2"
+                        >
                             <AlertCircle className="w-4 h-4 shrink-0" />
                             <span>{errorMessage}</span>
                         </div>
                     )}
 
                     <div className="space-y-4 flex-1">
-                        {/* Código Patrimonial */}
-                        <div className="space-y-1.5">
-                            <Label htmlFor="patrimonyCode" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Código Patrimonial <span className="text-amber-500">*</span>
-                            </Label>
-                            <Input
-                                id="patrimonyCode"
-                                placeholder="Ex: FER-001, MC4-012"
-                                value={patrimonyCode}
-                                onChange={(e) => setPatrimonyCode(e.target.value)}
-                                className="bg-surface-container-low border-border-subtle text-on-surface font-mono uppercase"
-                                required
-                            />
+                        {/* ID numérico único do sistema */}
+                        <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
+                            <span className="text-on-surface-variant">ID Numérico do Sistema</span>
+                            {toolToEdit?.id ? (
+                                <span className="font-mono font-bold text-primary-container">
+                                    #{toolToEdit.id}
+                                </span>
+                            ) : (
+                                <span className="text-[11px] text-on-surface-variant/80">
+                                    Gerado automaticamente ao cadastrar
+                                </span>
+                            )}
                         </div>
 
                         {/* Nome da Ferramenta */}

@@ -31,26 +31,35 @@ export function AppSidebar() {
     const page = usePage();
     const { toggleSidebar, state } = useSidebar();
 
-    // Usuário autenticado e seu perfil no sistema
+    // Usuário autenticado, perfis e módulos permitidos no sistema
     const authUser = (page.props as any)?.auth?.user;
-    const userRole = authUser?.role || 'member';
+    const userRoles: string[] = Array.isArray(authUser?.roles) && authUser.roles.length > 0
+        ? authUser.roles
+        : [authUser?.role || 'member'];
+    const allowedModules: string[] | null = Array.isArray(authUser?.allowed_modules)
+        ? authUser.allowed_modules
+        : null;
 
-    // Regra de autorização por perfil (Super Admin possui acesso irrestrito)
-    const canAccess = (allowedRoles: string[]) => {
+    // Regra de autorização por módulos e perfis (Super Admin possui acesso irrestrito)
+    const canAccess = (moduleKey: string, allowedRoles: string[]) => {
         if (!authUser) return false;
-        if (userRole === 'super_admin') return true;
-        return allowedRoles.includes(userRole);
+        if (userRoles.includes('super_admin')) return true;
+        if (allowedModules !== null) {
+            return allowedModules.includes(moduleKey);
+        }
+        return allowedRoles.some((r) => userRoles.includes(r));
     };
 
     // URL limpa do Dashboard (sem slug de time na URL)
     const dashboardUrl = '/dashboard';
 
-    // Setores operacionais com URLs 100% limpas e mapeamento de perfis autorizados
+    // Setores operacionais com URLs 100% limpas e mapeamento de módulo/perfis autorizados
     const rawSectors = [
         {
             title: 'Plataforma',
             items: [
                 {
+                    moduleKey: 'dashboard',
                     title: 'Dashboard',
                     href: dashboardUrl,
                     icon: LayoutGrid,
@@ -69,6 +78,7 @@ export function AppSidebar() {
             title: 'Comercial & Marketing',
             items: [
                 {
+                    moduleKey: 'crm',
                     title: 'CRM',
                     href: '/crm',
                     icon: Sun,
@@ -80,18 +90,21 @@ export function AppSidebar() {
             title: 'Engenharia',
             items: [
                 {
+                    moduleKey: 'projects',
                     title: 'Usinas & Projetos',
                     href: '/projects',
                     icon: Building2,
                     allowedRoles: ['super_admin', 'engineer', 'commercial'],
                 },
                 {
+                    moduleKey: 'construction_rdo',
                     title: 'Diário de Obra',
                     href: '/construction/rdo',
                     icon: HardHat,
                     allowedRoles: ['super_admin', 'engineer', 'field_operator'],
                 },
                 {
+                    moduleKey: 'maintenance',
                     title: 'Operação e Manutenção',
                     href: '/maintenance',
                     icon: Activity,
@@ -103,18 +116,21 @@ export function AppSidebar() {
             title: 'Administrativo',
             items: [
                 {
+                    moduleKey: 'inventory',
                     title: 'Almoxarifado',
                     href: '/inventory',
                     icon: Package,
                     allowedRoles: ['super_admin', 'administrative'],
                 },
                 {
+                    moduleKey: 'tools',
                     title: 'Ferramentaria',
                     href: '/tools',
                     icon: Wrench,
                     allowedRoles: ['super_admin', 'administrative'],
                 },
                 {
+                    moduleKey: 'users',
                     title: 'Gestão de Usuários',
                     href: '/users',
                     icon: Users,
@@ -128,7 +144,9 @@ export function AppSidebar() {
     const navSectors: NavSector[] = rawSectors
         .map((sector) => ({
             title: sector.title,
-            items: sector.items.filter((item) => canAccess(item.allowedRoles)),
+            items: sector.items
+                .filter((item) => canAccess(item.moduleKey, item.allowedRoles))
+                .map(({ title, href, icon }) => ({ title, href, icon })),
         }))
         .filter((sector) => sector.items.length > 0);
 

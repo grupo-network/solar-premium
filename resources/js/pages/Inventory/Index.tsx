@@ -28,7 +28,6 @@ interface InventoryIndexProps {
 const DEFAULT_ITEMS: InventoryItemData[] = [
     {
         id: 1,
-        code: 'CAB-SOLAR-001',
         description: 'Cabo Solar 6mm Preto 1.8kV Cobre Estanhado',
         category: 'Cabos e Condutores',
         unit: 'm',
@@ -39,7 +38,6 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
     },
     {
         id: 2,
-        code: 'MC4-PAR-EVO',
         description: 'Conector MC4 Par Macho/Fêmea Original Stäubli',
         category: 'Conectores e Terminais',
         unit: 'un',
@@ -50,7 +48,6 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
     },
     {
         id: 3,
-        code: 'DISJ-DC-32A',
         description: 'Disjuntor Bipolar DC 32A 1000V Curva C',
         category: 'Disjuntores e Proteção',
         unit: 'un',
@@ -61,7 +58,6 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
     },
     {
         id: 4,
-        code: 'ESTR-TELHA-COL',
         description: 'Kit Estrutura Fixação Telha Colonial Alumínio 6005-T6',
         category: 'Estruturas de Fixação',
         unit: 'un',
@@ -72,7 +68,6 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
     },
     {
         id: 5,
-        code: 'FITA-ISOL-ALTA',
         description: 'Fita Isolante de Auto Fusão 19mm x 10m',
         category: 'Consumíveis Gerais',
         unit: 'rl',
@@ -126,46 +121,63 @@ export default function InventoryIndex({
     }, [items]);
 
     const handleSaveItem = async (data: any) => {
-        // Envia requisição via Inertia / Fetch
+        const isEditing = Boolean(data.id);
+        const nextFallbackId =
+            items.reduce((maxId, current) => Math.max(maxId, current.id), 0) + 1;
+
         try {
             const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
-            const res = await fetch('/api/inventory/items', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                },
-                body: JSON.stringify(data),
-            });
+            const res = await fetch(
+                isEditing ? `/api/inventory/items/${data.id}` : '/api/inventory/items',
+                {
+                    method: isEditing ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken || '',
+                    },
+                    body: JSON.stringify(data),
+                }
+            );
 
             if (res.ok) {
                 const json = await res.json();
-                if (data.id) {
+                if (isEditing) {
                     setItems((prev) =>
-                        prev.map((i) => (i.id === data.id ? { ...i, ...data } : i))
+                        prev.map((i) =>
+                            i.id === data.id ? { ...i, ...(json.item ?? data) } : i
+                        )
                     );
                 } else {
-                    const newItem = json.item || { ...data, id: Date.now(), current_quantity: 0 };
+                    const newItem = json.item || {
+                        ...data,
+                        id: nextFallbackId,
+                        current_quantity: 0,
+                    };
                     setItems((prev) => [newItem, ...prev]);
                 }
             } else {
-                // Atualização local de fallback para garantir responsividade no browser
-                if (data.id) {
+                if (isEditing) {
                     setItems((prev) =>
                         prev.map((i) => (i.id === data.id ? { ...i, ...data } : i))
                     );
                 } else {
-                    setItems((prev) => [{ ...data, id: Date.now(), current_quantity: 0 }, ...prev]);
+                    setItems((prev) => [
+                        { ...data, id: nextFallbackId, current_quantity: 0 },
+                        ...prev,
+                    ]);
                 }
             }
         } catch {
-            if (data.id) {
+            if (isEditing) {
                 setItems((prev) =>
                     prev.map((i) => (i.id === data.id ? { ...i, ...data } : i))
                 );
             } else {
-                setItems((prev) => [{ ...data, id: Date.now(), current_quantity: 0 }, ...prev]);
+                setItems((prev) => [
+                    { ...data, id: nextFallbackId, current_quantity: 0 },
+                    ...prev,
+                ]);
             }
         }
     };
@@ -215,7 +227,7 @@ export default function InventoryIndex({
     const handleImportBatch = async (batch: any[]) => {
         try {
             const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
-            await fetch('/api/inventory/import', {
+            const res = await fetch('/api/inventory/import', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -224,19 +236,39 @@ export default function InventoryIndex({
                 },
                 body: JSON.stringify({ items: batch }),
             });
+
+            if (res.ok) {
+                const json = await res.json();
+                if (Array.isArray(json.items) && json.items.length > 0) {
+                    setItems((prev) => {
+                        const incomingById = new Map<number, InventoryItemData>(
+                            json.items.map((item: InventoryItemData) => [item.id, item])
+                        );
+                        const merged = prev.map((existing) =>
+                            incomingById.get(existing.id) ?? existing
+                        );
+                        const existingIds = new Set(prev.map((p) => p.id));
+                        const added = json.items.filter(
+                            (item: InventoryItemData) => !existingIds.has(item.id)
+                        );
+                        return [...added, ...merged];
+                    });
+                    return;
+                }
+            }
         } catch (e) {
             console.warn('Batch import fallback', e);
         }
 
+        const baseId = items.reduce((maxId, current) => Math.max(maxId, current.id), 0);
         const newItems: InventoryItemData[] = batch.map((b, idx) => ({
-            id: Date.now() + idx,
-            code: b.code,
+            id: baseId + idx + 1,
             description: b.description,
             category: b.category,
             unit: b.unit,
-            current_quantity: 0,
-            minimum_quantity: b.minimum_quantity,
-            average_unit_cost: b.average_unit_cost,
+            current_quantity: Number(b.current_quantity) || 0,
+            minimum_quantity: Number(b.minimum_quantity) || 0,
+            average_unit_cost: Number(b.average_unit_cost) || 0,
         }));
 
         setItems((prev) => [...newItems, ...prev]);
@@ -296,7 +328,7 @@ export default function InventoryIndex({
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
                     <InsightCard
                         label="CATÁLOGO DE INSUMOS"
-                        tag="SKUs"
+                        tag="ITENS"
                         value={kpis.totalItems}
                         footerLabel="Itens cadastrados:"
                         badgeText="ERP ativo"

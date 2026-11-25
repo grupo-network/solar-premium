@@ -22,7 +22,6 @@ import {
 
 export interface InventoryItemData {
     id: number;
-    code: string;
     description: string;
     category: string;
     unit: string;
@@ -67,10 +66,15 @@ export function InventoryDataGrid({
     }, [items]);
 
     const filteredItems = useMemo(() => {
+        const normalizedSearch = searchTerm.trim().toLowerCase();
+        const normalizedIdSearch = normalizedSearch.replace(/^#/, '');
+
         return items.filter((item) => {
             const matchesSearch =
-                item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                item.description.toLowerCase().includes(searchTerm.toLowerCase());
+                normalizedSearch === '' ||
+                String(item.id).includes(normalizedIdSearch) ||
+                item.description.toLowerCase().includes(normalizedSearch) ||
+                item.category.toLowerCase().includes(normalizedSearch);
 
             const matchesCategory =
                 selectedCategory === 'todos' || item.category === selectedCategory;
@@ -100,7 +104,7 @@ export function InventoryDataGrid({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Buscar por código ou descrição... (pressione / para buscar)"
+                        placeholder="Buscar por ID, descrição ou categoria... (pressione / para buscar)"
                         className="pl-9 pr-8 bg-surface-container-lowest border-border-subtle text-xs text-on-surface"
                     />
                     {searchTerm && (
@@ -163,15 +167,17 @@ export function InventoryDataGrid({
             </div>
 
             {/* Tabela de Insumos em Largura Total */}
-            <div className="rounded-xl border border-border-subtle/50 bg-surface-container-low overflow-hidden shadow-xs">
+            <div
+                tabIndex={0}
+                role="region"
+                aria-label="Catálogo de insumos"
+                className="rounded-xl border border-border-subtle/50 bg-surface-container-low overflow-x-auto shadow-xs"
+            >
                 <Table className="w-full">
                     <TableHeader className="bg-surface-container-lowest/80">
                         <TableRow className="border-border-subtle/50 hover:bg-transparent">
-                            <TableHead className="w-14 text-center font-mono text-[11px] text-on-surface-variant font-semibold">
+                            <TableHead className="w-20 text-center font-mono text-[11px] text-on-surface-variant font-semibold">
                                 ID
-                            </TableHead>
-                            <TableHead className="font-mono text-xs text-on-surface-variant font-semibold">
-                                SKU / Código
                             </TableHead>
                             <TableHead className="text-xs text-on-surface-variant font-semibold">
                                 Descrição do Material
@@ -203,7 +209,7 @@ export function InventoryDataGrid({
                     <TableBody>
                         {filteredItems.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={10} className="h-44 text-center">
+                                <TableCell colSpan={9} className="h-44 text-center">
                                     <div className="flex flex-col items-center justify-center gap-2 text-on-surface-variant">
                                         <Package className="w-8 h-8 opacity-40" />
                                         <p className="text-sm font-medium">Nenhum insumo localizado</p>
@@ -224,12 +230,10 @@ export function InventoryDataGrid({
                                         key={item.id}
                                         className="border-border-subtle/30 hover:bg-surface-container-high/40 transition-colors group"
                                     >
-                                        <TableCell className="text-center font-mono text-xs text-on-surface-variant/70">
-                                            #{item.id}
-                                        </TableCell>
-
-                                        <TableCell className="font-mono text-xs font-semibold text-primary-container">
-                                            {item.code}
+                                        <TableCell className="text-center">
+                                            <span className="font-mono text-xs font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-md border border-primary-container/20">
+                                                #{item.id}
+                                            </span>
                                         </TableCell>
 
                                         <TableCell className="font-medium text-xs text-on-surface max-w-xs truncate">
