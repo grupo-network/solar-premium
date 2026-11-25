@@ -16,7 +16,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-11-24 |
+| Atualizada em | 2026-11-25 |
 
 ## Ato I — Definir
 
@@ -29,8 +29,8 @@ Em empresas de engenharia e construção (EPC) fotovoltaica, a gestão de insumo
 #### Resultado desejado
 
 Disponibilizar dois módulos operacionais independentes integrados ao Solar Premium ERP:
-1. **Almoxarifado** (`/inventory`): Gestão de insumos consumíveis com cadastro ágil via painel lateral (Sheet) e importação em lote por planilha (`.csv`/`.xlsx`), bloqueio estrito de saldo negativo (< 0), alerta visual de "Estoque Crítico" para itens com quantidade menor ou igual ao estoque mínimo configurado (com suporte a estoque mínimo = 0 para desabilitar alertas) e saídas com débito apropriado para Usinas ativas, Consumo Interno do Galpão ou Outro Fim (com justificativa obrigatória).
-2. **Ferramentaria** (`/tools`): Catálogo patrimonial de ferramentas e equipamentos com código de ativo (ex: FER-001) e status operacional (*Disponível*, *Em Campo*, *Em Manutenção*), emissão automática de Termo de Responsabilidade diagramado em PDF para impressão e coleta manual da assinatura física do encarregado no ato da retirada, e rotina de devolução com baixa digital direta no sistema pelo almoxarife com conferência de estado e triagem de avarias.
+1. **Almoxarifado** (`/inventory`): Gestão de insumos consumíveis com ID numérico único gerado automaticamente pelo sistema no cadastro (sem SKU manual), cadastro ágil via painel lateral (Sheet) padronizado e importação em lote por planilha (`.csv`) com definição de saldo atual e modelo baixável (`public/exemplo-importacao-insumos.csv`), bloqueio estrito de saldo negativo (< 0), alerta visual de "Estoque Crítico" para itens com quantidade menor ou igual ao estoque mínimo configurado (com suporte a estoque mínimo = 0 para desabilitar alertas) e saídas com débito apropriado para Usinas ativas, Consumo Interno do Galpão ou Outro Fim (com justificativa obrigatória).
+2. **Ferramentaria** (`/tools`): Catálogo de ferramentas e equipamentos com ID numérico único gerado automaticamente pelo sistema no cadastro (sem código patrimonial manual) e status operacional (*Disponível*, *Em Campo*, *Em Manutenção*), emissão automática de Termo de Responsabilidade diagramado em PDF para impressão e coleta manual da assinatura física do encarregado no ato da retirada, e rotina de devolução com baixa digital direta no sistema pelo almoxarife com conferência de estado e triagem de avarias.
 
 #### Métricas de sucesso
 
@@ -87,14 +87,14 @@ Disponibilizar dois módulos operacionais independentes integrados ao Solar Prem
 #### Incluído
 
 - **Módulo de Almoxarifado (`/inventory`)**:
-  - Cadastro de insumos consumíveis com código SKU, descrição, categoria, unidade de medida, custo unitário médio e estoque mínimo;
-  - Assistente de importação em lote via planilha (`.csv` ou `.xlsx`) com validação de cabeçalhos e pré-visualização;
+  - Cadastro de insumos consumíveis com ID numérico único gerado automaticamente pelo sistema (sem SKU manual), descrição, categoria, unidade de medida, custo unitário médio e estoque mínimo;
+  - Assistente de importação em lote via planilha (`.csv`) com suporte a saldo atual (`current_quantity`), validação de cabeçalhos, pré-visualização e download de arquivo modelo (`public/exemplo-importacao-insumos.csv`);
   - Lançamento de entradas com fornecedor, nota fiscal, quantidade e custo unitário;
   - Lançamento de saídas com bloqueio transacional de saldo negativo (< 0);
   - Seleção de destino da saída: Usina ativa (apropriação de custo ao projeto), Consumo Interno do Galpão, ou Outro Fim (com justificativa textual obrigatória);
   - Indicadores e badges visuais de "Estoque Crítico" na tabela e nos KPIs para itens com `quantidade <= estoque_mínimo` (com mínimo = 0 sem alerta).
 - **Módulo de Ferramentaria (`/tools`)**:
-  - Cadastro de ferramentas e ativos patrimoniais com código único (ex: FER-001), nome, categoria, número de série e status (*Disponível*, *Em Campo*, *Em Manutenção*);
+  - Cadastro de ferramentas e equipamentos com ID numérico único gerado automaticamente pelo sistema (sem código patrimonial manual), nome, categoria, número de série e status (*Disponível*, *Em Campo*, *Em Manutenção*);
   - Criação de Termo de Retirada com seleção de encarregado solicitante, usina/destino e seleção de ferramentas disponíveis;
   - Geração automática e download de Termo de Responsabilidade em PDF formatado para impressão A4 com dados da empresa, solicitante, itens e campos para assinaturas manuais;
   - Transição automática dos itens retirados para o status "Em Campo" e bloqueio de reatribuição concomitante;
@@ -167,16 +167,16 @@ Como Almoxarife, quero registrar no sistema a devolução física de ferramentas
 Feature: Cadastro e carga de insumos no almoxarifado
 
   Scenario: Almoxarife cadastra insumo individual via painel lateral
-    Given que o usuário autenticado possui perfil de Almoxarife
-    When ele abrir o painel lateral de novo insumo informando código "CAB-SOLAR-001", descrição "Cabo Solar 6mm Preto", unidade "m", custo unitário 4.50 e estoque mínimo 50
-    Then o insumo é persistido com quantidade atual inicial 0
+    Given que o usuário autenticado possui perfil com acesso ao Almoxarifado
+    When ele abrir o painel lateral de novo insumo informando descrição "Cabo Solar 6mm Preto", unidade "m", custo unitário 4.50 e estoque mínimo 50
+    Then o sistema gera automaticamente um ID numérico único para o insumo e o persiste com quantidade atual inicial 0
     And aparece na listagem do Almoxarifado pronto para movimentações
 
-  Scenario: Almoxarife importa lote de insumos a partir de planilha CSV
-    Given um arquivo "inventario_inicial.csv" contendo 15 insumos com cabeçalhos válidos
+  Scenario: Almoxarife importa lote de insumos a partir de planilha CSV com saldo atual
+    Given um arquivo "inventario_inicial.csv" contendo 15 insumos com cabeçalhos válidos incluindo saldo atual
     When o almoxarife acionar o assistente de importação em lote
-    Then o sistema processa o arquivo criando os 15 insumos em massa
-    And exibe notificação de sucesso com o total de registros importados
+    Then o sistema processa o arquivo criando os 15 insumos em massa com IDs numéricos únicos e os respectivos saldos atuais informados
+    And exibe os insumos importados na listagem com os saldos definidos
 ```
 
 #### AC-002 — Bloqueio estrito de saída com saldo insuficiente
@@ -276,11 +276,11 @@ Feature: Validação de justificativa em destinos extraordinários
 Feature: Emissão de Termo de Responsabilidade em PDF
 
   Scenario: Almoxarife emite termo de retirada para encarregado de campo
-    Given as ferramentas "FER-001 - Alicate Crimpador MC4" e "FER-002 - Torquímetro 10-60Nm" com status "Disponível"
+    Given as ferramentas "#1 - Alicate Crimpador MC4" e "#2 - Torquímetro 10-60Nm" com status "Disponível"
     When o almoxarife selecionar o encarregado "Marcos Silva", o destino "Usina Sol Nascente" e confirmar a retirada
     Then o sistema gera o Termo de Responsabilidade com número sequencial único
     And gera e faz o download imediato do arquivo PDF diagramado no formato corporativo da empresa
-    And o documento impresso contém dados do solicitante, tabela dos itens, termo de guarda e campo para assinatura manual
+    And o documento impresso contém dados do solicitante, tabela dos itens com coluna "ID", termo de guarda e campo para assinatura manual
 ```
 
 #### AC-008 — Atualização de status da ferramenta para "Em Campo" na retirada
@@ -292,7 +292,7 @@ Feature: Emissão de Termo de Responsabilidade em PDF
 Feature: Transição de status operacional na retirada de ferramentas
 
   Scenario: Ferramenta retirada transita automaticamente para custódia de campo
-    Given a ferramenta "FER-003 - Megômetro Digital" com status "Disponível"
+    Given a ferramenta "#3 - Megômetro Digital" com status "Disponível"
     When a ferramenta for incluída em um Termo de Responsabilidade emitido
     Then seu status operacional transita imediatamente para "Em Campo"
     And a ferramenta registra o encarregado solicitante e o número do termo ativo vinculado
@@ -304,11 +304,11 @@ Feature: Transição de status operacional na retirada de ferramentas
 
 ```gherkin
 @US-003 @FR-003 @NFR-001 @AC-009
-Feature: Restrição de reatribuição concomitante de ferramenta patrimonial
+Feature: Restrição de reatribuição concomitante de ferramenta sob custódia
 
   Scenario: Tentativa de retirar ferramenta já alocada em outro termo ativo
-    Given a ferramenta "FER-001 - Alicate Crimpador MC4" com status "Em Campo" sob o termo "TR-2026-0001"
-    When outro usuário tentar selecionar a ferramenta "FER-001" para um novo termo
+    Given a ferramenta "#1 - Alicate Crimpador MC4" com status "Em Campo" sob o termo "TR-2026-0001"
+    When outro usuário tentar selecionar a ferramenta "#1" para um novo termo
     Then o sistema bloqueia a seleção indicando que o ativo está indisponível
     And informa o número do termo e o encarregado que detém a custódia atual
 ```
@@ -322,7 +322,7 @@ Feature: Restrição de reatribuição concomitante de ferramenta patrimonial
 Feature: Baixa digital direta no retorno de ferramentas
 
   Scenario: Encarregado devolve ferramentas íntegras no balcão do almoxarifado
-    Given um termo ativo contendo a ferramenta "FER-002 - Torquímetro" em status "Em Campo"
+    Given um termo ativo contendo a ferramenta "#2 - Torquímetro" em status "Em Campo"
     When o almoxarife registrar a devolução no sistema marcando o estado "Íntegro"
     Then a ferramenta retorna imediatamente ao status "Disponível"
     And o termo de responsabilidade registra a baixa do item com data e identificação do almoxarife
@@ -338,10 +338,10 @@ Feature: Baixa digital direta no retorno de ferramentas
 Feature: Triagem de avarias no retorno de ferramentas
 
   Scenario: Ferramenta avariada na obra é encaminhada para manutenção
-    Given a ferramenta "FER-004 - Furadeira Martelete" em campo sob termo de retirada
+    Given a ferramenta "#4 - Furadeira Martelete" em campo sob termo de retirada
     When o almoxarife registrar a devolução marcando o estado "Avariado" com a observação "Gatilho com mal contato"
     Then o status da ferramenta transita para "Em Manutenção"
-    And o relatório de avaria e notas ficam gravados no histórico do ativo patrimonial
+    And o relatório de avaria e notas ficam gravados no histórico do ativo
     And a ferramenta fica bloqueada para novas retiradas até liberação de manutenção
 ```
 
@@ -364,9 +364,9 @@ Feature: Auditoria de termos e custódia patrimonial
 
 #### Funcionais
 
-- **FR-001**: O sistema deve gerenciar o catálogo de insumos consumíveis com campos de código SKU, descrição, unidade de medida, custo unitário e estoque mínimo, permitindo cadastro individual via painel lateral (Sheet) e importação em lote via planilha (`.csv`/`.xlsx`), bloqueando rigidamente saídas que resultem em saldo negativo (< 0) e exibindo badge de alerta visual "Estoque Crítico" na tabela e nos KPIs quando `quantidade <= estoque_mínimo` (com mínimo = 0 desabilitando alertas).
+- **FR-001**: O sistema deve gerenciar o catálogo de insumos consumíveis com ID numérico único gerado automaticamente pelo sistema (sem exigência de SKU manual), descrição, categoria, unidade de medida, custo unitário, saldo atual e estoque mínimo, permitindo cadastro individual via painel lateral (Sheet) e importação em lote via planilha (`.csv`) com suporte a definição do saldo atual, bloqueando rigidamente saídas que resultem em saldo negativo (< 0) e exibindo badge de alerta visual "Estoque Crítico" na tabela e nos KPIs quando `quantidade <= estoque_mínimo` (com mínimo = 0 desabilitando alertas).
 - **FR-002**: O sistema deve registrar movimentações de estoque com tipificação clara (Entrada ou Saída), suportando seleção estrita de destino: Usina ativa (apropriando o custo ao respectivo Projeto/Usina), Consumo Interno do Galpão da empresa, ou Outro Fim acompanhado obrigatoriamente de justificativa textual.
-- **FR-003**: O sistema deve gerenciar o catálogo patrimonial de ferramentas e equipamentos com código de patrimônio único, descrição, categoria, número de série e status operacional (*Disponível*, *Em Campo*, *Em Manutenção*), emitindo automaticamente Termo de Responsabilidade diagramado em PDF para coleta física de assinatura manual do encarregado no balcão e transitando os itens para "Em Campo".
+- **FR-003**: O sistema deve gerenciar o catálogo de ferramentas e equipamentos com ID numérico único gerado automaticamente pelo sistema (sem exigência de código patrimonial manual), descrição, categoria, número de série e status operacional (*Disponível*, *Em Campo*, *Em Manutenção*), emitindo automaticamente Termo de Responsabilidade diagramado em PDF para coleta física de assinatura manual do encarregado no balcão e transitando os itens para "Em Campo".
 - **FR-004**: O sistema deve viabilizar a baixa digital direta de ferramentas devolvidas pelo almoxarife com conferência de estado (*Íntegro* ou *Avariado*), retornando itens íntegros para "Disponível" e direcionando itens avariados para "Em Manutenção" com registro de notas de avaria, permitindo que a via física assinada seja arquivada em pasta física sem exigência de scan/upload no sistema.
 
 #### Não funcionais
@@ -399,11 +399,12 @@ Criação do módulo `App\Modules\Inventory` e `App\Modules\Tooling`:
 
 #### Migrations
 
-1. `2026_10_01_000001_create_inventory_items_table.php`: Tabela `inventory_items` com `id`, `code` (unique), `description`, `category`, `unit`, `current_quantity`, `minimum_quantity`, `average_unit_cost`, `notes`, `timestamps`.
+1. `2026_10_01_000001_create_inventory_items_table.php`: Tabela `inventory_items` inicial com `id`, `code`, `description`, `category`, `unit`, `current_quantity`, `minimum_quantity`, `average_unit_cost`, `notes`, `timestamps`.
 2. `2026_10_01_000002_create_inventory_movements_table.php`: Tabela `inventory_movements` com `id`, `inventory_item_id`, `user_id`, `type` (`entry`, `exit`), `quantity`, `unit_cost`, `total_cost`, `destination_type` (`project`, `internal`, `other`), `project_id` (nullable), `other_destination_notes` (nullable), `supplier` (nullable), `invoice_number` (nullable), `timestamps`.
-3. `2026_10_01_000003_create_tools_table.php`: Tabela `tools` com `id`, `patrimony_code` (unique), `name`, `category`, `serial_number` (nullable), `status` (`available`, `in_field`, `maintenance`), `current_holder_id` (nullable), `current_responsibility_term_id` (nullable), `notes` (nullable), `timestamps`.
+3. `2026_10_01_000003_create_tools_table.php`: Tabela `tools` inicial com `id`, `patrimony_code`, `name`, `category`, `serial_number` (nullable), `status` (`available`, `in_field`, `maintenance`), `current_holder_id` (nullable), `current_responsibility_term_id` (nullable), `notes` (nullable), `timestamps`.
 4. `2026_10_01_000004_create_responsibility_terms_table.php`: Tabela `responsibility_terms` com `id`, `term_number` (unique), `issuer_id`, `requester_id` (nullable), `requester_name`, `requester_document` (nullable), `destination_type` (`project`, `internal`, `other`), `project_id` (nullable), `destination_notes` (nullable), `issued_at`, `expected_return_at` (nullable), `status` (`active`, `returned`, `partial`), `pdf_path` (nullable), `notes` (nullable), `timestamps`.
 5. `2026_10_01_000005_create_responsibility_term_items_table.php`: Tabela `responsibility_term_items` com `id`, `responsibility_term_id`, `tool_id`, `status` (`in_field`, `returned_intact`, `returned_damaged`), `returned_at` (nullable), `damage_notes` (nullable), `timestamps`.
+6. `2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php`: Remove índices únicos e colunas `inventory_items.code` e `tools.patrimony_code`, consolidando `id` como identificador numérico único automático.
 
 #### Models
 
@@ -415,16 +416,15 @@ Criação do módulo `App\Modules\Inventory` e `App\Modules\Tooling`:
 
 #### Controllers e casos de uso
 
-- `App\Modules\Inventory\Controllers\InventoryItemController`: Listagem com busca, filtros de categoria e KPIs de itens críticos; criação e edição via Sheet.
+- `App\Modules\Inventory\Controllers\InventoryItemController`: Listagem com busca por ID numérico/descrição/categoria, criação e edição via Sheet (`store`, `update`) e importação em lote com saldo atual (`import` via `POST /api/inventory/import`).
 - `App\Modules\Inventory\Controllers\InventoryMovementController`: Lançamento de entradas e saídas atômicas com bloqueio de saldo negativo e apropriação.
-- `App\Modules\Inventory\Controllers\InventoryImportController`: Processamento de upload de planilha CSV/XLSX para importação em lote.
-- `App\Modules\Tooling\Controllers\ToolController`: Catálogo patrimonial, triagem por status operacional e histórico de manutenções.
+- `App\Modules\Tooling\Controllers\ToolController`: Catálogo de ferramentas com busca por ID numérico/nome/série, triagem por status operacional e criação/edição sem código patrimonial manual.
 - `App\Modules\Tooling\Controllers\ResponsibilityTermController`: Emissão de termo de retirada, geração do PDF de impressão, listagem de termos e baixa digital de devolução.
 
 #### Views e experiência
 
-- `resources/js/Pages/Inventory/Index.tsx`: Tela de Almoxarifado com PageHeader executivo, 4 MetricCards de resumo (Total de Itens, Saldo em Estoque, Itens Críticos, Valor Total Investido), DataGrid de insumos com badges, botão "Novo Insumo" (Sheet), "Registrar Movimentação" (Sheet) e "Importar Planilha" (Dialog).
-- `resources/js/Pages/Tooling/Index.tsx`: Tela de Ferramentaria com PageHeader, 4 MetricCards (Total de Ativos, Disponíveis, Em Campo, Em Manutenção), DataGrid de ferramentas com pílulas de status, botão "Nova Ferramenta" (Sheet), "Novo Termo de Retirada" (Sheet com seleção múltipla e emissão de PDF) e aba/modal de "Baixa de Devolução".
+- `resources/js/pages/Inventory/Index.tsx`: Tela de Almoxarifado com PageHeader executivo, 4 `InsightCard`s de resumo (Total de Insumos, Saldo Total, Estoque Crítico, Valor Total em Estoque), DataGrid de insumos com coluna `ID` (`#id`) e badges, botões "Novo Insumo" (Sheet), "Registrar Movimentação" (Sheet) e "Importar Planilha" (Dialog com suporte a `current_quantity` e arquivo modelo `public/exemplo-importacao-insumos.csv`).
+- `resources/js/pages/Tooling/Index.tsx`: Tela de Ferramentaria com PageHeader, 4 `InsightCard`s (Total de Ativos, Disponíveis, Em Campo, Em Manutenção), DataGrid de ferramentas com coluna `ID` (`#id`) e pílulas de status, botões "Nova Ferramenta" (Sheet), "Novo Termo de Retirada" (Sheet com seleção múltipla e emissão de PDF) e aba/modal de "Baixa de Devolução".
 
 #### Queries e repositórios
 
@@ -478,9 +478,9 @@ tests/
 
 | Entidade | Identidade | Atributos e regras | Relações |
 | --- | --- | --- | --- |
-| `InventoryItem` | `id: bigint` | `code: string unique`, `description: string`, `category: string`, `unit: string`, `current_quantity: decimal(12,2) >= 0`, `minimum_quantity: decimal(12,2) >= 0`, `average_unit_cost: decimal(12,2)` | HasMany InventoryMovements |
+| `InventoryItem` | `id: bigint` | ID numérico único gerado automaticamente pelo sistema, `description: string`, `category: string`, `unit: string`, `current_quantity: decimal(12,2) >= 0`, `minimum_quantity: decimal(12,2) >= 0`, `average_unit_cost: decimal(12,2)` | HasMany InventoryMovements |
 | `InventoryMovement` | `id: bigint` | `inventory_item_id: foreignId`, `user_id: foreignId`, `type: enum(entry, exit)`, `quantity: decimal(12,2) > 0`, `unit_cost: decimal(12,2)`, `destination_type: enum(project, internal, other)`, `project_id: foreignId nullable`, `other_destination_notes: text nullable` | BelongsTo InventoryItem, BelongsTo User, BelongsTo Project (se project) |
-| `Tool` | `id: bigint` | `patrimony_code: string unique`, `name: string`, `category: string`, `serial_number: string nullable`, `status: enum(available, in_field, maintenance)`, `current_holder_id: foreignId nullable`, `current_responsibility_term_id: foreignId nullable` | BelongsTo User (holder), BelongsTo ResponsibilityTerm (current), HasMany ResponsibilityTermItems |
+| `Tool` | `id: bigint` | ID numérico único gerado automaticamente pelo sistema, `name: string`, `category: string`, `serial_number: string nullable`, `status: enum(available, in_field, maintenance)`, `current_holder_id: foreignId nullable`, `current_responsibility_term_id: foreignId nullable` | BelongsTo User (holder), BelongsTo ResponsibilityTerm (current), HasMany ResponsibilityTermItems |
 | `ResponsibilityTerm` | `id: bigint` | `term_number: string unique`, `issuer_id: foreignId`, `requester_id: foreignId nullable`, `requester_name: string`, `requester_document: string nullable`, `destination_type: enum(project, internal, other)`, `project_id: foreignId nullable`, `issued_at: timestamp`, `status: enum(active, returned, partial)` | BelongsTo User (issuer), BelongsTo User (requester), BelongsTo Project, HasMany ResponsibilityTermItems |
 | `ResponsibilityTermItem` | `id: bigint` | `responsibility_term_id: foreignId`, `tool_id: foreignId`, `status: enum(in_field, returned_intact, returned_damaged)`, `returned_at: timestamp nullable`, `damage_notes: text nullable` | BelongsTo ResponsibilityTerm, BelongsTo Tool |
 
@@ -539,9 +539,9 @@ tests/
 
 #### Formulários e ações
 
-- **Formulário de Insumo (Sheet)**: Código SKU, Descrição, Categoria, Unidade de Medida (m, un, cx, kg, rl, pc), Custo Unitário Médio e Estoque Mínimo; ação primária "Salvar Insumo".
-- **Formulário de Movimentação (Sheet)**: Tipo (Entrada / Saída), Insumo selecionado, Quantidade, Custo Unitário, Destino (Usina Ativa, Consumo Interno, Outro Fim), Projeto vinculado (quando Usina), Campo de Justificativa (obrigatório quando Outro Fim) e Fornecedor/NF (para entradas); ação "Confirmar Movimentação".
-- **Formulário de Ferramenta (Sheet)**: Código Patrimonial (ex: FER-001), Nome do Ativo, Categoria, Número de Série e Observações; ação "Salvar Ferramenta".
+- **Formulário de Insumo (Sheet)**: Indicação de ID numérico único gerado automaticamente (`#id`), Descrição Detalhada, Categoria, Unidade de Medida (`un`, `m`, `cx`, `kg`, `rl`, `pc`), Estoque Mínimo, Custo Médio Unitário e Observações; ação primária "Salvar Insumo" / "Atualizar Insumo".
+- **Formulário de Movimentação (Sheet)**: Tipo (Entrada / Saída), Insumo selecionado (`#<id> - descrição`), Quantidade, Custo Unitário, Destino (Usina Solar, Galpão, Outro Fim), Projeto vinculado (quando Usina), Campo de Justificativa (obrigatório quando Outro Fim) e Fornecedor/NF (para entradas); ação "Confirmar Movimentação".
+- **Formulário de Ferramenta (Sheet)**: Indicação de ID numérico único gerado automaticamente (`#id`), Nome / Identificação, Categoria, Número de Série (Opcional), Estado Operacional (na edição) e Observações do Ativo; ação "Salvar Ferramenta" / "Atualizar Ferramenta".
 - **Formulário de Termo de Retirada (Sheet)**: Encarregado Solicitante (seleção de usuário ou preenchimento de nome/documento), Destino (Usina Ativa, Galpão, Outro), Seleção múltipla de ferramentas disponíveis, Previsão de Devolução; ação primária "Emitir Termo e Gerar PDF".
 - **Formulário de Baixa de Devolução (Dialog)**: Seleção do Termo Ativo, lista de ferramentas com checkbox de conferência, seleção de estado (*Íntegro* ou *Avariado*) e campo de relatório de danos; ação primária "Concluir Devolução".
 
@@ -933,6 +933,9 @@ tests/
 - **DEC-006 (PDF Minimalista para Economia de Tinta no Termo de Responsabilidade)**: Redesenho do gerador `ResponsibilityTermPdfGenerator.php` para layout A4 em fundo 100% branco, fios finos cinza, bloco único cinza suave (`#f6f6f7`), tabela sem preenchimento escuro, escape completo de caracteres PDF e tabela `xref` exata para impressão econômica e legível.
 - **DEC-007 (Hidratação Real do Banco, Proteção CSRF e Remoção de ID Simulado na Ferramentaria)**: Criação de `ToolController@page` servindo `/tools` e `/demo/tools` com dados reais do banco (corrigindo a relação `currentTerm`), adição de `<meta name="csrf-token">` em `app.blade.php` com cabeçalhos CSRF nos `fetch` de `Tooling/Index.tsx`, e eliminação do fallback de ID aleatório que gerava `NotFoundHttpException` ao abrir o PDF.
 - **DEC-008 (Padronização Compacta de KPIs com InsightCard)**: Substituição dos `MetricCard`s de **Almoxarifado** e **Ferramentaria** pelo componente compacto `InsightCard`, uniformizando o visual executivo e a altura da faixa superior com CRM e Usinas & Projetos.
+- **DEC-009 (Remoção de SKU e Código Patrimonial com ID Numérico Único Automático)**: Remoção definitiva do SKU manual em insumos (`inventory_items.code`) e do código patrimonial manual em ferramentas (`tools.patrimony_code`) via migration `2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php`. O identificador único de insumos e ferramentas passa a ser exclusivamente a chave numérica `id` gerada automaticamente pelo sistema no cadastro, refletida nas buscas, seletores, tabelas e coluna `ID` do PDF do Termo de Responsabilidade.
+- **DEC-010 (Importação em Lote com Saldo Atual, Correção de Layout e Modelo CSV)**: Implementação da rota `POST /api/inventory/import` (`InventoryItemController@import`), suporte ao campo `current_quantity` na importação em lote (`InventoryStockService::importBatch` e `InventoryImportModal.tsx`) com suporte a BOM UTF-8 e separador decimal brasileiro, ajuste responsivo do modal (`sm:max-w-3xl min-w-0`) e disponibilização do arquivo modelo `public/exemplo-importacao-insumos.csv` com botão **Baixar Modelo (.CSV)**.
+- **DEC-011 (Alinhamento Visual dos Drawers do Almoxarifado ao Padrão da Ferramentaria)**: Padronização de `InventoryItemSheet.tsx` e `InventoryMovementSheet.tsx` seguindo exatamente a estrutura e espaçamento de `ToolSheet.tsx` (`p-6`, `sm:max-w-lg`, `bg-surface`, labels `uppercase tracking-wider` com asterisco `text-amber-500` e rodapé fixo).
 
 ### 18. Definition of Done
 

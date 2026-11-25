@@ -8,6 +8,12 @@ uma. Preserve decisões humanas nas seções livres deste arquivo.
 <!-- specsfy:stack:start -->
 | Camada | Tecnologia | Evidência |
 | --- | --- | --- |
+| Framework | Laravel | `composer.json` (`laravel/framework`) |
+| Linguagem | PHP | `composer.json` (`php`) |
+| Testes | Pest | `composer.json` (`pestphp/pest`) |
+| Biblioteca | React | `package.json` (`react`) |
+| Linguagem | TypeScript | `package.json` (`typescript`) |
+| Runtime | Node.js | `package.json` |
 | Framework | A confirmar | Nenhum manifest reconhecido |
 <!-- specsfy:stack:end -->
 

@@ -16,7 +16,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-11-24 |
+| Atualizada em | 2026-11-25 |
 
 ## Ato I — Definir
 
@@ -959,6 +959,9 @@ tests/
 - **DEC-020 (Drawer Cockpit Completo para Usinas & Projetos)**: Substituição do modal simples de detalhes em `ProjectDataGrid.tsx` pelo `ProjectDetailSheet.tsx`, espelhado no cockpit do CRM, contemplando KPIs e Histórico da Usina fixos à esquerda e abas *Visão Geral*, *Engenharia & Homologação* (com checklist interativo de 6 marcos), *Obra & Cronograma* e *Anexos*.
 - **DEC-021 (Remoção Temporária do Módulo Autônomo de Homologação do Escopo Ativo)**: Remoção do item "Homologação" da sidebar (`app-sidebar.tsx`), do card e KPI no `dashboard.tsx` e das rotas `/engineering/homologation` e `/demo/homologation` em `routes/web.php`, mantendo os arquivos internos preservados no repositório e atualizando `RoleBasedAccessControlTest.php` e `UserManagementController.php`.
 - **DEC-022 (Padronização Compacta de KPIs com InsightCard)**: Criação do componente `InsightCard` (`resources/js/components/ui/insight-card.tsx`) espelhado no cartão *Valor Previsto* para substituir os `MetricCard`s altos em **CRM** e **Usinas & Projetos**, reduzindo a ocupação vertical da faixa de indicadores.
+- **DEC-023 (Permissões de Usuários com Checkboxes de Múltiplos Perfis e Módulos Individuais)**: Evolução da Governança de Acessos (`/users`) para suportar seleção múltipla via checkboxes tanto de **Perfis de Acesso** (`users.roles` JSON) quanto de **Módulos com Acesso Liberado** (`users.allowed_modules` JSON) na migration `2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php` e em `App\Support\AccessControl`. O middleware `EnsureUserRole`, a `AppSidebar` e o redirecionamento pós-login (`RedirectsToCurrentTeam`) aplicam as permissões granulares por módulo, mantendo retrocompatibilidade com `Super Administrador` irrestrito e perfis legados.
+- **DEC-024 (Arquivamento de Oportunidades no Kanban com Desarquivamento no Modo Lista do CRM)**: Inclusão da ação **Arquivar** no menu `•••` dos cards do CRM (`OpportunityFolderCard.tsx`), definindo `is_archived: true` para ocultar a oportunidade das colunas do Kanban e dos KPIs ativos, mantendo sua visualização no modo Lista com badge **Arquivada** e botão **Desarquivar**.
+- **DEC-025 (Filtro Suspenso Multisseleção com Checkboxes no Modo Lista do CRM)**: Substituição da barra horizontal extensa de filtros por etapa no modo Lista de `Crm/Index.tsx` por uma lista suspensa compacta com caixas de seleção (`DropdownMenuCheckboxItem`), permitindo marcar e combinar múltiplas etapas do funil e oportunidades `Arquivadas` simultaneamente.
 
 ### 18. Definition of Done
 
