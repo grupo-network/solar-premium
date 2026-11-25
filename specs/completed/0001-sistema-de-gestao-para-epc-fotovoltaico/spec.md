@@ -374,36 +374,25 @@ A arquitetura adota o padrão modular com Domínio Centrado no `Projeto/Usina`:
 
 #### Migrations
 
-- `create_leads_table`: Leads comerciais e responsáveis;
-- `create_consumer_units_table`: Unidades consumidoras com histórico de consumo (kWh/mês);
-- `create_commercial_proposals_table`: Propostas comerciais com dados técnicos, financeiros, status e URL do PDF;
-- `create_projects_table`: Usinas fotovoltaicas com código único, cliente, UC, potência e status geral;
-- `create_project_engineers_table`: Pivot de alocação de engenheiros responsáveis por usina;
-- `create_technical_documents_table`: Documentos de engenharia e metadados;
-- `create_document_revisions_table`: Revisões (R00, R01), arquivos PDF/DWG, status (vigente/obsoleto) e notas;
-- `create_homologation_stages_table`: Etapas do Kanban de concessionária com flags de exigência e ofícios;
-- `create_construction_milestones_table`: Marcos físicos de montagem da usina com percentual concluído;
-- `create_rdo_reports_table`: Diários de obra com clima, contingente, atividades e status de aprovação;
-- `create_rdo_photos_table`: Fotos associadas aos relatórios diários de obra.
+- `2026_09_29_000001_create_solar_erp_tables`: Schema principal de Leads, Oportunidades, UCs, Propostas, Usinas/Projetos, Documentos, Homologação, Marcos e RDOs;
+- `2026_10_08_000001_add_role_to_users_table` e `2026_11_25_000002_add_roles_and_allowed_modules_to_users_table`: Governança RBAC multi-perfil e permissões granulares por módulo;
+- `2026_11_25_000003_expand_crm_projects_and_create_attachments_tables`: Expansão de `opportunities` e `projects` para persistência completa dos painéis Kanban/Cockpit, criação de `opportunity_attachments`, `opportunity_activities` e `project_attachments`, além de metadados Cloudflare R2 (`storage_disk`, `original_name`, `mime_type`) em `rdo_photos`.
 
 #### Models
 
-- `Lead`: Gerencia prospecção e pipeline comercial;
-- `ConsumerUnit`: Armazena concessionária, classe e média de consumo elétrico;
-- `CommercialProposal`: Guarda cenários técnicos (kWp, equipamentos) e valores de propostas;
-- `Project`: Núcleo central integrador do sistema completo;
-- `TechnicalDocument` e `DocumentRevision`: Controle de pranchas e arquivos de projeto;
-- `HomologationStage`: Ciclo regulatório junto à distribuidora de energia;
-- `ConstructionMilestone`: Cronograma físico da obra;
-- `RdoReport` e `RdoPhoto`: Diários diários de obra e evidências fotográficas.
+- `Lead`, `Opportunity`, `OpportunityAttachment`, `OpportunityActivity`, `ConsumerUnit`, `CommercialProposal`: Pipeline comercial completo no CRM, histórico e anexos em R2;
+- `Project`, `ProjectAttachment`, `ProjectAuditLog`: Núcleo central integrador do sistema completo com anexos em R2 e auditoria de transição de status;
+- `TechnicalDocument` e `TechnicalRevision`: Controle de pranchas e arquivos de projeto;
+- `HomologationProcess`: Ciclo regulatório junto à distribuidora de energia;
+- `ConstructionMilestone`, `DailyWorkReport` e `RdoPhoto`: Cronograma físico da obra, diários de obra e evidências fotográficas em R2.
 
 #### Controllers e casos de uso
 
-- `CrmProposalController`: Dimensionamento automático, geração de PDF via template Blade/DomPDF e gestão de opções;
-- `ProjectController`: Dashboard geral do projeto, atualização manual de status e autorização;
-- `EngineeringDocumentController`: Upload e publicação atômica de revisões de projetos;
-- `HomologationKanbanController`: Movimentação de cards, acionamento de exigências e retorno de etapa;
-- `RdoController`: Submissão móvel de RDO e ações de aprovação ou solicitação de ajuste pelo engenheiro.
+- `App\Modules\Crm\Controllers\CrmController`: Hidratação do funil CRM, CRUD de oportunidades, transições de etapa, arquivamento/desarquivamento, apontamentos no histórico, emissão de URLs pré-assinadas (`presignAttachment`), confirmação (`confirmAttachment`), upload/download/exclusão de anexos no Cloudflare R2;
+- `App\Modules\Projects\Controllers\ProjectController`: Listagem e cockpit de usinas (`page`, `index`, `store`, `update`, `transition`), emissão de URLs pré-assinadas (`presignAttachment`), confirmação (`confirmAttachment`) e streaming/exclusão de anexos no Cloudflare R2;
+- `App\Modules\Construction\Controllers\RdoController`: Hidratação da tela mobile (`page`), geração de URLs pré-assinadas para fotos (`presignPhoto`), submissão multipart/pré-assinada com fotos em R2 (`submit`), atualização de marcos (`updateMilestone`) e aprovação/ajuste (`review`);
+- `App\Http\Controllers\DashboardController`: Consolidação em tempo real de métricas de projetos, potência, funil comercial, progresso de marcos, almoxarifado e ferramentaria;
+- `App\Support\CloudflareR2StorageService`: Serviço centralizado de storage no bucket privado `solar-premium` (R2) com fallback transparente para disco `local` quando o ambiente local não possui adapter/credenciais S3.
 
 #### Views e experiência
 
@@ -468,9 +457,13 @@ tests/
 | Entidade | Identidade | Atributos e regras | Relações |
 | --- | --- | --- | --- |
 | Lead | `id: bigint` | `name: string`, `contact: string`, `stage: enum`, `commercial_user_id: foreignId` | HasMany ConsumerUnits, HasMany CommercialProposals |
+| Opportunity | `id: bigint` | `code: string unique`, `client_name: string`, `city: string`, `state: string(10)`, `consumption_kwh: decimal`, `estimated_kwp: decimal`, `estimated_value: decimal`, `stage: enum`, `is_archived: boolean`, `sales_rep_id: foreignId` | BelongsTo Lead, BelongsTo User (`salesRep`), HasMany CommercialProposals, HasMany OpportunityAttachments, HasMany OpportunityActivities |
+| OpportunityAttachment | `id: bigint` | `opportunity_id: foreignId`, `uploaded_by: foreignId`, `name: string`, `category: string`, `mime_type: string`, `size_bytes: bigint`, `storage_disk: string`, `storage_path: string` | BelongsTo Opportunity, BelongsTo User (`uploader`) |
+| OpportunityActivity | `id: bigint` | `opportunity_id: foreignId`, `user_id: foreignId`, `type: string`, `description: text` | BelongsTo Opportunity, BelongsTo User |
 | ConsumerUnit | `id: bigint` | `distributor: string`, `code: string`, `class: enum`, `avg_consumption_kwh: decimal` | BelongsTo Lead, HasOne Project |
 | CommercialProposal | `id: bigint` | `lead_id: foreignId`, `code: string`, `kwp: decimal`, `status: enum(Draft, Sent, Approved, Rejected)`, `pdf_url: string`, `total_amount: decimal` | BelongsTo Lead, HasOne Project (se Aprovada) |
-| Project | `id: bigint` | `code: string unique`, `consumer_unit_id: foreignId`, `proposal_id: foreignId`, `status: enum(Engineering, Homologation, Construction, Completed)`, `kwp: decimal`, `address: string` | BelongsTo ConsumerUnit, BelongsToMany Users (Engenheiros), HasMany TechnicalDocuments, HasMany HomologationStages, HasMany ConstructionMilestones, HasMany RdoReports |
+| Project | `id: bigint` | `code: string unique`, `consumer_unit_id: foreignId`, `approved_proposal_id: foreignId`, `status: string`, `power_kwp: decimal`, `address: string`, `distributor: string`, `installation_type: string`, `checklist: json` | BelongsTo ConsumerUnit, BelongsToMany Users (Engenheiros), HasMany ProjectAttachments, HasMany TechnicalDocuments, HasMany HomologationProcesses, HasMany ConstructionMilestones, HasMany DailyWorkReports |
+| ProjectAttachment | `id: bigint` | `project_id: foreignId`, `uploaded_by: foreignId`, `name: string`, `category: string`, `mime_type: string`, `size_bytes: bigint`, `storage_disk: string`, `storage_path: string` | BelongsTo Project, BelongsTo User (`uploader`) |
 | TechnicalDocument | `id: bigint` | `project_id: foreignId`, `title: string`, `type: enum(Unifilar, Memorial, ArtTrt, Laudo)` | BelongsTo Project, HasMany DocumentRevisions |
 | DocumentRevision | `id: bigint` | `document_id: foreignId`, `revision_number: string(R00, R01)`, `is_current: boolean`, `file_path: string`, `change_notes: text` | BelongsTo TechnicalDocument |
 | HomologationStage | `id: bigint` | `project_id: foreignId`, `stage: enum(7 etapas)`, `has_requirement: boolean`, `requirement_deadline: date`, `official_notice_path: string` | BelongsTo Project |
@@ -963,6 +956,7 @@ tests/
 - **DEC-024 (Arquivamento de Oportunidades no Kanban com Desarquivamento no Modo Lista do CRM)**: Inclusão da ação **Arquivar** no menu `•••` dos cards do CRM (`OpportunityFolderCard.tsx`), definindo `is_archived: true` para ocultar a oportunidade das colunas do Kanban e dos KPIs ativos, mantendo sua visualização no modo Lista com badge **Arquivada** e botão **Desarquivar**.
 - **DEC-025 (Filtro Suspenso Multisseleção com Checkboxes no Modo Lista do CRM)**: Substituição da barra horizontal extensa de filtros por etapa no modo Lista de `Crm/Index.tsx` por uma lista suspensa compacta com caixas de seleção (`DropdownMenuCheckboxItem`), permitindo marcar e combinar múltiplas etapas do funil e oportunidades `Arquivadas` simultaneamente.
 - **DEC-026 (Banco PostgreSQL 17 no Supabase e Storage de Uploads no Cloudflare R2)**: Implantação do schema completo de 41 tabelas (Laravel + ERP Solar Premium, incluindo expansão de `opportunities` e `projects`, `opportunity_attachments`, `opportunity_activities`, `project_attachments` e colunas R2 em `rdo_photos`) no projeto Supabase `solar-premium` (`zrblleaeyfkwdkfzrdxf`, região `sa-east-1`) com RLS habilitado e acesso direto `anon`/`authenticated` revogado em todas as tabelas do schema `public`, sincronização da tabela `public.migrations` e provisionamento do bucket privado `solar-premium` no Cloudflare R2 com CORS configurado e serviço unificado `App\Support\CloudflareR2StorageService` integrado a CRM, Usinas & Projetos e RDO.
+- **DEC-027 (Deploy Container na Vercel, Upload Direto > 4,5 MB no R2 e Domínio Customizado)**: Publicação da aplicação em produção via container stateless **FrankenPHP + PHP 8.5** (`Dockerfile.vercel`, `docker/Caddyfile`, `docker/php.ini`, `docker/entrypoint.sh`) na Vercel Functions (`gru1`), com `trustProxies(at: '*')` e `URL::forceScheme('https')` em `bootstrap/app.php` e `AppServiceProvider.php`. Implementado fluxo de **URLs pré-assinadas PUT/GET no Cloudflare R2** (`resources/js/lib/r2-upload.ts` + endpoints `presign`/`confirm` em CRM, Projetos e RDO) para suportar anexos maiores que o teto de 4,5 MB da Vercel, associação do subdomínio `https://solarpremium.ntec.network` via registro `CNAME` na Cloudflare com SSL automático, e configuração do ambiente local Windows (PHP 8.5.13 com `pdo_pgsql` + fallback para disco `local` em `CloudflareR2StorageService::isR2Configured()` quando sem `AwsS3V3Adapter`, mantendo `phpunit.xml` isolado em `sqlite :memory:`).
 
 ### 18. Definition of Done
 

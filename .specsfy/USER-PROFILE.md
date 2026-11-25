@@ -9,9 +9,9 @@ spec.
 
 | Campo | Valor |
 | --- | --- |
-| Nível atual | A confirmar |
-| Fonte da confirmação | A confirmar |
-| Última confirmação | A confirmar |
+| Nível atual | iniciante |
+| Fonte da confirmação | Declaração explícita na conversa ("sou meio leigo nesses assuntos") |
+| Última confirmação | 2026-11-25 |
 
 Valores permitidos: `iniciante`, `intermediário` e `experiente`.
 
@@ -57,6 +57,9 @@ produção.
 | Governança / Permissões | Perfis e módulos granulares com checkboxes | Gestão de Usuários (`UserSheet`) alterada para múltiplos perfis (`users.roles`) e seleção granular de módulos acessíveis (`users.allowed_modules`) via checkboxes, com enforcement em `EnsureUserRole` e `AppSidebar` | Conversa atual | 2026-11-25 |
 | Almoxarifado / Importação | Saldo atual e arquivo CSV de modelo | Importação em lote (`POST /api/inventory/import` e `InventoryImportModal`) suporta definição do saldo atual (`current_quantity`), layout ampliado (`sm:max-w-3xl`) e arquivo de exemplo em `public/exemplo-importacao-insumos.csv` | Conversa atual | 2026-11-25 |
 | CRM / Kanban e Lista | Arquivamento de cards e filtro multisseleção | Cards do CRM permitem **Arquivar** pelo menu `•••` (ocultando do Kanban), mantendo visualização no modo Lista com botão **Desarquivar** e filtro suspenso multisseleção por etapas e arquivadas | Conversa atual | 2026-11-25 |
+| Deploy / Infraestrutura | Hospedagem na Vercel com domínio próprio na Cloudflare | Aplicação publicada na Vercel via container `Dockerfile.vercel` (FrankenPHP + PHP 8.5, região `gru1`) e subdomínio customizado `https://solarpremium.ntec.network` via `CNAME` na Cloudflare | Conversa atual | 2026-11-25 |
+| Storage / Uploads R2 | Upload direto > 4,5 MB para Cloudflare R2 | Arquivos maiores que 4,5 MB enviados diretamente do navegador ao bucket privado `solar-premium` via URLs pré-assinadas PUT/GET (`CloudflareR2StorageService` e `r2-upload.ts`) | Conversa atual | 2026-11-25 |
+| Desenvolvimento Local | Localhost conectado ao banco Supabase em nuvem | Ambiente Windows configurado com PHP 8.5.13 (`pdo_pgsql`) apontando o `localhost:8000` para o Transaction Pooler Supabase (`phpunit.xml` mantido em `sqlite :memory:`) | Conversa atual | 2026-11-25 |
 
 ## Uso pelo setup
 

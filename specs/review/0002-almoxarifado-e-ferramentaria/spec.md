@@ -416,7 +416,7 @@ Criação do módulo `App\Modules\Inventory` e `App\Modules\Tooling`:
 
 #### Controllers e casos de uso
 
-- `App\Modules\Inventory\Controllers\InventoryItemController`: Listagem com busca por ID numérico/descrição/categoria, criação e edição via Sheet (`store`, `update`) e importação em lote com saldo atual (`import` via `POST /api/inventory/import`).
+- `App\Modules\Inventory\Controllers\InventoryItemController`: Hidratação da página principal com dados reais do banco (`page`), listagem com busca por ID numérico/descrição/categoria, criação e edição via Sheet (`store`, `update`) e importação em lote com saldo atual (`import` via `POST /api/inventory/import`).
 - `App\Modules\Inventory\Controllers\InventoryMovementController`: Lançamento de entradas e saídas atômicas com bloqueio de saldo negativo e apropriação.
 - `App\Modules\Tooling\Controllers\ToolController`: Catálogo de ferramentas com busca por ID numérico/nome/série, triagem por status operacional e criação/edição sem código patrimonial manual.
 - `App\Modules\Tooling\Controllers\ResponsibilityTermController`: Emissão de termo de retirada, geração do PDF de impressão, listagem de termos e baixa digital de devolução.
