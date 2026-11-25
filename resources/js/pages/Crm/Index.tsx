@@ -434,7 +434,10 @@ export default function CrmIndex() {
             .filter((o) => o.stage !== 'Contrato Assinado')
             .reduce((acc, o) => acc + o.estimated_kwp, 0);
 
-        const conversionRate = active.length > 0 ? ((closed.length / active.length) * 100).toFixed(1) : '0.0';
+        const conversionRate =
+            opportunities.length > 0
+                ? ((closed.length / opportunities.length) * 100).toFixed(1)
+                : '0.0';
 
         const highPriorityCount = active.filter((o) => o.estimated_kwp >= 75.0).length;
 
@@ -442,6 +445,8 @@ export default function CrmIndex() {
             totalKwp: totalKwpInNegotiation.toFixed(1),
             pipelineValue: pipelineValue,
             conversionRate: `${conversionRate}%`,
+            closedCount: closed.length,
+            totalCount: opportunities.length,
             activeCount: active.length,
             highPriorityCount,
         };
@@ -647,8 +652,8 @@ export default function CrmIndex() {
                     label="TAXA DE CONVERSÃO"
                     tag="FUNIL"
                     value={metrics.conversionRate}
-                    footerLabel="Proposta → Contrato:"
-                    badgeText="+4.2%"
+                    footerLabel="Assinados / Total:"
+                    badgeText={`${metrics.closedCount} de ${metrics.totalCount}`}
                     badgeIcon={ArrowUpRight}
                 />
 
