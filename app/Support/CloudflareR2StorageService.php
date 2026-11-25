@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -16,6 +17,10 @@ class CloudflareR2StorageService
      */
     public function isR2Configured(): bool
     {
+        if (! class_exists(AwsS3V3Adapter::class)) {
+            return false;
+        }
+
         $diskConfig = config('filesystems.disks.r2', []);
 
         return is_array($diskConfig)
