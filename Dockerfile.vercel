@@ -50,7 +50,7 @@ RUN mkdir -p storage/framework/cache/data \
     && cp .env.example .env \
     && php artisan key:generate --force \
     && php artisan package:discover --ansi \
-    && npm ci --no-audit --no-fund \
+    && npm install --no-audit --no-fund \
     && npm run build \
     && rm -rf node_modules .env
 
