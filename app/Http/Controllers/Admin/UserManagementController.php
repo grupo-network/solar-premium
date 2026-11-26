@@ -10,6 +10,7 @@ use App\Support\AccessControl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -22,19 +23,11 @@ class UserManagementController extends Controller
      */
     public function index(Request $request): Response
     {
-        $search = $request->query('search');
+        $search = trim((string) $request->query('search', ''));
         $roleFilter = $request->query('role');
         $statusFilter = $request->query('status');
 
         $query = User::query()->latest();
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
 
         if ($roleFilter && $roleFilter !== 'all') {
             $query->where(function ($q) use ($roleFilter) {
@@ -47,7 +40,19 @@ class UserManagementController extends Controller
             $query->where('is_active', $statusFilter === 'active');
         }
 
-        $users = $query->get()->map(function (User $user) {
+        $matchedUsers = $query->get();
+
+        if ($search !== '') {
+            $normalizedSearch = $this->normalizeSearchText($search);
+
+            $matchedUsers = $matchedUsers->filter(function (User $user) use ($normalizedSearch) {
+                return str_contains($this->normalizeSearchText($user->name), $normalizedSearch)
+                    || str_contains($this->normalizeSearchText($user->email), $normalizedSearch)
+                    || str_contains($this->normalizeSearchText($user->phone), $normalizedSearch);
+            })->values();
+        }
+
+        $users = $matchedUsers->map(function (User $user) {
             $roles = $user->effectiveRoles();
 
             return [
@@ -59,7 +64,8 @@ class UserManagementController extends Controller
                 'allowed_modules' => $user->effectiveModules(),
                 'phone' => $user->phone,
                 'is_active' => (bool) $user->is_active,
-                'created_at' => $user->created_at?->format('d/m/Y H:i') ?? '—',
+                'created_at' => $user->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i') ?? '—',
+                'created_at_iso' => $user->created_at?->toIso8601String(),
                 'two_factor_enabled' => ! is_null($user->two_factor_confirmed_at),
             ];
         });
@@ -201,5 +207,13 @@ class UserManagementController extends Controller
         $user->delete();
 
         return back()->with('status', "Usuário {$name} removido com sucesso!");
+    }
+
+    /**
+     * Normalize text for case- and accent-insensitive search matching.
+     */
+    private function normalizeSearchText(?string $value): string
+    {
+        return mb_strtolower(Str::ascii(trim((string) $value), 'pt'), 'UTF-8');
     }
 }

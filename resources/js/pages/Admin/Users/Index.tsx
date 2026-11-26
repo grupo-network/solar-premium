@@ -45,6 +45,25 @@ import {
     type ModuleOption,
 } from './UserSheet';
 
+function formatUserCreatedAt(user: AdminUser): string {
+    if (user.created_at_iso) {
+        const parsed = new Date(user.created_at_iso);
+        if (!Number.isNaN(parsed.getTime())) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            })
+                .format(parsed)
+                .replace(',', '');
+        }
+    }
+
+    return user.created_at || '—';
+}
+
 interface UsersIndexProps {
     users: AdminUser[];
     stats?: {
@@ -421,7 +440,7 @@ export default function UsersIndex({
 
                                         {/* Criado em */}
                                         <TableCell className="text-xs text-on-surface-variant font-mono">
-                                            {user.created_at}
+                                            {formatUserCreatedAt(user)}
                                         </TableCell>
 
                                         {/* Ações */}

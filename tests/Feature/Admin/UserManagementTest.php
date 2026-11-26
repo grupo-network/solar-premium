@@ -141,3 +141,49 @@ test('super admin can create and update user with multiple roles and granular mo
     expect($created->roles)->toBe(['engineer']);
     expect($created->allowed_modules)->toBe(['dashboard', 'projects', 'tools']);
 });
+
+test('user listing converts created_at timestamp from UTC to America/Sao_Paulo timezone', function () {
+    $admin = User::factory()->create([
+        'role' => 'super_admin',
+        'created_at' => '2026-11-26 23:15:00',
+        'updated_at' => '2026-11-26 23:15:00',
+    ]);
+
+    $response = $this->actingAs($admin)->get('/users');
+
+    $response->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('Admin/Users/Index')
+        ->where('users.0.id', $admin->id)
+        ->where('users.0.created_at', '26/11/2026 20:15')
+        ->where('users.0.created_at_iso', $admin->created_at->toIso8601String())
+    );
+});
+
+test('user search is case-insensitive and accent-insensitive', function () {
+    $admin = User::factory()->create([
+        'name' => 'Administrador Principal',
+        'role' => 'super_admin',
+    ]);
+    $joao = User::factory()->create([
+        'name' => 'João Átila Conceição',
+        'email' => 'Joao.Conceicao@EmpresaSolar.com.br',
+        'role' => 'engineer',
+    ]);
+    User::factory()->create([
+        'name' => 'Mariana Costa',
+        'email' => 'mariana@solarpremium.com.br',
+        'role' => 'commercial',
+    ]);
+
+    foreach (['joao', 'JOÃO', 'CONCEICAO', 'átila', 'atila', 'EMPRESASOLAR.COM'] as $term) {
+        $response = $this->actingAs($admin)->get('/users?search='.urlencode($term));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Users/Index')
+            ->has('users', 1)
+            ->where('users.0.id', $joao->id)
+        );
+    }
+});

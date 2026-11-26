@@ -17,7 +17,6 @@ import {
     Phone,
     Shield,
     Lock,
-    KeyRound,
     Sparkles,
     Check,
     ShieldCheck,
@@ -36,6 +35,7 @@ export interface AdminUser {
     phone?: string | null;
     is_active: boolean;
     created_at: string;
+    created_at_iso?: string | null;
     two_factor_enabled: boolean;
 }
 
@@ -112,6 +112,7 @@ export function UserSheet({
             );
             setPhone(userToEdit.phone || '');
             setPassword('');
+            setShowPassword(false);
             setIsActive(userToEdit.is_active);
             setErrors({});
         } else {
@@ -122,6 +123,7 @@ export function UserSheet({
             setSelectedModules(defaultModulesFor(defaultRoles));
             setPhone('');
             setPassword('');
+            setShowPassword(false);
             setIsActive(true);
             setErrors({});
         }
@@ -513,6 +515,7 @@ export function UserSheet({
                                     <Input
                                         id="user-password"
                                         type={showPassword ? 'text' : 'password'}
+                                        autoComplete="new-password"
                                         required={!isEditing}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
@@ -522,19 +525,13 @@ export function UserSheet({
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
+                                        aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
                                     >
                                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                                     </button>
                                 </div>
                                 {errors.password && <span className="text-[11px] text-destructive">{errors.password}</span>}
-
-                                {password && (
-                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-container-high rounded-lg text-[11px] text-secondary font-mono">
-                                        <KeyRound className="size-3.5 text-primary shrink-0" />
-                                        <span>Senha digitada: <strong>{password}</strong> (anote e envie com segurança ao colaborador)</span>
-                                    </div>
-                                )}
                             </div>
                         </div>
 
