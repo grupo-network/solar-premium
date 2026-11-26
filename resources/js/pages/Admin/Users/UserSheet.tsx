@@ -425,7 +425,7 @@ export function UserSheet({
                             </div>
 
                             {isSuperAdminSelected && (
-                                <p className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+                                <p className="text-[11px] text-on-warning-container bg-warning-container border border-warning-border rounded-lg px-3 py-2">
                                     O perfil Super Administrador concede acesso irrestrito a todos os módulos da plataforma.
                                 </p>
                             )}

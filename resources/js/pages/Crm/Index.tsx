@@ -205,7 +205,7 @@ const CRM_STAGES: CrmStageConfig[] = [
         id: 'Proposta Enviada',
         title: 'Proposta Enviada',
         subtitle: 'Simulações A/B/C',
-        dotColor: 'bg-amber-400',
+        dotColor: 'bg-warning',
         glowClass: 'shadow-[0_0_8px_#ffb596]',
         probability: 60,
     },
@@ -1012,7 +1012,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                 >
                                     <span className="flex items-center justify-between gap-2 w-full">
                                         <span className="flex items-center gap-2 min-w-0">
-                                            <Archive className="size-3.5 text-amber-400 shrink-0" />
+                                            <Archive className="size-3.5 text-warning shrink-0" />
                                             <span>Arquivadas</span>
                                         </span>
                                         <span className="font-mono text-[11px] text-muted-foreground">
@@ -1207,7 +1207,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                     {op.code}
                                                 </span>
                                                 {op.is_archived && (
-                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning-container text-on-warning-container border border-warning-border">
                                                         <Archive className="size-2.5" />
                                                         Arquivada
                                                     </span>
@@ -1248,7 +1248,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => handleUnarchiveOpportunity(op.id)}
-                                                        className="gap-1 text-xs h-7 border-amber-500/40 text-amber-400 hover:bg-amber-500/15 hover:text-amber-300"
+                                                        className="gap-1 text-xs h-7 border-warning-border text-warning hover:bg-warning-container hover:text-on-warning-container"
                                                     >
                                                         <ArchiveRestore className="size-3" />
                                                         <span>Desarquivar</span>
@@ -1260,7 +1260,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                         size="sm"
                                                         onClick={() => handleArchiveOpportunity(op.id)}
                                                         title="Arquivar oportunidade"
-                                                        className="gap-1 text-xs h-7 text-on-surface-variant hover:text-amber-400 hover:bg-amber-500/10"
+                                                        className="gap-1 text-xs h-7 text-on-surface-variant hover:text-warning hover:bg-warning-container"
                                                     >
                                                         <Archive className="size-3" />
                                                         <span>Arquivar</span>

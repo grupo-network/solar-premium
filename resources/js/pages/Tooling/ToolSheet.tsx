@@ -149,7 +149,7 @@ export function ToolSheet({
                         {/* Nome da Ferramenta */}
                         <div className="space-y-1.5">
                             <Label htmlFor="toolName" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Nome / Identificação <span className="text-amber-500">*</span>
+                                Nome / Identificação <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="toolName"
@@ -165,7 +165,7 @@ export function ToolSheet({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
                                 <Label htmlFor="toolCategory" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Categoria <span className="text-amber-500">*</span>
+                                    Categoria <span className="text-warning">*</span>
                                 </Label>
                                 <select
                                     id="toolCategory"

@@ -203,7 +203,7 @@ export function ResponsibilityTermSheet({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="space-y-1">
                                     <Label htmlFor="reqName" className="text-xs font-semibold text-on-surface-variant">
-                                        Nome Completo <span className="text-amber-500">*</span>
+                                        Nome Completo <span className="text-warning">*</span>
                                     </Label>
                                     <Input
                                         id="reqName"
@@ -280,10 +280,10 @@ export function ResponsibilityTermSheet({
                             {destinationType === 'project' && (
                                 <div className="space-y-1 pt-1">
                                     <Label htmlFor="destProject" className="text-xs font-semibold text-on-surface-variant">
-                                        Selecione o Projeto / Usina <span className="text-amber-500">*</span>
+                                        Selecione o Projeto / Usina <span className="text-warning">*</span>
                                     </Label>
                                     {projects.length === 0 ? (
-                                        <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+                                        <p className="text-xs text-on-warning-container bg-warning-container border border-warning-border rounded-md px-3 py-2">
                                             Nenhuma usina cadastrada no banco. Selecione &ldquo;Galpão Interno&rdquo; ou &ldquo;Outro Fim&rdquo;.
                                         </p>
                                     ) : (
@@ -310,7 +310,7 @@ export function ResponsibilityTermSheet({
                             {destinationType === 'other' && (
                                 <div className="space-y-1 pt-1">
                                     <Label htmlFor="destNotes" className="text-xs font-semibold text-on-surface-variant">
-                                        Justificativa do Destino <span className="text-amber-500">*</span>
+                                        Justificativa do Destino <span className="text-warning">*</span>
                                     </Label>
                                     <Input
                                         id="destNotes"

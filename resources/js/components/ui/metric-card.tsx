@@ -35,7 +35,7 @@ export function MetricCard({
     primary: "bg-surface-container-highest text-primary-container",
     tertiary: "bg-surface-container-highest text-tertiary",
     secondary: "bg-surface-container-highest text-secondary",
-    warning: "bg-surface-container-highest text-amber-500",
+    warning: "bg-surface-container-highest text-warning",
     muted: "bg-surface-container-highest text-on-surface-variant",
   }
 

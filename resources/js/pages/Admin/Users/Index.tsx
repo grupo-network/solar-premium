@@ -159,7 +159,7 @@ export default function UsersIndex({
         switch (role) {
             case 'super_admin':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-warning-container text-on-warning-container border border-warning-border">
                         <ShieldCheck className="size-3.5" />
                         Super Admin
                     </span>

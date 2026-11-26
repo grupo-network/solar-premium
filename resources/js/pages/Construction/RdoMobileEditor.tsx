@@ -279,8 +279,8 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                             </>
                         ) : (
                             <>
-                                <WifiOff className="size-3.5 text-amber-500" />
-                                <span className="text-amber-500 font-semibold">Offline</span>
+                                <WifiOff className="size-3.5 text-warning" />
+                                <span className="text-warning font-semibold">Offline</span>
                             </>
                         )}
                     </Button>
@@ -298,20 +298,20 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
             {/* Progresso Físico da Obra */}
             <div className="px-4">
-                <Card className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-amber-500/30">
+                <Card className="bg-gradient-to-r from-warning-container/70 via-warning-container/30 to-transparent border-warning-border">
                     <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
                             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                                <HardHat className="h-4 w-4 text-amber-500" />
+                                <HardHat className="h-4 w-4 text-warning" />
                                 Avanço Físico Ponderado da Usina
                             </CardTitle>
-                            <span className="text-lg font-bold font-mono text-amber-500">{totalProgress}%</span>
+                            <span className="text-lg font-bold font-mono text-warning">{totalProgress}%</span>
                         </div>
                     </CardHeader>
                     <CardContent className="pt-0">
                         <div className="w-full bg-muted rounded-full h-2 overflow-hidden mb-3">
                             <div
-                                className="bg-amber-500 h-2 rounded-full transition-all duration-500"
+                                className="bg-warning h-2 rounded-full transition-all duration-500"
                                 style={{ width: `${totalProgress}%` }}
                             />
                         </div>

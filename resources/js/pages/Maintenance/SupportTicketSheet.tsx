@@ -120,7 +120,7 @@ export function SupportTicketSheet({
             >
                 <SheetHeader className="pb-4 border-b border-border-subtle">
                     <div className="flex items-center gap-2">
-                        <div className="size-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                        <div className="size-8 rounded-lg bg-warning-container flex items-center justify-center text-warning">
                             <AlertTriangle className="size-4" />
                         </div>
                         <div>

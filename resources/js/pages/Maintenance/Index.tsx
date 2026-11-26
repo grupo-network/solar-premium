@@ -398,7 +398,7 @@ export default function MaintenanceIndex({
                             }}
                             className="gap-1.5"
                         >
-                            <AlertTriangle className="size-4 text-amber-400" />
+                            <AlertTriangle className="size-4 text-warning" />
                             <span className="hidden sm:inline">Novo Chamado</span>
                         </Button>
 

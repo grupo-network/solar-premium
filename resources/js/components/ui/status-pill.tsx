@@ -14,7 +14,7 @@ const statusPillVariants = cva(
         completed: "border-secondary-container bg-secondary-container/90 text-secondary",
         review: "border-sky-500/30 bg-sky-500/15 text-sky-400",
         critical: "border-destructive/40 bg-destructive/15 text-destructive",
-        warning: "border-amber-500/40 bg-amber-500/15 text-amber-500",
+        warning: "border-warning-border bg-warning-container text-on-warning-container",
         neutral: "border-border-subtle bg-surface-container text-on-surface-variant",
       },
       size: {
@@ -60,7 +60,7 @@ export function StatusPill({
     completed: "bg-secondary",
     review: "bg-sky-400",
     critical: "bg-destructive shadow-[0_0_8px_currentColor]",
-    warning: "bg-amber-400",
+    warning: "bg-warning",
     neutral: "bg-on-surface-variant",
   }
 

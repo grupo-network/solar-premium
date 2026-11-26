@@ -304,7 +304,7 @@ export default function InventoryIndex({
                                 }}
                                 className="gap-1.5"
                             >
-                                <ArrowUpRight className="w-4 h-4 text-amber-400" />
+                                <ArrowUpRight className="w-4 h-4 text-warning" />
                                 <span className="hidden sm:inline">Registrar Movimentação</span>
                             </Button>
 

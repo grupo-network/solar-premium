@@ -143,7 +143,7 @@ export function ToolReturnModal({
                     {/* Triagem do Estado de Retorno */}
                     <div className="space-y-2">
                         <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                            Estado Físico na Devolução <span className="text-amber-500">*</span>
+                            Estado Físico na Devolução <span className="text-warning">*</span>
                         </Label>
 
                         <div className="grid grid-cols-2 gap-3">
@@ -172,7 +172,7 @@ export function ToolReturnModal({
                                         : 'bg-surface-container-high/40 border-border-subtle/40 text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
-                                <AlertTriangle className="w-6 h-6 text-amber-500" />
+                                <AlertTriangle className="w-6 h-6 text-warning" />
                                 <div>
                                     <div className="text-xs font-semibold text-on-surface">Avariado / Danificado</div>
                                     <div className="text-[10px] text-on-surface-variant">

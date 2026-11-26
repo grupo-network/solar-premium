@@ -24,7 +24,7 @@ const badgeVariants = cva(
         destructive:
           "border-destructive/30 bg-destructive/15 text-destructive",
         warning:
-          "border-amber-500/30 bg-amber-500/15 text-amber-500",
+          "border-warning-border bg-warning-container text-on-warning-container",
         outline:
           "border-border-subtle bg-surface-container/60 text-on-surface-variant hover:border-border-glass",
       },
@@ -64,7 +64,7 @@ function Badge({
         <span
           className={cn(
             "size-1.5 rounded-full animate-pulse shadow-[0_0_8px_currentColor]",
-            dotColor || (variant === "destructive" ? "bg-destructive" : variant === "warning" ? "bg-amber-500" : variant === "sunrise" || variant === "default" ? "bg-primary" : "bg-tertiary")
+            dotColor || (variant === "destructive" ? "bg-destructive" : variant === "warning" ? "bg-warning" : variant === "sunrise" || variant === "default" ? "bg-primary" : "bg-tertiary")
           )}
         />
       )}

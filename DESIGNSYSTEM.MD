@@ -58,7 +58,9 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
 | `on-surface-variant` | `#b0a497` | Subtítulos, descrições secundárias, metadados e legendas. |
 | `border-subtle` | `rgba(245, 235, 225, 0.08)` | Linhas capilares estruturais entre seções e tabelas. |
 | `border-glass` | `rgba(245, 235, 225, 0.16)` | Contornos elevados em cards com foco e modais flutuantes. |
-| `destructive` | `#ff5449` | Exigências técnicas pendentes, cancelamentos e exclusões. |
+| `destructive` | `#ff5449` (dark) / `#dc2626` (light) | Exigências técnicas pendentes, cancelamentos e exclusões. |
+| `warning` | `#fbbf24` (dark) / `#a14d06` (light — âmbar queimado) | Destaques elétricos, alertas, indicadores de atenção, ícones e campos obrigatórios (`*`), garantindo WCAG AA (`>= 5.1:1`) no modo claro. |
+| `warning-container` / `on-warning-container` / `warning-border` | `rgba(245,158,11,0.14)` / `#fcd34d` (dark) · `#fef3c7` / `#78350f` (light) | Badges, pílulas (`StatusPill`, `Badge`) e banners de aviso com contraste `8.15:1` no modo claro e `12:1` no modo escuro. |
 
 ---
 
@@ -205,8 +207,9 @@ export default function MinhaNovaTela() {
 ## 7. Conformidade de Acessibilidade & Contraste
 
 1. **Contraste de Texto:**
-   - Todos os textos principais usam `--color-on-surface` (`#ebe1d7`), atingindo taxa de contraste superior a 12:1 contra o fundo `#040b08`.
-   - Textos secundários usam `--color-on-surface-variant` (`#b0a497`), atingindo taxa superior a 7:1.
+   - Todos os textos principais usam `--color-on-surface` (`#ebe1d7` no dark / `#1c1917` no light), atingindo taxa de contraste superior a 12:1.
+   - Textos secundários usam `--color-on-surface-variant` (`#b0a497` no dark / `#6b6357` no light), mantendo conformidade WCAG AA.
+   - Elementos amarelos/âmbar **nunca** devem usar classes cruas `text-amber-300`, `text-amber-400` ou `text-amber-500` diretamente (contraste `< 2.2:1` no modo claro); usar sempre os tokens semânticos `text-warning`, `bg-warning-container`, `text-on-warning-container` e `border-warning-border`.
 2. **Nomes Acessíveis:**
    - Botões com ícones possuem `aria-label` ou rótulo textual visível.
 3. **Foco Visível:**

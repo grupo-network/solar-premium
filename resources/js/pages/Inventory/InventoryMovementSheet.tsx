@@ -169,7 +169,7 @@ export function InventoryMovementSheet({
                             <div
                                 className={`size-8 rounded-lg flex items-center justify-center ${
                                     type === 'exit'
-                                        ? 'bg-amber-500/20 text-amber-400'
+                                        ? 'bg-warning-container text-warning'
                                         : 'bg-emerald-500/20 text-emerald-400'
                                 }`}
                             >
@@ -202,7 +202,7 @@ export function InventoryMovementSheet({
                                 onClick={() => setType('exit')}
                                 className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
                                     type === 'exit'
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                                        ? 'bg-warning-container text-on-warning-container border border-warning-border shadow-sm'
                                         : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
@@ -226,7 +226,7 @@ export function InventoryMovementSheet({
                         {/* Seleção do Insumo */}
                         <div className="space-y-1.5">
                             <Label htmlFor="mov-item" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Insumo do Almoxarifado <span className="text-amber-500">*</span>
+                                Insumo do Almoxarifado <span className="text-warning">*</span>
                             </Label>
                             <select
                                 id="mov-item"
@@ -255,7 +255,7 @@ export function InventoryMovementSheet({
                         {/* Quantidade */}
                         <div className="space-y-1.5">
                             <Label htmlFor="mov-qty" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Quantidade a Movimentar <span className="text-amber-500">*</span>
+                                Quantidade a Movimentar <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="mov-qty"
@@ -334,7 +334,7 @@ export function InventoryMovementSheet({
                             <div className="space-y-3 pt-2 border-t border-border-subtle/40">
                                 <div className="space-y-1.5">
                                     <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                        Destino da Retirada <span className="text-amber-500">*</span>
+                                        Destino da Retirada <span className="text-warning">*</span>
                                     </Label>
                                     <div className="grid grid-cols-3 gap-2">
                                         <button
@@ -380,7 +380,7 @@ export function InventoryMovementSheet({
                                 {destinationType === 'project' && (
                                     <div className="space-y-1.5">
                                         <Label htmlFor="mov-proj" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                            Projeto / Usina Ativa <span className="text-amber-500">*</span>
+                                            Projeto / Usina Ativa <span className="text-warning">*</span>
                                         </Label>
                                         <select
                                             id="mov-proj"
@@ -408,7 +408,7 @@ export function InventoryMovementSheet({
                                 {destinationType === 'other' && (
                                     <div className="space-y-1.5">
                                         <Label htmlFor="mov-other-notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                            Justificativa Obrigatória <span className="text-amber-500">*</span>
+                                            Justificativa Obrigatória <span className="text-warning">*</span>
                                         </Label>
                                         <textarea
                                             id="mov-other-notes"

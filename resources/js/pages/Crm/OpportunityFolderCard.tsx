@@ -133,7 +133,7 @@ export function OpportunityFolderCard({
                                             onArchive();
                                         }}
                                     >
-                                        <Archive className="size-3.5 mr-2 text-amber-400" />
+                                        <Archive className="size-3.5 mr-2 text-warning" />
                                         <span>Arquivar</span>
                                     </DropdownMenuItem>
                                 </>

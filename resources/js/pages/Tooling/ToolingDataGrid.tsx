@@ -296,7 +296,7 @@ export function ToolingDataGrid({
                                                 )}
                                             </div>
                                         ) : tool.status === 'maintenance' ? (
-                                            <span className="text-xs text-amber-500/90 font-medium flex items-center gap-1">
+                                            <span className="text-xs text-warning font-medium flex items-center gap-1">
                                                 <ShieldAlert className="w-3 h-3" />
                                                 Reparo Técnico
                                             </span>

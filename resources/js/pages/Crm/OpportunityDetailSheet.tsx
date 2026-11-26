@@ -206,11 +206,11 @@ function renderActivityIcon(type: string) {
         case 'stage_change':
             return <TrendingUp className="size-3 text-tertiary" />;
         case 'edit':
-            return <Pencil className="size-3 text-amber-400" />;
+            return <Pencil className="size-3 text-warning" />;
         case 'attachment':
             return <Paperclip className="size-3 text-sky-400" />;
         case 'archive':
-            return <Archive className="size-3 text-amber-400" />;
+            return <Archive className="size-3 text-warning" />;
         case 'proposal':
             return <FileText className="size-3 text-primary" />;
         case 'note':
@@ -1642,11 +1642,11 @@ export function OpportunityDetailSheet({
                                 <div role="tabpanel" aria-labelledby="crm-tab-unidade_consumidora" className="space-y-4">
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
                                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
-                                            <div className="flex items-center gap-2 text-amber-400 font-semibold text-sm">
+                                            <div className="flex items-center gap-2 text-warning font-semibold text-sm">
                                                 <Zap className="size-4 shrink-0" />
                                                 <h2>Dados Elétricos da Unidade Consumidora (RF1.3)</h2>
                                             </div>
-                                            <span className="text-[10px] font-mono bg-amber-400/10 text-amber-300 border border-amber-400/20 px-2.5 py-0.5 rounded">
+                                            <span className="text-[10px] font-mono bg-warning-container text-on-warning-container border border-warning-border px-2.5 py-0.5 rounded">
                                                 Regulatória ANEEL 14.300
                                             </span>
                                         </div>
@@ -1680,7 +1680,7 @@ export function OpportunityDetailSheet({
                                                         <span className={`block text-sm truncate ${formData.distributor ? 'font-semibold text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
                                                             {formData.distributor || 'Não informado'}
                                                         </span>
-                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                             </div>
@@ -1752,7 +1752,7 @@ export function OpportunityDetailSheet({
                                                         <span className={`block text-sm truncate ${formData.tariff_class ? 'font-medium text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
                                                             {formData.tariff_class || 'Não informado'}
                                                         </span>
-                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                             </div>
@@ -1774,7 +1774,7 @@ export function OpportunityDetailSheet({
                                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
-                                                            className="h-8 text-xs font-mono font-bold text-amber-400 bg-surface-container-high"
+                                                            className="h-8 text-xs font-mono font-bold text-warning bg-surface-container-high"
                                                         />
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1784,10 +1784,10 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o consumo faturado"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-bold text-amber-400 text-sm block">
+                                                        <span className="font-mono font-bold text-warning text-sm block">
                                                             {formData.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
                                                         </span>
-                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                             </div>
@@ -1820,7 +1820,7 @@ export function OpportunityDetailSheet({
                                                         <span className="font-mono text-on-surface text-sm block truncate">
                                                             {formData.contracted_demand}
                                                         </span>
-                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                                        <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                             </div>

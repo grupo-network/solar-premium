@@ -154,7 +154,7 @@ export function InventoryItemSheet({
                         {/* Descrição Detalhada */}
                         <div className="space-y-1.5">
                             <Label htmlFor="item-desc" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Descrição Detalhada <span className="text-amber-500">*</span>
+                                Descrição Detalhada <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="item-desc"
@@ -170,7 +170,7 @@ export function InventoryItemSheet({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
                                 <Label htmlFor="item-cat" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Categoria <span className="text-amber-500">*</span>
+                                    Categoria <span className="text-warning">*</span>
                                 </Label>
                                 <select
                                     id="item-cat"
@@ -188,7 +188,7 @@ export function InventoryItemSheet({
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="item-unit" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Unidade de Medida <span className="text-amber-500">*</span>
+                                    Unidade de Medida <span className="text-warning">*</span>
                                 </Label>
                                 <select
                                     id="item-unit"

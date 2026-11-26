@@ -68,7 +68,7 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
             badge: 'Comercial',
             status: 'progress' as const,
             kpi: `${pipelineKwp.toFixed(1)} kWp em funil`,
-            iconColor: 'bg-amber-500/15 text-amber-500 border-amber-500/20',
+            iconColor: 'bg-warning-container text-warning border-warning-border',
         },
         {
             title: 'Diário de Obra (RDO Móvel)',
@@ -187,7 +187,7 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
                             <span className="font-mono text-on-surface">Cloudflare R2 Ativo</span>
                         </div>
                         <div className="hidden lg:flex items-center gap-2">
-                            <Sparkles className="size-3.5 text-amber-400" />
+                            <Sparkles className="size-3.5 text-warning" />
                             <span>Simulador Solar:</span>
                             <span className="font-mono text-on-surface">Base Tarifária ANEEL 2025</span>
                         </div>
