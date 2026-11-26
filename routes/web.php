@@ -80,15 +80,23 @@ Route::middleware(['auth', 'verified', 'role'])->group(function () {
     Route::delete('invitations/{invitation}', [TeamInvitationController::class, 'decline'])->name('invitations.decline');
 });
 
+// Impressão / Exportação PDF A4 de Proposta Técnico-Comercial do CRM
+Route::get('crm/opportunities/{opportunity}/proposals/{proposal}/print', [CrmController::class, 'printProposal'])
+    ->name('crm.proposals.print');
+
 // APIs RESTful para CRM, Projetos, RDO, Almoxarifado, Ferramentaria e O&M
 Route::prefix('api')->group(function () {
-    // CRM & Oportunidades + Anexos Cloudflare R2
+    // CRM & Oportunidades + Propostas + Anexos Cloudflare R2
     Route::get('crm/opportunities', [CrmController::class, 'index'])->name('api.crm.opportunities.index');
     Route::post('crm/opportunities', [CrmController::class, 'store'])->name('api.crm.opportunities.store');
     Route::put('crm/opportunities/{opportunity}', [CrmController::class, 'update'])->name('api.crm.opportunities.update');
     Route::patch('crm/opportunities/{opportunity}/stage', [CrmController::class, 'updateStage'])->name('api.crm.opportunities.stage');
     Route::patch('crm/opportunities/{opportunity}/archive', [CrmController::class, 'toggleArchive'])->name('api.crm.opportunities.archive');
     Route::post('crm/opportunities/{opportunity}/activities', [CrmController::class, 'storeActivity'])->name('api.crm.opportunities.activities.store');
+    Route::post('crm/opportunities/{opportunity}/proposals', [CrmController::class, 'storeProposal'])->name('api.crm.opportunities.proposals.store');
+    Route::put('crm/opportunities/{opportunity}/proposals/{proposal}', [CrmController::class, 'updateProposal'])->name('api.crm.opportunities.proposals.update');
+    Route::patch('crm/opportunities/{opportunity}/proposals/{proposal}/approve', [CrmController::class, 'approveProposal'])->name('api.crm.opportunities.proposals.approve');
+    Route::delete('crm/opportunities/{opportunity}/proposals/{proposal}', [CrmController::class, 'deleteProposal'])->name('api.crm.opportunities.proposals.destroy');
     Route::post('crm/opportunities/{opportunity}/attachments/presign', [CrmController::class, 'presignAttachment'])->name('api.crm.opportunities.attachments.presign');
     Route::post('crm/opportunities/{opportunity}/attachments/confirm', [CrmController::class, 'confirmAttachment'])->name('api.crm.opportunities.attachments.confirm');
     Route::post('crm/opportunities/{opportunity}/attachments', [CrmController::class, 'uploadAttachment'])->name('api.crm.opportunities.attachments.store');

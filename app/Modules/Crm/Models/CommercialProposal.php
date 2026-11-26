@@ -17,6 +17,7 @@ class CommercialProposal extends Model
         'module_brand',
         'module_count',
         'inverter_brand',
+        'inverter_count',
         'inverter_model',
         'inverter_type',
         'total_amount',
@@ -28,15 +29,23 @@ class CommercialProposal extends Model
     protected $casts = [
         'system_kwp' => 'float',
         'estimated_monthly_generation_kwh' => 'float',
+        'module_count' => 'integer',
+        'inverter_count' => 'integer',
         'total_amount' => 'float',
         'proposal_data' => 'array',
     ];
 
+    /**
+     * @return BelongsTo<Opportunity, $this>
+     */
     public function opportunity(): BelongsTo
     {
         return $this->belongsTo(Opportunity::class);
     }
 
+    /**
+     * @return BelongsTo<Lead, $this>
+     */
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);

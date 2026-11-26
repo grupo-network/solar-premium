@@ -43,7 +43,7 @@ function formatCurrencyDigits(value: number): string {
 export function OpportunityFolderCard({
     opportunity,
     nextStage,
-    proposalCount = 2,
+    proposalCount,
     onOpenDetails,
     onAdvanceStage,
     onOpenSimulator,
@@ -52,6 +52,7 @@ export function OpportunityFolderCard({
     ...props
 }: OpportunityFolderCardProps) {
     const attachmentsCount = opportunity.attachments?.length ?? 0;
+    const resolvedProposalCount = proposalCount ?? opportunity.proposals?.length ?? 0;
 
     return (
         <div
@@ -211,7 +212,7 @@ export function OpportunityFolderCard({
                         <FileText className="size-3 text-primary shrink-0" />
                         <span>Propostas</span>
                         <span className="min-w-4 h-4 px-1 rounded-full bg-primary/20 text-primary font-mono text-[10px] font-bold flex items-center justify-center">
-                            {proposalCount}
+                            {resolvedProposalCount}
                         </span>
                     </button>
 

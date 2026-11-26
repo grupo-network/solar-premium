@@ -53,10 +53,14 @@ import {
     Trash2,
     Eye,
     Archive,
+    Cpu,
+    Printer,
+    Award,
 } from 'lucide-react';
 import {
     CRM_LEAD_SOURCES,
     type CommercialOpportunity,
+    type CommercialProposalItem,
     type CrmStageId,
     type OpportunityActivityItem,
     type OpportunityAttachment,
@@ -80,6 +84,9 @@ interface OpportunityFormData {
     lead_source: string;
     estimated_value: number;
     estimated_kwp: number;
+    module_count: number | null;
+    module_power_w: number | null;
+    inverter_count: number | null;
     consumption_kwh: number;
     city: string;
     state: string;
@@ -204,6 +211,8 @@ function renderActivityIcon(type: string) {
             return <Paperclip className="size-3 text-sky-400" />;
         case 'archive':
             return <Archive className="size-3 text-amber-400" />;
+        case 'proposal':
+            return <FileText className="size-3 text-primary" />;
         case 'note':
         default:
             return <MessageSquare className="size-3 text-on-surface-variant" />;
@@ -220,6 +229,9 @@ function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFo
             lead_source: 'Inbound',
             estimated_value: 0,
             estimated_kwp: 0,
+            module_count: null,
+            module_power_w: null,
+            inverter_count: null,
             consumption_kwh: 0,
             city: '',
             state: '',
@@ -240,6 +252,9 @@ function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFo
         lead_source: opportunity.lead_source || 'Inbound',
         estimated_value: opportunity.estimated_value,
         estimated_kwp: opportunity.estimated_kwp,
+        module_count: opportunity.module_count ?? null,
+        module_power_w: opportunity.module_power_w ?? null,
+        inverter_count: opportunity.inverter_count ?? null,
         consumption_kwh: opportunity.consumption_kwh,
         city: opportunity.city,
         state: opportunity.state,
@@ -313,6 +328,10 @@ export function OpportunityDetailSheet({
     const [isSubmittingComment, setIsSubmittingComment] = useState(false);
     const [activities, setActivities] = useState<OpportunityActivityItem[]>(() => opportunity?.activities ?? []);
     const [attachments, setAttachments] = useState<OpportunityAttachment[]>(() => opportunity?.attachments ?? []);
+    const [proposals, setProposals] = useState<CommercialProposalItem[]>(() => opportunity?.proposals ?? []);
+    const [editingProposal, setEditingProposal] = useState<CommercialProposalItem | null>(null);
+    const [isProposalEditorOpen, setIsProposalEditorOpen] = useState(false);
+    const [proposalActionBusyId, setProposalActionBusyId] = useState<number | null>(null);
     const [isDraggingFiles, setIsDraggingFiles] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<'auto' | OpportunityAttachment['category']>('auto');
     const [previewAttachment, setPreviewAttachment] = useState<OpportunityAttachment | null>(null);
@@ -330,9 +349,11 @@ export function OpportunityDetailSheet({
         setEditingField(null);
         setPreviewAttachment(null);
         setNewComment('');
+        setEditingProposal(null);
+        setIsProposalEditorOpen(false);
     }, [opportunityId, open, initialTab]);
 
-    // Sincroniza dados reais (formulário, anexos e histórico) sem interromper a aba atual
+    // Sincroniza dados reais (formulário, anexos, propostas e histórico) sem interromper a aba atual
     useEffect(() => {
         if (!opportunity) {
             return;
@@ -340,6 +361,7 @@ export function OpportunityDetailSheet({
         setFormData(buildFormData(opportunity));
         setAttachments(opportunity.attachments ?? []);
         setActivities(opportunity.activities ?? []);
+        setProposals(opportunity.proposals ?? []);
     }, [opportunity]);
 
     if (!opportunity) {
@@ -368,6 +390,18 @@ export function OpportunityDetailSheet({
             lead_source: formData.lead_source.trim() || opportunity.lead_source,
             estimated_value: Math.max(0, Number(formData.estimated_value) || 0),
             estimated_kwp: Math.max(0, Number(formData.estimated_kwp) || 0),
+            module_count:
+                formData.module_count !== null && formData.module_count > 0
+                    ? Math.round(formData.module_count)
+                    : null,
+            module_power_w:
+                formData.module_power_w !== null && formData.module_power_w >= 100
+                    ? Math.round(formData.module_power_w)
+                    : null,
+            inverter_count:
+                formData.inverter_count !== null && formData.inverter_count > 0
+                    ? Math.round(formData.inverter_count)
+                    : null,
             consumption_kwh: Math.max(0, Number(formData.consumption_kwh) || 0),
             city: formData.city.trim() || opportunity.city,
             state: formData.state.trim().toUpperCase() || opportunity.state,
@@ -382,6 +416,7 @@ export function OpportunityDetailSheet({
             notes: sanitizedNotes,
             attachments,
             activities,
+            proposals,
         };
 
         if (onSaveOpportunity) {
@@ -390,6 +425,62 @@ export function OpportunityDetailSheet({
         setEditingField(null);
         setSavedNotice(true);
         setTimeout(() => setSavedNotice(false), 3000);
+    };
+
+    const handleApproveProposal = async (proposalId: number) => {
+        if (proposalActionBusyId !== null) {
+            return;
+        }
+        setProposalActionBusyId(proposalId);
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunity.id}/proposals/${proposalId}/approve`, {
+                method: 'PATCH',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    onSyncOpportunity?.(json.opportunity as CommercialOpportunity);
+                    setSavedNotice(true);
+                    setTimeout(() => setSavedNotice(false), 3000);
+                }
+            }
+        } catch {
+            // mantém estado atual
+        } finally {
+            setProposalActionBusyId(null);
+        }
+    };
+
+    const handleDeleteProposal = async (proposalId: number) => {
+        if (proposalActionBusyId !== null) {
+            return;
+        }
+        setProposalActionBusyId(proposalId);
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunity.id}/proposals/${proposalId}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.opportunity) {
+                    onSyncOpportunity?.(json.opportunity as CommercialOpportunity);
+                }
+            }
+        } catch {
+            // mantém estado atual
+        } finally {
+            setProposalActionBusyId(null);
+        }
     };
 
     const handleCancelEdits = () => {
@@ -617,9 +708,11 @@ export function OpportunityDetailSheet({
     };
 
     const estimatedModulesCount =
-        formData.estimated_kwp > 0
-            ? Math.max(1, Math.round((formData.estimated_kwp * 1000) / 585))
-            : 0;
+        formData.module_count && formData.module_count > 0
+            ? formData.module_count
+            : formData.estimated_kwp > 0
+              ? Math.max(1, Math.round((formData.estimated_kwp * 1000) / (formData.module_power_w || 585)))
+              : 0;
     const hasPaybackEstimate = formData.consumption_kwh > 0 && formData.estimated_value > 0;
     const estimatedMonthlySavings = Math.max(1, formData.consumption_kwh * 0.85);
     const estimatedPaybackMonths = hasPaybackEstimate
@@ -871,7 +964,11 @@ export function OpportunityDetailSheet({
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-on-surface-variant/80 truncate">
-                                        {estimatedModulesCount > 0 ? `~${estimatedModulesCount} módulos Tier 1 (585W)` : 'Aguardando consumo médio'}
+                                        {formData.module_count && formData.module_count > 0
+                                            ? `${formData.module_count} placas definidas (${formData.module_power_w || 550}W)`
+                                            : estimatedModulesCount > 0
+                                              ? `~${estimatedModulesCount} módulos estimados (585W)`
+                                              : 'Aguardando consumo médio'}
                                     </p>
                                 </div>
 
@@ -905,6 +1002,97 @@ export function OpportunityDetailSheet({
                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-primary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
                                 )}
+                            </article>
+
+                            {/* Card Editável Manual: Quantidade de Placas e Inversores do Projeto */}
+                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
+                                        <Cpu className="size-3.5 text-primary shrink-0" />
+                                        EQUIPAMENTOS (MANUAL)
+                                    </span>
+                                    <span className="text-[10px] text-on-surface-variant">
+                                        Usado nas propostas
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    {/* Quantidade de Placas */}
+                                    <div className="bg-surface-container-lowest rounded-lg px-3 py-2 border border-border-subtle">
+                                        <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                            Qtd. Placas
+                                        </span>
+                                        {editingField === 'module_count' ? (
+                                            <div className="flex items-center gap-1 animate-in fade-in">
+                                                <Input
+                                                    type="number"
+                                                    min={1}
+                                                    autoFocus
+                                                    value={formData.module_count ?? ''}
+                                                    onChange={(e) =>
+                                                        setFormData({
+                                                            ...formData,
+                                                            module_count: e.target.value ? Math.max(0, parseInt(e.target.value, 10) || 0) : null,
+                                                        })
+                                                    }
+                                                    onKeyDown={handleFieldKeyDown}
+                                                    placeholder="Ex: 16"
+                                                    className="h-7 text-xs font-mono font-bold bg-surface-container-high px-2"
+                                                />
+                                                <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                            </div>
+                                        ) : (
+                                            <div
+                                                onClick={() => setEditingField('module_count')}
+                                                title="Clique para digitar manualmente a quantidade de placas"
+                                                className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
+                                            >
+                                                <span className={`font-mono text-base font-bold tabular-nums ${formData.module_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                    {formData.module_count ? `${formData.module_count} un` : 'Definir'}
+                                                </span>
+                                                <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Quantidade de Inversores */}
+                                    <div className="bg-surface-container-lowest rounded-lg px-3 py-2 border border-border-subtle">
+                                        <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                            Qtd. Inversores
+                                        </span>
+                                        {editingField === 'inverter_count' ? (
+                                            <div className="flex items-center gap-1 animate-in fade-in">
+                                                <Input
+                                                    type="number"
+                                                    min={1}
+                                                    autoFocus
+                                                    value={formData.inverter_count ?? ''}
+                                                    onChange={(e) =>
+                                                        setFormData({
+                                                            ...formData,
+                                                            inverter_count: e.target.value ? Math.max(0, parseInt(e.target.value, 10) || 0) : null,
+                                                        })
+                                                    }
+                                                    onKeyDown={handleFieldKeyDown}
+                                                    placeholder="Ex: 1"
+                                                    className="h-7 text-xs font-mono font-bold bg-surface-container-high px-2"
+                                                />
+                                                <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                            </div>
+                                        ) : (
+                                            <div
+                                                onClick={() => setEditingField('inverter_count')}
+                                                title="Clique para digitar manualmente a quantidade de inversores"
+                                                className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
+                                            >
+                                                <span className={`font-mono text-base font-bold tabular-nums ${formData.inverter_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                    {formData.inverter_count ? `${formData.inverter_count} un` : 'Definir'}
+                                                </span>
+                                                <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
                             </article>
 
                             {/* Card Fixo: Histórico & Timeline de Interações */}
@@ -1053,7 +1241,7 @@ export function OpportunityDetailSheet({
                                     <Sun className="size-3.5 shrink-0" />
                                     <span>Propostas</span>
                                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
-                                        2
+                                        {proposals.length}
                                     </span>
                                 </button>
 
@@ -1651,107 +1839,203 @@ export function OpportunityDetailSheet({
                                 </div>
                             )}
 
-                            {/* ABA 3: PROPOSTAS COMERCIAIS & SIMULADOR */}
+                            {/* ABA 3: PROPOSTAS COMERCIAIS REAIS & GERADOR PDF A4 */}
                             {activeTab === 'propostas' && (
                                 <div role="tabpanel" aria-labelledby="crm-tab-propostas" className="space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
                                             <h4 className="text-xs font-semibold text-on-surface">
-                                                Cenários Técnico-Comerciais Propostos (RF1.4)
+                                                Propostas Técnico-Comerciais ({proposals.length})
                                             </h4>
                                             <p className="text-[11px] text-on-surface-variant">
-                                                Simulações de potências, inversores e retornos financeiros geradas para este lead.
+                                                Gere propostas reais em formato A4 (7 páginas) com gráficos dinâmicos a partir dos dados desta oportunidade.
                                             </p>
                                         </div>
-                                        <ProposalSimulatorSheet
-                                            leadName={formData.client_name}
-                                            initialConsumptionKwh={formData.consumption_kwh > 0 ? formData.consumption_kwh : undefined}
-                                            trigger={
-                                                <Button variant="sunrise" size="sm" className="h-8 text-xs gap-1.5 shadow-sm">
-                                                    <Sun className="size-3.5" />
-                                                    <span>Nova Simulação A/B/C</span>
-                                                </Button>
-                                            }
-                                        />
+                                        <Button
+                                            type="button"
+                                            variant="sunrise"
+                                            size="sm"
+                                            onClick={() => {
+                                                setEditingProposal(null);
+                                                setIsProposalEditorOpen(true);
+                                            }}
+                                            className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
+                                        >
+                                            <Sun className="size-3.5" />
+                                            <span>Nova Proposta</span>
+                                        </Button>
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                                        {/* Proposta A - Padrão */}
-                                        <div className="bg-surface-container-low rounded-xl p-5 border border-primary/30 shadow-xs flex flex-col justify-between">
-                                            <div className="space-y-3">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="font-mono font-bold text-primary text-xs">
-                                                        PRO-001 (Recomendada)
-                                                    </span>
-                                                    <span className="text-[10px] font-semibold text-tertiary bg-secondary-container border border-tertiary/30 px-2.5 py-0.5 rounded-full">
-                                                        Aprovada
-                                                    </span>
-                                                </div>
-                                                <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
-                                                    {formatCurrency(formData.estimated_value)}
-                                                </div>
-                                                <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
-                                                    <span>
-                                                        Potência: <strong className="text-primary font-mono">{formData.estimated_kwp.toFixed(1)} kWp</strong>
-                                                    </span>
-                                                    <span>
-                                                        Geração: <strong className="text-on-surface font-mono">~{Math.round(formData.estimated_kwp * 125)} kWh/mês</strong>
-                                                    </span>
-                                                    <span>
-                                                        Módulos: <strong className="text-on-surface">{estimatedModulesCount}x 585W</strong>
-                                                    </span>
-                                                    <span>
-                                                        Inversor: <strong className="text-on-surface">String Trifásico</strong>
-                                                    </span>
-                                                </div>
+                                    {proposals.length === 0 ? (
+                                        <div className="bg-surface-container-low/70 rounded-xl p-8 border border-dashed border-border-glass/70 text-center space-y-3">
+                                            <div className="size-11 rounded-full bg-surface-container-high border border-border-subtle flex items-center justify-center mx-auto text-primary">
+                                                <FileText className="size-5" />
                                             </div>
-                                            <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
-                                                <span className="text-[11px] text-on-surface-variant">Payback ~{estimatedPaybackMonths} meses</span>
-                                                <Button variant="glass" size="sm" className="h-7 text-xs gap-1 text-primary">
-                                                    <FileText className="size-3.5" />
-                                                    <span>Ver PDF</span>
-                                                </Button>
+                                            <div className="space-y-1 max-w-md mx-auto">
+                                                <p className="text-xs font-semibold text-on-surface">
+                                                    Nenhuma proposta gerada para esta oportunidade
+                                                </p>
+                                                <p className="text-[11px] text-on-surface-variant leading-relaxed">
+                                                    Clique abaixo para configurar a quantidade de placas, inversores e investimento e gerar a proposta comercial completa em PDF A4 para impressão.
+                                                </p>
                                             </div>
+                                            <Button
+                                                type="button"
+                                                variant="sunrise"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setEditingProposal(null);
+                                                    setIsProposalEditorOpen(true);
+                                                }}
+                                                className="h-8.5 px-4 text-xs gap-1.5"
+                                            >
+                                                <Sun className="size-3.5" />
+                                                <span>Gerar Primeira Proposta</span>
+                                            </Button>
                                         </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                            {proposals.map((proposal) => {
+                                                const isApproved = proposal.status === 'Aprovada';
+                                                const isBusy = proposalActionBusyId === proposal.id;
 
-                                        {/* Proposta B - Alta Eficiência */}
-                                        <div className="bg-surface-container-low rounded-xl p-5 border border-border-subtle flex flex-col justify-between opacity-90 hover:opacity-100 hover:border-border-glass transition-all">
-                                            <div className="space-y-3">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="font-mono font-bold text-on-surface-variant text-xs">
-                                                        PRO-002 (Alta Eficiência)
-                                                    </span>
-                                                    <span className="text-[10px] text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-border-subtle">
-                                                        Enviada
-                                                    </span>
-                                                </div>
-                                                <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
-                                                    {formatCurrency(formData.estimated_value * 1.15)}
-                                                </div>
-                                                <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2 border-t border-border-subtle">
-                                                    <span>
-                                                        Potência: <strong className="text-primary font-mono">{(formData.estimated_kwp * 1.1).toFixed(1)} kWp</strong>
-                                                    </span>
-                                                    <span>
-                                                        Geração: <strong className="text-on-surface font-mono">~{Math.round(formData.estimated_kwp * 1.1 * 130)} kWh/mês</strong>
-                                                    </span>
-                                                    <span>
-                                                        Módulos: <strong className="text-on-surface">{Math.max(1, Math.round((formData.estimated_kwp * 1.1 * 1000) / 650))}x 650W TOPCon</strong>
-                                                    </span>
-                                                    <span>
-                                                        Inversor: <strong className="text-on-surface">Híbrido</strong>
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between">
-                                                <span className="text-[11px] text-on-surface-variant">Payback ~{estimatedPaybackMonths + 4} meses</span>
-                                                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-on-surface-variant">
-                                                    <FileText className="size-3.5" />
-                                                    <span>Ver PDF</span>
-                                                </Button>
-                                            </div>
+                                                return (
+                                                    <div
+                                                        key={proposal.id}
+                                                        className={`bg-surface-container-low rounded-xl p-5 border shadow-xs flex flex-col justify-between transition-all ${
+                                                            isApproved
+                                                                ? 'border-tertiary/50 ring-1 ring-tertiary/20'
+                                                                : 'border-border-subtle hover:border-border-glass'
+                                                        }`}
+                                                    >
+                                                        <div className="space-y-3">
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <div className="min-w-0">
+                                                                    <span className="font-mono font-bold text-primary text-[11px] block">
+                                                                        {proposal.code}
+                                                                    </span>
+                                                                    <h5 className="font-semibold text-on-surface text-xs truncate" title={proposal.option_name}>
+                                                                        {proposal.option_name}
+                                                                    </h5>
+                                                                </div>
+                                                                <span
+                                                                    className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                                                                        isApproved
+                                                                            ? 'text-tertiary bg-secondary-container border-tertiary/30'
+                                                                            : proposal.status === 'Enviada'
+                                                                              ? 'text-primary bg-primary/10 border-primary/30'
+                                                                              : 'text-on-surface-variant bg-surface-container border-border-subtle'
+                                                                    }`}
+                                                                >
+                                                                    {proposal.status}
+                                                                </span>
+                                                            </div>
+
+                                                            <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
+                                                                {formatCurrency(proposal.total_amount)}
+                                                            </div>
+
+                                                            <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2.5 border-t border-border-subtle">
+                                                                <span>
+                                                                    Potência:{' '}
+                                                                    <strong className="text-primary font-mono">
+                                                                        {proposal.system_kwp.toFixed(2).replace('.', ',')} kWp
+                                                                    </strong>
+                                                                </span>
+                                                                <span>
+                                                                    Geração:{' '}
+                                                                    <strong className="text-on-surface font-mono">
+                                                                        {Math.round(proposal.estimated_monthly_generation_kwh).toLocaleString('pt-BR')} kWh
+                                                                    </strong>
+                                                                </span>
+                                                                <span>
+                                                                    Placas:{' '}
+                                                                    <strong className="text-on-surface font-mono">
+                                                                        {proposal.module_count} un ({proposal.module_power_w}W)
+                                                                    </strong>
+                                                                </span>
+                                                                <span>
+                                                                    Inversores:{' '}
+                                                                    <strong className="text-on-surface font-mono">
+                                                                        {proposal.inverter_count} un
+                                                                    </strong>
+                                                                </span>
+                                                                <span>
+                                                                    Payback:{' '}
+                                                                    <strong className="text-tertiary font-mono">
+                                                                        {proposal.payback_months > 0 ? `${proposal.payback_months} meses` : '—'}
+                                                                    </strong>
+                                                                </span>
+                                                                <span>
+                                                                    Área:{' '}
+                                                                    <strong className="text-on-surface font-mono">
+                                                                        {proposal.area_m2.toFixed(1).replace('.', ',')} m²
+                                                                    </strong>
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="mt-4 pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-1.5">
+                                                            <div className="flex items-center gap-1">
+                                                                {!isApproved && (
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        disabled={isBusy}
+                                                                        onClick={() => handleApproveProposal(proposal.id)}
+                                                                        className="h-7 px-2 text-[11px] text-tertiary hover:bg-tertiary/10 gap-1"
+                                                                        title="Aprovar proposta e sincronizar na oportunidade"
+                                                                    >
+                                                                        <Award className="size-3" />
+                                                                        <span>Aprovar</span>
+                                                                    </Button>
+                                                                )}
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    disabled={isBusy}
+                                                                    onClick={() => {
+                                                                        setEditingProposal(proposal);
+                                                                        setIsProposalEditorOpen(true);
+                                                                    }}
+                                                                    className="h-7 w-7 p-0 text-on-surface-variant hover:text-primary"
+                                                                    title="Editar proposta"
+                                                                    aria-label={`Editar proposta ${proposal.code}`}
+                                                                >
+                                                                    <Pencil className="size-3" />
+                                                                </Button>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    disabled={isBusy}
+                                                                    onClick={() => handleDeleteProposal(proposal.id)}
+                                                                    className="h-7 w-7 p-0 text-on-surface-variant hover:text-destructive"
+                                                                    title="Excluir proposta"
+                                                                    aria-label={`Excluir proposta ${proposal.code}`}
+                                                                >
+                                                                    <Trash2 className="size-3" />
+                                                                </Button>
+                                                            </div>
+
+                                                            <a
+                                                                href={proposal.print_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold bg-primary/15 text-primary border border-primary/35 hover:bg-primary hover:text-white transition-colors"
+                                                                title="Abrir proposta A4 de 7 páginas para imprimir / salvar PDF"
+                                                            >
+                                                                <Printer className="size-3" />
+                                                                <span>Imprimir / PDF</span>
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             )}
 
@@ -2001,23 +2285,39 @@ export function OpportunityDetailSheet({
                                 </Button>
                             )}
 
-                        <ProposalSimulatorSheet
-                            leadName={formData.client_name}
-                            initialConsumptionKwh={formData.consumption_kwh > 0 ? formData.consumption_kwh : undefined}
-                            trigger={
-                                <Button
-                                    variant="sunrise"
-                                    size="sm"
-                                    className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
-                                >
-                                    <Sun className="size-3.5" />
-                                    <span>Gerar Nova Proposta</span>
-                                </Button>
-                            }
-                        />
+                        <Button
+                            type="button"
+                            variant="sunrise"
+                            size="sm"
+                            onClick={() => {
+                                setEditingProposal(null);
+                                setIsProposalEditorOpen(true);
+                            }}
+                            className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
+                        >
+                            <Sun className="size-3.5" />
+                            <span>Gerar Nova Proposta</span>
+                        </Button>
                     </div>
                 </footer>
             </SheetContent>
+
+            {/* Gerador / Editor de Propostas Técnico-Comerciais (PDF A4) */}
+            <ProposalSimulatorSheet
+                opportunity={opportunity}
+                editingProposal={editingProposal}
+                open={isProposalEditorOpen}
+                onOpenChange={(nextOpen) => {
+                    setIsProposalEditorOpen(nextOpen);
+                    if (!nextOpen) {
+                        setEditingProposal(null);
+                    }
+                }}
+                onOpportunityUpdated={(synced) => {
+                    onSyncOpportunity?.(synced);
+                    setActiveTab('propostas');
+                }}
+            />
 
             {/* Modal de Pré-visualização de Anexos (Imagens e PDFs) */}
             <Dialog open={Boolean(previewAttachment)} onOpenChange={(isOpen) => !isOpen && setPreviewAttachment(null)}>

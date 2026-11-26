@@ -19,6 +19,9 @@ class Opportunity extends Model
         'state',
         'consumption_kwh',
         'estimated_kwp',
+        'module_count',
+        'module_power_w',
+        'inverter_count',
         'estimated_value',
         'stage',
         'lead_source',
@@ -38,6 +41,9 @@ class Opportunity extends Model
     protected $casts = [
         'consumption_kwh' => 'float',
         'estimated_kwp' => 'float',
+        'module_count' => 'integer',
+        'module_power_w' => 'integer',
+        'inverter_count' => 'integer',
         'estimated_value' => 'float',
         'is_archived' => 'boolean',
     ];
@@ -81,7 +87,9 @@ class Opportunity extends Model
      */
     public function proposals(): HasMany
     {
-        return $this->hasMany(CommercialProposal::class);
+        return $this->hasMany(CommercialProposal::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     /**

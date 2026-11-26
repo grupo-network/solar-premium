@@ -96,11 +96,49 @@ export interface OpportunityAttachment {
 
 export interface OpportunityActivityItem {
     id: number;
-    type: 'system' | 'note' | 'edit' | 'stage_change' | 'attachment' | 'archive' | string;
+    type: 'system' | 'note' | 'edit' | 'stage_change' | 'attachment' | 'archive' | 'proposal' | string;
     description: string;
     author: string;
     created_at: string;
     created_at_iso?: string | null;
+}
+
+export interface CommercialProposalItem {
+    id: number;
+    opportunity_id: number;
+    code: string;
+    option_name: string;
+    client_name: string;
+    city: string;
+    state: string;
+    proposal_date: string;
+    validity_days: number;
+    consumption_kwh: number;
+    system_kwp: number;
+    estimated_monthly_generation_kwh: number;
+    area_m2: number;
+    area_per_module_m2: number;
+    module_brand: string;
+    module_power_w: number;
+    module_count: number;
+    inverter_brand: string;
+    inverter_model: string;
+    inverter_type: string;
+    inverter_count: number;
+    string_box_count: number;
+    transformer_count: number | null;
+    total_amount: number;
+    tariff_kwh: number;
+    annual_adjustment_pct: number;
+    application_horizon_months: number;
+    grace_period_months: number;
+    application_type: string;
+    monthly_interest_pct: number;
+    monthly_savings: number;
+    payback_months: number;
+    status: 'Em Análise' | 'Enviada' | 'Aprovada' | 'Não Selecionada' | string;
+    print_url: string;
+    created_at: string;
 }
 
 export interface CommercialOpportunity {
@@ -111,6 +149,9 @@ export interface CommercialOpportunity {
     state: string;
     consumption_kwh: number;
     estimated_kwp: number;
+    module_count?: number | null;
+    module_power_w?: number | null;
+    inverter_count?: number | null;
     estimated_value: number;
     stage: CrmStageId;
     lead_source: CrmLeadSource | string;
@@ -125,6 +166,7 @@ export interface CommercialOpportunity {
     notes?: string;
     attachments?: OpportunityAttachment[];
     activities?: OpportunityActivityItem[];
+    proposals?: CommercialProposalItem[];
     is_archived?: boolean;
     sales_rep: {
         id: number;
@@ -811,10 +853,19 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                             <span>Nova Oportunidade</span>
                         </Button>
                         <ProposalSimulatorSheet
+                            opportunities={opportunities}
+                            onOpportunityUpdated={(synced) => {
+                                setOpportunities((prev) =>
+                                    prev.map((item) => (item.id === synced.id ? synced : item))
+                                );
+                                setSelectedOpportunity((prev) =>
+                                    prev && prev.id === synced.id ? synced : prev
+                                );
+                            }}
                             trigger={
                                 <Button variant="glass" size="sm" className="h-8 px-3 text-xs gap-1.5">
                                     <Sun className="size-3.5 text-primary" />
-                                    <span>Novo Dimensionamento</span>
+                                    <span>Nova Proposta</span>
                                 </Button>
                             }
                         />
@@ -1096,6 +1147,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                                 setDragOverStage(null);
                                                             }}
                                                             opportunity={op}
+                                                            proposalCount={op.proposals?.length ?? 0}
                                                             nextStage={nextStage}
                                                             onOpenDetails={(tab = 'visao_geral') => {
                                                                 setDetailInitialTab(tab);
@@ -1215,12 +1267,19 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                     </Button>
                                                 )}
                                                 <ProposalSimulatorSheet
-                                                    leadName={op.client_name}
-                                                    initialConsumptionKwh={op.consumption_kwh > 0 ? op.consumption_kwh : undefined}
+                                                    opportunity={op}
+                                                    onOpportunityUpdated={(synced) => {
+                                                        setOpportunities((prev) =>
+                                                            prev.map((item) => (item.id === synced.id ? synced : item))
+                                                        );
+                                                        setSelectedOpportunity((prev) =>
+                                                            prev && prev.id === synced.id ? synced : prev
+                                                        );
+                                                    }}
                                                     trigger={
                                                         <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-white h-7">
                                                             <Sun className="size-3 text-primary" />
-                                                            <span>Simular</span>
+                                                            <span>Proposta</span>
                                                         </Button>
                                                     }
                                                 />
@@ -1599,6 +1658,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                 state: updated.state,
                                 consumption_kwh: updated.consumption_kwh,
                                 estimated_kwp: updated.estimated_kwp,
+                                module_count: updated.module_count ?? null,
+                                module_power_w: updated.module_power_w ?? null,
+                                inverter_count: updated.inverter_count ?? null,
                                 estimated_value: updated.estimated_value,
                                 stage: updated.stage,
                                 lead_source: updated.lead_source,
