@@ -23,11 +23,17 @@ class OpportunityAttachment extends Model
         'size_bytes' => 'integer',
     ];
 
+    /**
+     * @return BelongsTo<Opportunity, $this>
+     */
     public function opportunity(): BelongsTo
     {
         return $this->belongsTo(Opportunity::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

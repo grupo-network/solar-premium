@@ -51,28 +51,56 @@ class Opportunity extends Model
         'Perdido',
     ];
 
+    public const LEAD_SOURCES = [
+        'Indicação',
+        'Inbound',
+        'Outbound',
+        'Parceiro',
+        'Evento',
+        'Outro',
+    ];
+
+    /**
+     * @return BelongsTo<Lead, $this>
+     */
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function salesRep(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sales_rep_id');
     }
 
+    /**
+     * @return HasMany<CommercialProposal, $this>
+     */
     public function proposals(): HasMany
     {
         return $this->hasMany(CommercialProposal::class);
     }
 
+    /**
+     * @return HasMany<OpportunityAttachment, $this>
+     */
     public function attachments(): HasMany
     {
-        return $this->hasMany(OpportunityAttachment::class)->latest();
+        return $this->hasMany(OpportunityAttachment::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
+    /**
+     * @return HasMany<OpportunityActivity, $this>
+     */
     public function activities(): HasMany
     {
-        return $this->hasMany(OpportunityActivity::class)->latest();
+        return $this->hasMany(OpportunityActivity::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 }

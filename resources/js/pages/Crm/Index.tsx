@@ -7,6 +7,7 @@ import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
 import { OpportunityFolderCard } from './OpportunityFolderCard';
 import {
@@ -65,6 +66,23 @@ export type CrmStageId =
     | 'Contrato Assinado'
     | 'Perdido';
 
+export type CrmLeadSource =
+    | 'Indicação'
+    | 'Inbound'
+    | 'Outbound'
+    | 'Parceiro'
+    | 'Evento'
+    | 'Outro';
+
+export const CRM_LEAD_SOURCES: Array<{ value: CrmLeadSource; label: string }> = [
+    { value: 'Indicação', label: 'Indicação' },
+    { value: 'Inbound', label: 'Inbound (Site / Tráfego Pago)' },
+    { value: 'Outbound', label: 'Outbound (Prospecção Ativa)' },
+    { value: 'Parceiro', label: 'Parceiro / Representante' },
+    { value: 'Evento', label: 'Evento / Feira' },
+    { value: 'Outro', label: 'Outro' },
+];
+
 export interface OpportunityAttachment {
     id: number;
     name: string;
@@ -74,6 +92,15 @@ export interface OpportunityAttachment {
     uploaded_at: string;
     uploaded_by: string;
     url?: string;
+}
+
+export interface OpportunityActivityItem {
+    id: number;
+    type: 'system' | 'note' | 'edit' | 'stage_change' | 'attachment' | 'archive' | string;
+    description: string;
+    author: string;
+    created_at: string;
+    created_at_iso?: string | null;
 }
 
 export interface CommercialOpportunity {
@@ -86,7 +113,7 @@ export interface CommercialOpportunity {
     estimated_kwp: number;
     estimated_value: number;
     stage: CrmStageId;
-    lead_source: 'Indicação' | 'Inbound' | 'Parceiro' | 'Outbound' | 'Evento';
+    lead_source: CrmLeadSource | string;
     contact_name?: string;
     contact_phone?: string;
     contact_email?: string;
@@ -97,6 +124,7 @@ export interface CommercialOpportunity {
     installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
     notes?: string;
     attachments?: OpportunityAttachment[];
+    activities?: OpportunityActivityItem[];
     is_archived?: boolean;
     sales_rep: {
         id: number;
@@ -364,6 +392,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
     const [newContactEmail, setNewContactEmail] = useState('');
     const [newCity, setNewCity] = useState('');
     const [newState, setNewState] = useState('');
+    const [newLeadSource, setNewLeadSource] = useState<CrmLeadSource | ''>('');
     const [newInstallationType, setNewInstallationType] = useState<NonNullable<CommercialOpportunity['installation_type']>>('');
     const [newNotes, setNewNotes] = useState('');
     const [formTouched, setFormTouched] = useState<Record<string, boolean>>({});
@@ -375,6 +404,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
     const newCityRef = useRef<HTMLInputElement>(null);
     const newStateRef = useRef<HTMLInputElement>(null);
     const newContactEmailRef = useRef<HTMLInputElement>(null);
+    const newLeadSourceRef = useRef<HTMLSelectElement>(null);
 
     // Sincronização da barra de rolagem horizontal superior
     const topScrollRef = useRef<HTMLDivElement>(null);
@@ -519,6 +549,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                     setOpportunities((prev) =>
                         prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
                     );
+                    setSelectedOpportunity((prev) =>
+                        prev && prev.id === opportunityId ? json.opportunity : prev
+                    );
                 }
             }
         } catch {
@@ -546,6 +579,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                     setOpportunities((prev) =>
                         prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
                     );
+                    setSelectedOpportunity((prev) =>
+                        prev && prev.id === opportunityId ? json.opportunity : prev
+                    );
                 }
             }
         } catch {
@@ -572,6 +608,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                 if (json.opportunity) {
                     setOpportunities((prev) =>
                         prev.map((op) => (op.id === opportunityId ? json.opportunity : op))
+                    );
+                    setSelectedOpportunity((prev) =>
+                        prev && prev.id === opportunityId ? json.opportunity : prev
                     );
                 }
             }
@@ -614,6 +653,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
         } else if (!/^[A-Za-z]{2}$/.test(newState.trim())) {
             errors.state = 'Erro: UF deve conter 2 letras (ex: SP).';
         }
+        if (!newLeadSource) {
+            errors.leadSource = 'Erro: Selecione a origem do lead.';
+        }
 
         return errors;
     };
@@ -626,6 +668,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
         setNewContactEmail('');
         setNewCity('');
         setNewState('');
+        setNewLeadSource('');
         setNewInstallationType('');
         setNewNotes('');
         setFormTouched({});
@@ -639,13 +682,14 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
         const errors = validateNewOpportunity();
         if (Object.keys(errors).length > 0) {
             const firstErrorKey = Object.keys(errors)[0];
-            const focusMap: Record<string, React.RefObject<HTMLInputElement | null>> = {
+            const focusMap: Record<string, React.RefObject<HTMLInputElement | HTMLSelectElement | null>> = {
                 clientName: newClientNameRef,
                 contactName: newContactNameRef,
                 contactPhone: newContactPhoneRef,
                 contactEmail: newContactEmailRef,
                 city: newCityRef,
                 state: newStateRef,
+                leadSource: newLeadSourceRef,
             };
             focusMap[firstErrorKey]?.current?.focus();
             return;
@@ -658,6 +702,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
         const consumption = hasConsumption ? parsedConsumption : 0;
         const kwp = hasConsumption ? parseFloat(((consumption / 30.0) / (4.5 * 0.78)).toFixed(1)) : 0;
         const val = hasConsumption ? Math.round(kwp * 3900) : 0;
+        const selectedLeadSource = newLeadSource || 'Inbound';
 
         const payload = {
             client_name: newClientName.trim(),
@@ -667,7 +712,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
             estimated_kwp: kwp,
             estimated_value: val,
             stage: 'Prospecção' as CrmStageId,
-            lead_source: 'Indicação' as const,
+            lead_source: selectedLeadSource,
             contact_name: newContactName.trim(),
             contact_phone: newContactPhone.trim(),
             contact_email: newContactEmail.trim() || null,
@@ -682,6 +727,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
             contact_email: newContactEmail.trim(),
             installation_type: newInstallationType,
             notes: newNotes.trim(),
+            activities: [],
             sales_rep: { id: 1, name: 'Equipe Comercial', initials: 'EC' },
             created_at: new Date().toISOString().split('T')[0],
         };
@@ -1356,9 +1402,9 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                     </div>
                                 </div>
 
-                                {/* Cidade*, UF* e Tipo de instalação */}
+                                {/* Cidade* e UF* */}
                                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                                    <div className="sm:col-span-5 flex flex-col gap-1.5">
+                                    <div className="sm:col-span-9 flex flex-col gap-1.5">
                                         <Label htmlFor="city" className="text-on-surface text-xs font-medium">
                                             Cidade <span className="text-primary" aria-hidden="true">*</span>
                                         </Label>
@@ -1384,7 +1430,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         )}
                                     </div>
 
-                                    <div className="sm:col-span-2 flex flex-col gap-1.5">
+                                    <div className="sm:col-span-3 flex flex-col gap-1.5">
                                         <Label htmlFor="state" className="text-on-surface text-xs font-medium">
                                             UF <span className="text-primary" aria-hidden="true">*</span>
                                         </Label>
@@ -1416,8 +1462,46 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                             </p>
                                         )}
                                     </div>
+                                </div>
 
-                                    <div className="sm:col-span-5 flex flex-col gap-1.5">
+                                {/* Origem do lead* e Tipo de instalação */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="leadSource" className="text-on-surface text-xs font-medium">
+                                            Origem do lead <span className="text-primary" aria-hidden="true">*</span>
+                                        </Label>
+                                        <select
+                                            ref={newLeadSourceRef}
+                                            id="leadSource"
+                                            name="lead_source"
+                                            required
+                                            value={newLeadSource}
+                                            onChange={(e) => setNewLeadSource(e.target.value as CrmLeadSource | '')}
+                                            onBlur={() => markBlur('leadSource')}
+                                            aria-invalid={showError('leadSource') ? 'true' : 'false'}
+                                            aria-describedby={showError('leadSource') ? 'leadSource-error' : undefined}
+                                            className={`w-full h-9 rounded-xl border bg-surface-container-low px-3 py-1 text-xs text-on-surface focus:border-primary-container outline-none ${
+                                                showError('leadSource')
+                                                    ? 'border-destructive focus:border-destructive'
+                                                    : 'border-border-subtle'
+                                            }`}
+                                        >
+                                            <option value="">Selecione a origem...</option>
+                                            {CRM_LEAD_SOURCES.map((source) => (
+                                                <option key={source.value} value={source.value}>
+                                                    {source.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {showError('leadSource') && (
+                                            <p id="leadSource-error" className="flex items-center gap-1 text-[11px] text-destructive">
+                                                <AlertCircle className="size-3 shrink-0" aria-hidden="true" />
+                                                <span>{errors.leadSource}</span>
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="installationType" className="text-on-surface text-xs font-medium">
                                             Tipo de instalação
                                         </Label>
@@ -1448,17 +1532,16 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         Obs
                                     </Label>
                                     <span id="notes-hint" className="text-[11px] text-on-surface-variant">
-                                        Será exibido em Notas & Observações Internas da Negociação.
+                                        Será exibido em Notas & Observações Internas da Negociação. Digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para criar listas automáticas.
                                     </span>
-                                    <textarea
+                                    <RichTextEditor
                                         id="newOpportunityNotes"
-                                        name="notes"
-                                        rows={3}
-                                        aria-describedby="notes-hint"
-                                        placeholder="Anotações iniciais, contexto da negociação, perfil do cliente..."
+                                        compact
                                         value={newNotes}
-                                        onChange={(e) => setNewNotes(e.target.value)}
-                                        className="w-full rounded-xl border border-border-subtle bg-surface-container-low p-3 text-xs text-on-surface outline-none focus:border-primary-container leading-relaxed resize-y"
+                                        onChange={setNewNotes}
+                                        ariaLabel="Observações iniciais da oportunidade"
+                                        ariaDescribedBy="notes-hint"
+                                        placeholder="Anotações iniciais, contexto da negociação, perfil do cliente..."
                                     />
                                 </div>
 
@@ -1494,6 +1577,10 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                 onUpdateStage={(opId, newStage) => {
                     handleStageTransition(opId, newStage);
                     setSelectedOpportunity((prev) => (prev && prev.id === opId ? { ...prev, stage: newStage } : prev));
+                }}
+                onSyncOpportunity={(synced) => {
+                    setOpportunities((prev) => prev.map((op) => (op.id === synced.id ? synced : op)));
+                    setSelectedOpportunity((prev) => (prev && prev.id === synced.id ? synced : prev));
                 }}
                 onSaveOpportunity={async (updated) => {
                     setOpportunities((prev) => prev.map((op) => (op.id === updated.id ? updated : op)));

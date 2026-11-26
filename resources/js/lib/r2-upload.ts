@@ -13,6 +13,7 @@ export interface UploadAttachmentOptions {
     file: File;
     category: string;
     csrfToken: string;
+    onResponse?: (json: Record<string, unknown>) => void;
 }
 
 function normalizePresignHeaders(
@@ -50,6 +51,7 @@ export async function uploadAttachmentToR2<TAttachment>({
     file,
     category,
     csrfToken,
+    onResponse,
 }: UploadAttachmentOptions): Promise<TAttachment | null> {
     const mimeType = file.type || 'application/octet-stream';
 
@@ -99,6 +101,7 @@ export async function uploadAttachmentToR2<TAttachment>({
 
                     if (confirmRes.ok) {
                         const json = await confirmRes.json();
+                        onResponse?.(json);
                         return (json.attachment as TAttachment) ?? null;
                     }
                 }
@@ -124,6 +127,7 @@ export async function uploadAttachmentToR2<TAttachment>({
 
     if (directRes.ok) {
         const json = await directRes.json();
+        onResponse?.(json);
         return (json.attachment as TAttachment) ?? null;
     }
 

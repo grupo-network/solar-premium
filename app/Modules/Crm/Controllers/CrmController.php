@@ -93,6 +93,8 @@ class CrmController extends Controller
             $code = sprintf('CRM-%s-%03d', now()->format('Y'), $nextNumber);
         }
 
+        $sanitizedNotes = $this->sanitizeNotesHtml($validated['notes'] ?? null);
+
         $opportunity = Opportunity::create([
             'code' => $code,
             'title' => $validated['client_name'].($estimatedKwp > 0 ? " — {$estimatedKwp} kWp" : ''),
@@ -104,7 +106,7 @@ class CrmController extends Controller
             'estimated_kwp' => $estimatedKwp,
             'estimated_value' => $estimatedValue,
             'stage' => $validated['stage'] ?? 'Prospecção',
-            'lead_source' => $validated['lead_source'] ?? 'Inbound',
+            'lead_source' => ($validated['lead_source'] ?? null) ?: 'Inbound',
             'contact_name' => $validated['contact_name'],
             'contact_phone' => $validated['contact_phone'],
             'contact_email' => $validated['contact_email'] ?? null,
@@ -113,7 +115,7 @@ class CrmController extends Controller
             'tariff_class' => $validated['tariff_class'] ?? null,
             'contracted_demand' => $validated['contracted_demand'] ?? null,
             'installation_type' => $validated['installation_type'] ?? null,
-            'notes' => $validated['notes'] ?? null,
+            'notes' => $sanitizedNotes,
             'is_archived' => false,
             'sales_rep_id' => $request->user()?->id,
         ]);
@@ -122,7 +124,7 @@ class CrmController extends Controller
             'opportunity_id' => $opportunity->id,
             'user_id' => $request->user()?->id,
             'type' => 'system',
-            'description' => "Oportunidade {$opportunity->code} criada na etapa {$opportunity->stage}.",
+            'description' => "Oportunidade {$opportunity->code} criada na etapa {$opportunity->stage} (Origem: {$opportunity->lead_source}).",
         ]);
 
         return response()->json([
@@ -132,7 +134,7 @@ class CrmController extends Controller
     }
 
     /**
-     * Atualização parcial/completa de dados da oportunidade.
+     * Atualização parcial/completa de dados da oportunidade com registro automático no histórico.
      */
     public function update(Request $request, Opportunity $opportunity): JsonResponse
     {
@@ -158,14 +160,48 @@ class CrmController extends Controller
         ]);
 
         if (isset($validated['state']) && is_string($validated['state'])) {
-            $validated['state'] = strtoupper($validated['state']);
+            $validated['state'] = strtoupper(trim($validated['state']));
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $validated['notes'] = $this->sanitizeNotesHtml(is_string($validated['notes']) ? $validated['notes'] : null);
         }
 
         if (isset($validated['client_name'])) {
             $validated['title'] = $validated['client_name'];
         }
 
+        if (isset($validated['stage'])) {
+            $validated['status'] = $validated['stage'] === 'Contrato Assinado'
+                ? 'Ganho'
+                : ($validated['stage'] === 'Perdido' ? 'Perdido' : 'Em Aberto');
+        }
+
+        $original = [
+            'client_name' => (string) ($opportunity->client_name ?? ''),
+            'city' => (string) ($opportunity->city ?? ''),
+            'state' => (string) ($opportunity->state ?? ''),
+            'consumption_kwh' => (float) $opportunity->consumption_kwh,
+            'estimated_kwp' => (float) $opportunity->estimated_kwp,
+            'estimated_value' => (float) $opportunity->estimated_value,
+            'stage' => (string) ($opportunity->stage ?? ''),
+            'lead_source' => (string) ($opportunity->lead_source ?? ''),
+            'contact_name' => (string) ($opportunity->contact_name ?? ''),
+            'contact_phone' => (string) ($opportunity->contact_phone ?? ''),
+            'contact_email' => (string) ($opportunity->contact_email ?? ''),
+            'consumer_unit_code' => (string) ($opportunity->consumer_unit_code ?? ''),
+            'distributor' => (string) ($opportunity->distributor ?? ''),
+            'tariff_class' => (string) ($opportunity->tariff_class ?? ''),
+            'contracted_demand' => (string) ($opportunity->contracted_demand ?? ''),
+            'installation_type' => (string) ($opportunity->installation_type ?? ''),
+            'notes' => (string) ($opportunity->notes ?? ''),
+            'is_archived' => (bool) $opportunity->is_archived,
+        ];
+
         $opportunity->update($validated);
+        $opportunity->refresh();
+
+        $this->recordUpdateActivities($opportunity, $original, $validated, $request->user()?->id);
 
         return response()->json([
             'message' => 'Oportunidade atualizada com sucesso.',
@@ -254,13 +290,7 @@ class CrmController extends Controller
 
         return response()->json([
             'message' => 'Apontamento registrado com sucesso.',
-            'activity' => [
-                'id' => $activity->id,
-                'type' => $activity->type,
-                'description' => $activity->description,
-                'author' => $activity->user?->name ?? 'Equipe Comercial',
-                'created_at' => $activity->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
-            ],
+            'activity' => $this->serializeActivity($activity, 'Equipe Comercial'),
         ], 201);
     }
 
@@ -290,18 +320,20 @@ class CrmController extends Controller
             'storage_path' => $stored['path'],
         ]);
 
-        OpportunityActivity::create([
+        $activity = OpportunityActivity::create([
             'opportunity_id' => $opportunity->id,
             'user_id' => $request->user()?->id,
             'type' => 'attachment',
-            'description' => "Anexo enviado ({$attachment->name}) via {$stored['disk']}.",
+            'description' => "Anexo enviado ({$attachment->name}).",
         ]);
 
         $attachment->load('uploader');
+        $activity->load('user');
 
         return response()->json([
             'message' => 'Anexo salvo com sucesso.',
             'attachment' => $this->serializeAttachment($attachment),
+            'activity' => $this->serializeActivity($activity),
         ], 201);
     }
 
@@ -370,18 +402,20 @@ class CrmController extends Controller
             'storage_path' => $validated['storage_path'],
         ]);
 
-        OpportunityActivity::create([
+        $activity = OpportunityActivity::create([
             'opportunity_id' => $opportunity->id,
             'user_id' => $request->user()?->id,
             'type' => 'attachment',
-            'description' => "Anexo enviado ({$attachment->name}) via {$disk}.",
+            'description' => "Anexo enviado ({$attachment->name}).",
         ]);
 
         $attachment->load('uploader');
+        $activity->load('user');
 
         return response()->json([
             'message' => 'Anexo salvo com sucesso.',
             'attachment' => $this->serializeAttachment($attachment),
+            'activity' => $this->serializeActivity($activity),
         ], 201);
     }
 
@@ -409,18 +443,276 @@ class CrmController extends Controller
     /**
      * Exclusão de anexo do Cloudflare R2 e banco de dados.
      */
-    public function deleteAttachment(Opportunity $opportunity, OpportunityAttachment $attachment): JsonResponse
+    public function deleteAttachment(Request $request, Opportunity $opportunity, OpportunityAttachment $attachment): JsonResponse
     {
         if ((int) $attachment->opportunity_id !== (int) $opportunity->id) {
             abort(404);
         }
 
+        $attachmentName = $attachment->name;
         $this->r2Storage->delete($attachment->storage_disk, $attachment->storage_path);
         $attachment->delete();
 
+        $activity = OpportunityActivity::create([
+            'opportunity_id' => $opportunity->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'attachment',
+            'description' => "Anexo removido ({$attachmentName}).",
+        ]);
+
+        $activity->load('user');
+
         return response()->json([
             'message' => 'Anexo removido com sucesso.',
+            'activity' => $this->serializeActivity($activity),
         ]);
+    }
+
+    /**
+     * Registra no histórico comercial todas as alterações efetivamente realizadas na oportunidade.
+     *
+     * @param  array<string, mixed>  $original
+     * @param  array<string, mixed>  $validated
+     */
+    protected function recordUpdateActivities(
+        Opportunity $opportunity,
+        array $original,
+        array $validated,
+        ?int $userId
+    ): void {
+        if (array_key_exists('stage', $validated) && $original['stage'] !== (string) $opportunity->stage) {
+            OpportunityActivity::create([
+                'opportunity_id' => $opportunity->id,
+                'user_id' => $userId,
+                'type' => 'stage_change',
+                'description' => "Etapa alterada de {$original['stage']} para {$opportunity->stage}.",
+            ]);
+        }
+
+        if (array_key_exists('is_archived', $validated) && (bool) $original['is_archived'] !== (bool) $opportunity->is_archived) {
+            OpportunityActivity::create([
+                'opportunity_id' => $opportunity->id,
+                'user_id' => $userId,
+                'type' => 'archive',
+                'description' => $opportunity->is_archived
+                    ? 'Oportunidade arquivada e ocultada do Kanban.'
+                    : 'Oportunidade desarquivada e restaurada ao Kanban.',
+            ]);
+        }
+
+        $changes = [];
+
+        $cityChanged = array_key_exists('city', $validated)
+            && trim((string) $original['city']) !== trim((string) ($opportunity->city ?? ''));
+        $stateChanged = array_key_exists('state', $validated)
+            && trim((string) $original['state']) !== trim((string) ($opportunity->state ?? ''));
+
+        if ($cityChanged || $stateChanged) {
+            $oldLoc = trim(implode('/', array_filter([(string) $original['city'], (string) $original['state']])));
+            $newLoc = trim(implode('/', array_filter([(string) ($opportunity->city ?? ''), (string) ($opportunity->state ?? '')])));
+            $changes[] = $oldLoc !== ''
+                ? "Localização alterada de {$oldLoc} para {$newLoc}."
+                : "Localização definida para {$newLoc}.";
+        }
+
+        if (array_key_exists('estimated_value', $validated) && abs((float) $original['estimated_value'] - (float) $opportunity->estimated_value) > 0.001) {
+            $oldFormatted = 'R$ '.number_format((float) $original['estimated_value'], 0, ',', '.');
+            $newFormatted = 'R$ '.number_format((float) $opportunity->estimated_value, 0, ',', '.');
+            $changes[] = (float) $original['estimated_value'] > 0
+                ? "Valor previsto alterado de {$oldFormatted} para {$newFormatted}."
+                : "Valor previsto definido para {$newFormatted}.";
+        }
+
+        if (array_key_exists('estimated_kwp', $validated) && abs((float) $original['estimated_kwp'] - (float) $opportunity->estimated_kwp) > 0.001) {
+            $oldFormatted = number_format((float) $original['estimated_kwp'], 1, ',', '.').' kWp';
+            $newFormatted = number_format((float) $opportunity->estimated_kwp, 1, ',', '.').' kWp';
+            $changes[] = (float) $original['estimated_kwp'] > 0
+                ? "Potência estimada alterada de {$oldFormatted} para {$newFormatted}."
+                : "Potência estimada definida para {$newFormatted}.";
+        }
+
+        if (array_key_exists('consumption_kwh', $validated) && abs((float) $original['consumption_kwh'] - (float) $opportunity->consumption_kwh) > 0.001) {
+            $oldFormatted = number_format((float) $original['consumption_kwh'], 0, ',', '.').' kWh/mês';
+            $newFormatted = number_format((float) $opportunity->consumption_kwh, 0, ',', '.').' kWh/mês';
+            $changes[] = (float) $original['consumption_kwh'] > 0
+                ? "Consumo médio alterado de {$oldFormatted} para {$newFormatted}."
+                : "Consumo médio definido para {$newFormatted}.";
+        }
+
+        $textFieldLabels = [
+            'client_name' => ['Nome da oportunidade', false],
+            'lead_source' => ['Origem do lead', true],
+            'contact_name' => ['Nome do contato', false],
+            'contact_phone' => ['Telefone', false],
+            'contact_email' => ['E-mail', false],
+            'installation_type' => ['Tipo de instalação', false],
+            'distributor' => ['Distribuidora', true],
+            'consumer_unit_code' => ['Código da UC', false],
+            'tariff_class' => ['Classe tarifária', true],
+            'contracted_demand' => ['Demanda contratada', true],
+        ];
+
+        foreach ($textFieldLabels as $field => [$label, $isFeminine]) {
+            if (! array_key_exists($field, $validated)) {
+                continue;
+            }
+
+            $oldVal = trim((string) ($original[$field] ?? ''));
+            $newVal = trim((string) ($opportunity->{$field} ?? ''));
+
+            if ($oldVal === $newVal) {
+                continue;
+            }
+
+            $definedVerb = $isFeminine ? 'definida' : 'definido';
+            $removedVerb = $isFeminine ? 'removida' : 'removido';
+            $changedVerb = $isFeminine ? 'alterada' : 'alterado';
+
+            if ($oldVal === '' && $newVal !== '') {
+                $changes[] = "{$label} {$definedVerb} como \"{$newVal}\".";
+            } elseif ($oldVal !== '' && $newVal === '') {
+                $changes[] = "{$label} {$removedVerb} (era \"{$oldVal}\").";
+            } else {
+                $changes[] = "{$label} {$changedVerb} de \"{$oldVal}\" para \"{$newVal}\".";
+            }
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $oldNotes = trim((string) ($original['notes'] ?? ''));
+            $newNotes = trim((string) ($opportunity->notes ?? ''));
+
+            if ($oldNotes !== $newNotes) {
+                $changes[] = $newNotes === ''
+                    ? 'Notas e observações internas removidas.'
+                    : ($oldNotes === ''
+                        ? 'Notas e observações internas adicionadas.'
+                        : 'Notas e observações internas atualizadas.');
+            }
+        }
+
+        if ($changes !== []) {
+            OpportunityActivity::create([
+                'opportunity_id' => $opportunity->id,
+                'user_id' => $userId,
+                'type' => 'edit',
+                'description' => implode(' ', $changes),
+            ]);
+        }
+    }
+
+    /**
+     * Sanitiza HTML de notas internas permitindo apenas formatação segura estilo editor de e-mail.
+     */
+    protected function sanitizeNotesHtml(?string $notes): ?string
+    {
+        if ($notes === null) {
+            return null;
+        }
+
+        $trimmed = trim($notes);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        // Texto puro sem tags HTML permanece intacto
+        if (! str_contains($trimmed, '<') && ! str_contains($trimmed, '>')) {
+            return $trimmed;
+        }
+
+        $allowedTags = [
+            'p', 'br', 'div', 'strong', 'b', 'em', 'i', 'u',
+            's', 'strike', 'del', 'ul', 'ol', 'li', 'blockquote',
+            'h3', 'h4', 'a', 'span',
+        ];
+        $forbiddenWithContent = ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'form', 'input', 'button', 'textarea'];
+
+        $previousUseErrors = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $wrapped = '<!DOCTYPE html><html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>'.$trimmed.'</body></html>';
+        $dom->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousUseErrors);
+
+        $body = $dom->getElementsByTagName('body')->item(0);
+        if (! $body instanceof \DOMElement) {
+            return trim(strip_tags($trimmed)) ?: null;
+        }
+
+        $sanitizeNode = function (\DOMNode $node) use (&$sanitizeNode, $allowedTags, $forbiddenWithContent): void {
+            $children = [];
+            foreach ($node->childNodes as $child) {
+                $children[] = $child;
+            }
+
+            foreach ($children as $child) {
+                if ($child instanceof \DOMComment) {
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                if (! $child instanceof \DOMElement) {
+                    continue;
+                }
+
+                $tag = strtolower($child->tagName);
+
+                if (in_array($tag, $forbiddenWithContent, true)) {
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                $sanitizeNode($child);
+
+                if (! in_array($tag, $allowedTags, true)) {
+                    while ($child->firstChild !== null) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+
+                    continue;
+                }
+
+                $attributesToRemove = [];
+                foreach ($child->attributes as $attribute) {
+                    $attrName = strtolower($attribute->nodeName);
+                    if ($tag === 'a' && $attrName === 'href') {
+                        $href = trim($attribute->nodeValue ?? '');
+                        if (! preg_match('/^(https?:\/\/|mailto:)/i', $href)) {
+                            $attributesToRemove[] = $attribute->nodeName;
+                        }
+                    } else {
+                        $attributesToRemove[] = $attribute->nodeName;
+                    }
+                }
+
+                foreach ($attributesToRemove as $attrName) {
+                    $child->removeAttribute($attrName);
+                }
+
+                if ($tag === 'a' && $child->hasAttribute('href')) {
+                    $child->setAttribute('target', '_blank');
+                    $child->setAttribute('rel', 'noopener noreferrer');
+                }
+            }
+        };
+
+        $sanitizeNode($body);
+
+        $output = '';
+        foreach ($body->childNodes as $child) {
+            $output .= $dom->saveHTML($child);
+        }
+
+        $plainText = trim(html_entity_decode(strip_tags($output), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $plainText = trim(str_replace("\u{00A0}", '', $plainText));
+
+        if ($plainText === '') {
+            return null;
+        }
+
+        return trim($output);
     }
 
     /**
@@ -428,7 +720,7 @@ class CrmController extends Controller
      */
     protected function serializeOpportunity(Opportunity $opportunity): array
     {
-        $repName = $opportunity->salesRep?->name ?? 'Equipe Comercial';
+        $repName = $opportunity->salesRep->name ?? 'Equipe Comercial';
         $initials = collect(explode(' ', trim($repName)))
             ->filter()
             ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
@@ -461,21 +753,30 @@ class CrmController extends Controller
                 ->values()
                 ->all(),
             'activities' => $opportunity->activities
-                ->map(fn (OpportunityActivity $act): array => [
-                    'id' => $act->id,
-                    'type' => $act->type,
-                    'description' => $act->description,
-                    'author' => $act->user?->name ?? 'Sistema',
-                    'created_at' => $act->created_at?->format('d/m/Y H:i') ?? '',
-                ])
+                ->map(fn (OpportunityActivity $act): array => $this->serializeActivity($act))
                 ->values()
                 ->all(),
             'sales_rep' => [
-                'id' => $opportunity->salesRep?->id ?? 0,
+                'id' => $opportunity->salesRep->id ?? 0,
                 'name' => $repName,
                 'initials' => $initials,
             ],
             'created_at' => $opportunity->created_at?->format('Y-m-d') ?? now()->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function serializeActivity(OpportunityActivity $activity, string $defaultAuthor = 'Sistema'): array
+    {
+        return [
+            'id' => $activity->id,
+            'type' => $activity->type,
+            'description' => $activity->description,
+            'author' => $activity->user->name ?? $defaultAuthor,
+            'created_at' => $activity->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
+            'created_at_iso' => $activity->created_at?->toIso8601String() ?? now()->toIso8601String(),
         ];
     }
 
@@ -491,7 +792,7 @@ class CrmController extends Controller
             'type' => $attachment->mime_type ?? 'application/octet-stream',
             'category' => $attachment->category ?: 'Outro',
             'uploaded_at' => $attachment->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
-            'uploaded_by' => $attachment->uploader?->name ?? 'Equipe Comercial',
+            'uploaded_by' => $attachment->uploader->name ?? 'Equipe Comercial',
             'storage_disk' => $attachment->storage_disk,
             'url' => "/api/crm/opportunities/{$attachment->opportunity_id}/attachments/{$attachment->id}?inline=1",
             'download_url' => "/api/crm/opportunities/{$attachment->opportunity_id}/attachments/{$attachment->id}",

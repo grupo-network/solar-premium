@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef, type KeyboardEvent, type DragEvent, type ChangeEvent } from 'react';
 import { uploadAttachmentToR2 } from '@/lib/r2-upload';
 import {
+    RICH_TEXT_PROSE_CLASSES,
+    isRichTextEmpty,
+    sanitizeRichTextHtml,
+} from '@/lib/rich-text';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import {
     Sheet,
     SheetContent,
     SheetHeader,
@@ -46,8 +52,15 @@ import {
     Download,
     Trash2,
     Eye,
+    Archive,
 } from 'lucide-react';
-import type { CommercialOpportunity, CrmStageId, OpportunityAttachment } from './Index';
+import {
+    CRM_LEAD_SOURCES,
+    type CommercialOpportunity,
+    type CrmStageId,
+    type OpportunityActivityItem,
+    type OpportunityAttachment,
+} from './Index';
 
 interface OpportunityDetailSheetProps {
     opportunity: CommercialOpportunity | null;
@@ -55,6 +68,7 @@ interface OpportunityDetailSheetProps {
     onOpenChange: (open: boolean) => void;
     onUpdateStage?: (opportunityId: number, newStage: CrmStageId) => void;
     onSaveOpportunity?: (updated: CommercialOpportunity) => void;
+    onSyncOpportunity?: (synced: CommercialOpportunity) => void;
     crmStages?: Array<{ id: CrmStageId; title: string; dotColor: string }>;
     initialTab?: SheetTab;
 }
@@ -63,6 +77,7 @@ type SheetTab = 'visao_geral' | 'unidade_consumidora' | 'propostas' | 'anexos';
 
 interface OpportunityFormData {
     client_name: string;
+    lead_source: string;
     estimated_value: number;
     estimated_kwp: number;
     consumption_kwh: number;
@@ -160,14 +175,49 @@ function renderAttachmentIcon(attachment: OpportunityAttachment) {
     return <File className="size-4 text-on-surface-variant shrink-0" />;
 }
 
+function formatActivityTimestamp(activity: OpportunityActivityItem): string {
+    if (activity.created_at_iso) {
+        const parsed = new Date(activity.created_at_iso);
+        if (!Number.isNaN(parsed.getTime())) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(parsed);
+        }
+    }
+
+    return activity.created_at || '';
+}
+
+function renderActivityIcon(type: string) {
+    switch (type) {
+        case 'system':
+            return <Sparkles className="size-3 text-primary" />;
+        case 'stage_change':
+            return <TrendingUp className="size-3 text-tertiary" />;
+        case 'edit':
+            return <Pencil className="size-3 text-amber-400" />;
+        case 'attachment':
+            return <Paperclip className="size-3 text-sky-400" />;
+        case 'archive':
+            return <Archive className="size-3 text-amber-400" />;
+        case 'note':
+        default:
+            return <MessageSquare className="size-3 text-on-surface-variant" />;
+    }
+}
+
 /**
- * Monta o estado inicial do formulário editável a partir dos dados da oportunidade,
- * preenchendo valores padrão coerentes quando os campos opcionais estiverem vazios.
+ * Monta o estado inicial do formulário editável a partir dos dados reais da oportunidade.
  */
 function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFormData {
     if (!opportunity) {
         return {
             client_name: '',
+            lead_source: 'Inbound',
             estimated_value: 0,
             estimated_kwp: 0,
             consumption_kwh: 0,
@@ -178,8 +228,8 @@ function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFo
             contact_email: '',
             distributor: '',
             consumer_unit_code: '',
-            tariff_class: 'Grupo B3 (Comercial BT)',
-            installation_type: 'Telhado Metálico',
+            tariff_class: '',
+            installation_type: '',
             contracted_demand: '',
             notes: '',
         };
@@ -187,37 +237,21 @@ function buildFormData(opportunity: CommercialOpportunity | null): OpportunityFo
 
     return {
         client_name: opportunity.client_name,
+        lead_source: opportunity.lead_source || 'Inbound',
         estimated_value: opportunity.estimated_value,
         estimated_kwp: opportunity.estimated_kwp,
         consumption_kwh: opportunity.consumption_kwh,
         city: opportunity.city,
         state: opportunity.state,
         contact_name: opportunity.contact_name ?? '',
-        contact_phone: opportunity.contact_phone ?? '(16) 99842-1200',
-        contact_email:
-            opportunity.contact_email ??
-            `comercial@${opportunity.client_name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.br`,
-        distributor:
-            opportunity.distributor ??
-            (opportunity.state === 'SP' ? 'CPFL Paulista' : 'Enel Distribuição'),
-        consumer_unit_code:
-            opportunity.consumer_unit_code ?? `UC-${opportunity.id}93821`,
-        tariff_class:
-            opportunity.tariff_class ??
-            (opportunity.consumption_kwh > 10000
-                ? 'Grupo A4 (Verde Comercial)'
-                : 'Grupo B3 (Comercial BT)'),
-        installation_type:
-            opportunity.installation_type ??
-            (opportunity.estimated_kwp > 75 ? 'Solo' : 'Telhado Metálico'),
-        contracted_demand:
-            opportunity.contracted_demand ??
-            (opportunity.consumption_kwh > 10000
-                ? '75 kW (Ponta/Fora Ponta)'
-                : 'Trifásico 100A (220/127V)'),
-        notes:
-            opportunity.notes ??
-            'Cliente demonstrou forte interesse em redução de custo operacional da conta de energia. Possui telhado com boa orientação norte e disponibilidade de espaço no solo para expansão futura. Apresentada simulação com opções de financiamento bancário com carência de 90 dias.',
+        contact_phone: opportunity.contact_phone ?? '',
+        contact_email: opportunity.contact_email ?? '',
+        distributor: opportunity.distributor ?? '',
+        consumer_unit_code: opportunity.consumer_unit_code ?? '',
+        tariff_class: opportunity.tariff_class ?? '',
+        installation_type: opportunity.installation_type ?? '',
+        contracted_demand: opportunity.contracted_demand ?? '',
+        notes: opportunity.notes ?? '',
     };
 }
 
@@ -268,6 +302,7 @@ export function OpportunityDetailSheet({
     onOpenChange,
     onUpdateStage,
     onSaveOpportunity,
+    onSyncOpportunity,
     initialTab = 'visao_geral',
 }: OpportunityDetailSheetProps) {
     const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
@@ -275,46 +310,37 @@ export function OpportunityDetailSheet({
     const [savedNotice, setSavedNotice] = useState(false);
     const [formData, setFormData] = useState<OpportunityFormData>(() => buildFormData(opportunity));
     const [newComment, setNewComment] = useState('');
-    const [localComments, setLocalComments] = useState<
-        Array<{ id: number; author: string; text: string; time: string; type: string }>
-    >([]);
-    const [attachments, setAttachments] = useState<OpportunityAttachment[]>([]);
+    const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+    const [activities, setActivities] = useState<OpportunityActivityItem[]>(() => opportunity?.activities ?? []);
+    const [attachments, setAttachments] = useState<OpportunityAttachment[]>(() => opportunity?.attachments ?? []);
     const [isDraggingFiles, setIsDraggingFiles] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<'auto' | OpportunityAttachment['category']>('auto');
     const [previewAttachment, setPreviewAttachment] = useState<OpportunityAttachment | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const tabRefs = useRef<Partial<Record<SheetTab, HTMLButtonElement | null>>>({});
 
-    // Sincroniza formulário, timeline e anexos sempre que a oportunidade selecionada mudar
+    const opportunityId = opportunity?.id ?? null;
+
+    // Reseta navegação/UI somente ao abrir o drawer ou trocar para outra oportunidade
+    useEffect(() => {
+        if (!open || opportunityId === null) {
+            return;
+        }
+        setActiveTab(initialTab);
+        setEditingField(null);
+        setPreviewAttachment(null);
+        setNewComment('');
+    }, [opportunityId, open, initialTab]);
+
+    // Sincroniza dados reais (formulário, anexos e histórico) sem interromper a aba atual
     useEffect(() => {
         if (!opportunity) {
             return;
         }
         setFormData(buildFormData(opportunity));
-        setEditingField(null);
-        setActiveTab(initialTab);
         setAttachments(opportunity.attachments ?? []);
-        setPreviewAttachment(null);
-        setLocalComments([
-            {
-                id: 1,
-                author: opportunity.sales_rep.name,
-                text: `Oportunidade cadastrada via ${opportunity.lead_source}. Primeiro contato realizado com sucesso.`,
-                time: '2 dias atrás',
-                type: 'contato',
-            },
-            {
-                id: 2,
-                author: 'Engenharia Fotovoltaica',
-                text:
-                    opportunity.consumption_kwh > 0
-                        ? `Pré-dimensionamento realizado para ${opportunity.estimated_kwp.toFixed(1)} kWp considerando consumo de ${opportunity.consumption_kwh.toLocaleString('pt-BR')} kWh/mês.`
-                        : 'Oportunidade iniciada sem consumo informado; aguardando coleta dos dados da fatura para pré-dimensionamento.',
-                time: '1 dia atrás',
-                type: 'proposta',
-            },
-        ]);
-    }, [opportunity, initialTab]);
+        setActivities(opportunity.activities ?? []);
+    }, [opportunity]);
 
     if (!opportunity) {
         return null;
@@ -335,9 +361,11 @@ export function OpportunityDetailSheet({
     };
 
     const handleSaveEdits = () => {
+        const sanitizedNotes = sanitizeRichTextHtml(formData.notes);
         const updated: CommercialOpportunity = {
             ...opportunity,
             client_name: formData.client_name.trim() || opportunity.client_name,
+            lead_source: formData.lead_source.trim() || opportunity.lead_source,
             estimated_value: Math.max(0, Number(formData.estimated_value) || 0),
             estimated_kwp: Math.max(0, Number(formData.estimated_kwp) || 0),
             consumption_kwh: Math.max(0, Number(formData.consumption_kwh) || 0),
@@ -351,8 +379,9 @@ export function OpportunityDetailSheet({
             tariff_class: formData.tariff_class.trim(),
             installation_type: formData.installation_type,
             contracted_demand: formData.contracted_demand.trim(),
-            notes: formData.notes.trim(),
+            notes: sanitizedNotes,
             attachments,
+            activities,
         };
 
         if (onSaveOpportunity) {
@@ -376,31 +405,66 @@ export function OpportunityDetailSheet({
         }
     };
 
-    const handleAddComment = () => {
-        if (!newComment.trim()) {
+    const handleAddComment = async () => {
+        const text = newComment.trim();
+        if (!text || isSubmittingComment) {
             return;
         }
-        const text = newComment.trim();
-        const entry = {
-            id: Date.now(),
-            author: opportunity.sales_rep.name,
-            text,
-            time: 'Agora mesmo',
-            type: 'nota',
-        };
-        setLocalComments([entry, ...localComments]);
+
+        setIsSubmittingComment(true);
         setNewComment('');
 
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
-        fetch(`/api/crm/opportunities/${opportunity.id}/activities`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({ description: text, type: 'note' }),
-        }).catch(() => {});
+
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunity.id}/activities`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ description: text, type: 'note' }),
+            });
+
+            if (res.ok) {
+                const json = await res.json();
+                if (json.activity) {
+                    const nextActivities = [json.activity as OpportunityActivityItem, ...activities];
+                    setActivities(nextActivities);
+                    onSyncOpportunity?.({
+                        ...opportunity,
+                        activities: nextActivities,
+                    });
+                    return;
+                }
+            }
+        } catch {
+            // fallback local caso offline
+        } finally {
+            setIsSubmittingComment(false);
+        }
+
+        const fallbackEntry: OpportunityActivityItem = {
+            id: Date.now(),
+            author: opportunity.sales_rep.name,
+            description: text,
+            created_at: new Intl.DateTimeFormat('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(new Date()),
+            created_at_iso: new Date().toISOString(),
+            type: 'note',
+        };
+        const nextActivities = [fallbackEntry, ...activities];
+        setActivities(nextActivities);
+        onSyncOpportunity?.({
+            ...opportunity,
+            activities: nextActivities,
+        });
     };
 
     const handleFilesAdded = async (fileList: FileList | File[]) => {
@@ -416,6 +480,7 @@ export function OpportunityDetailSheet({
         });
 
         const uploadedItems: OpportunityAttachment[] = [];
+        const newActivities: OpportunityActivityItem[] = [];
 
         for (let index = 0; index < files.length; index++) {
             const file = files[index];
@@ -432,6 +497,11 @@ export function OpportunityDetailSheet({
                     file,
                     category,
                     csrfToken,
+                    onResponse: (json) => {
+                        if (json.activity) {
+                            newActivities.unshift(json.activity as OpportunityActivityItem);
+                        }
+                    },
                 });
 
                 if (uploaded) {
@@ -455,10 +525,13 @@ export function OpportunityDetailSheet({
         }
 
         const nextAttachments = [...uploadedItems, ...attachments];
+        const nextActivities = [...newActivities, ...activities];
         setAttachments(nextAttachments);
-        onSaveOpportunity?.({
+        setActivities(nextActivities);
+        onSyncOpportunity?.({
             ...opportunity,
             attachments: nextAttachments,
+            activities: nextActivities,
         });
     };
 
@@ -488,19 +561,35 @@ export function OpportunityDetailSheet({
 
         const nextAttachments = attachments.filter((item) => item.id !== attachmentId);
         setAttachments(nextAttachments);
-        onSaveOpportunity?.({
+        onSyncOpportunity?.({
             ...opportunity,
             attachments: nextAttachments,
         });
 
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
-        fetch(`/api/crm/opportunities/${opportunity.id}/attachments/${attachmentId}`, {
-            method: 'DELETE',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-        }).catch(() => {});
+        try {
+            const res = await fetch(`/api/crm/opportunities/${opportunity.id}/attachments/${attachmentId}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.activity) {
+                    const nextActivities = [json.activity as OpportunityActivityItem, ...activities];
+                    setActivities(nextActivities);
+                    onSyncOpportunity?.({
+                        ...opportunity,
+                        attachments: nextAttachments,
+                        activities: nextActivities,
+                    });
+                }
+            }
+        } catch {
+            // mantém estado local
+        }
     };
 
     const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -552,10 +641,35 @@ export function OpportunityDetailSheet({
                                 {opportunity.code}
                             </span>
 
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle">
-                                <Filter className="size-3 shrink-0 text-primary" />
-                                <span>ORIGEM: {opportunity.lead_source.toUpperCase()}</span>
-                            </span>
+                            {editingField === 'lead_source' ? (
+                                <div className="inline-flex items-center gap-1 animate-in fade-in">
+                                    <select
+                                        autoFocus
+                                        value={formData.lead_source}
+                                        onChange={(e) => setFormData({ ...formData, lead_source: e.target.value })}
+                                        onKeyDown={handleFieldKeyDown}
+                                        aria-label="Origem do lead"
+                                        className="h-7 rounded-md border border-primary/50 bg-surface-container-high px-2 text-xs font-sans text-on-surface outline-none"
+                                    >
+                                        {CRM_LEAD_SOURCES.map((source) => (
+                                            <option key={source.value} value={source.value}>
+                                                {source.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
+                                </div>
+                            ) : (
+                                <span
+                                    onDoubleClick={() => setEditingField('lead_source')}
+                                    title="Duplo clique para alterar a origem do lead"
+                                    className="group cursor-pointer inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle hover:border-primary/40 transition-colors"
+                                >
+                                    <Filter className="size-3 shrink-0 text-primary" />
+                                    <span>ORIGEM: {(formData.lead_source || opportunity.lead_source).toUpperCase()}</span>
+                                    <Pencil className="size-2.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
+                                </span>
+                            )}
 
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface-variant bg-surface-container border border-border-subtle">
                                 <Clock className="size-3 shrink-0 text-on-surface-variant" />
@@ -612,8 +726,12 @@ export function OpportunityDetailSheet({
 
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant shrink-0">
                                 <span>{formData.installation_type || 'Estrutura a definir'}</span>
-                                <span className="text-border-glass">•</span>
-                                <span className="font-mono text-xs">{formData.consumer_unit_code}</span>
+                                {formData.consumer_unit_code && (
+                                    <>
+                                        <span className="text-border-glass">•</span>
+                                        <span className="font-mono text-xs">{formData.consumer_unit_code}</span>
+                                    </>
+                                )}
                                 <span className="text-border-glass">•</span>
                                 <span className="inline-flex items-center gap-1 text-on-surface">
                                     <MapPin className="size-3.5 text-primary shrink-0" />
@@ -798,7 +916,7 @@ export function OpportunityDetailSheet({
                                             HISTÓRICO
                                         </span>
                                         <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
-                                            {localComments.length}
+                                            {activities.length}
                                         </span>
                                     </div>
                                     <span className="text-[10px] text-on-surface-variant">
@@ -814,17 +932,20 @@ export function OpportunityDetailSheet({
                                         onChange={(e) => setNewComment(e.target.value)}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') {
+                                                e.preventDefault();
                                                 handleAddComment();
                                             }
                                         }}
+                                        disabled={isSubmittingComment}
                                         className="h-8 text-xs bg-surface-container-lowest"
                                         aria-label="Registrar novo apontamento comercial"
                                     />
                                     <Button
+                                        type="button"
                                         variant="sunrise"
                                         size="sm"
                                         onClick={handleAddComment}
-                                        disabled={!newComment.trim()}
+                                        disabled={!newComment.trim() || isSubmittingComment}
                                         className="h-8 px-2.5 text-xs gap-1 shrink-0"
                                         title="Salvar apontamento no histórico"
                                     >
@@ -833,31 +954,37 @@ export function OpportunityDetailSheet({
                                     </Button>
                                 </div>
 
-                                <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
-                                    {localComments.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
-                                        >
-                                            <div className="size-6 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
-                                                <MessageSquare className="size-3" />
-                                            </div>
-                                            <div className="space-y-1 flex-1 min-w-0">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="font-semibold text-on-surface text-[11px] truncate">
-                                                        {item.author}
-                                                    </span>
-                                                    <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
-                                                        {item.time}
-                                                    </span>
+                                {activities.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed border-border-subtle bg-surface-container-lowest/60 px-3 py-5 text-center text-[11px] text-on-surface-variant/75">
+                                        Nenhuma movimentação registrada ainda. Edições e apontamentos aparecerão aqui automaticamente.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
+                                        {activities.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                            >
+                                                <div className="size-6 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
+                                                    {renderActivityIcon(item.type)}
                                                 </div>
-                                                <p className="text-on-surface-variant text-[11px] leading-relaxed break-words">
-                                                    {item.text}
-                                                </p>
+                                                <div className="space-y-1 flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                            {item.author}
+                                                        </span>
+                                                        <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                            {formatActivityTimestamp(item)}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-on-surface-variant text-[11px] leading-relaxed break-words whitespace-pre-line">
+                                                        {item.description}
+                                                    </p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </article>
                         </aside>
 
@@ -1233,7 +1360,16 @@ export function OpportunityDetailSheet({
                                                     className="font-mono text-[11px] text-on-surface/85 hover:text-primary bg-surface-container px-2 py-0.5 rounded border border-border-subtle hover:border-primary/40 transition-colors truncate cursor-pointer"
                                                     title="Abrir aba Dados UC & Fatura"
                                                 >
-                                                    {formData.distributor} • {formData.tariff_class.split(' ')[0]} {formData.tariff_class.split(' ')[1] || ''}
+                                                    {formData.distributor || formData.tariff_class
+                                                        ? [
+                                                              formData.distributor,
+                                                              formData.tariff_class
+                                                                  ? `${formData.tariff_class.split(' ')[0]} ${formData.tariff_class.split(' ')[1] || ''}`.trim()
+                                                                  : '',
+                                                          ]
+                                                              .filter(Boolean)
+                                                              .join(' • ')
+                                                        : 'A definir'}
                                                 </button>
                                             </div>
                                         </div>
@@ -1241,40 +1377,45 @@ export function OpportunityDetailSheet({
 
                                     {/* Card 3: Notas & Observações Internas da Negociação */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
-                                        <div className="flex items-center pb-3 mb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
                                                 <FileText className="size-4 text-primary shrink-0" />
                                                 <h2>Notas & Observações Internas da Negociação</h2>
                                             </div>
+                                            {editingField !== 'notes' && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setEditingField('notes')}
+                                                    className="h-7 px-2 text-xs text-on-surface-variant hover:text-primary gap-1 shrink-0"
+                                                >
+                                                    <Pencil className="size-3" />
+                                                    <span>Editar</span>
+                                                </Button>
+                                            )}
                                         </div>
 
                                         {editingField === 'notes' ? (
-                                            <div className="space-y-2 animate-in fade-in">
-                                                <textarea
+                                            <div className="space-y-2.5 animate-in fade-in">
+                                                <RichTextEditor
                                                     autoFocus
-                                                    rows={3}
                                                     value={formData.notes}
-                                                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                            e.preventDefault();
-                                                            handleSaveEdits();
-                                                        } else if (e.key === 'Escape') {
-                                                            handleCancelEdits();
-                                                        }
-                                                    }}
-                                                    placeholder="Observações da negociação, perfil do cliente, restrições..."
-                                                    className="w-full rounded-lg border border-border-subtle bg-surface-container-high p-3 text-xs text-on-surface outline-none focus:border-primary leading-relaxed resize-none"
+                                                    onChange={(html) => setFormData({ ...formData, notes: html })}
+                                                    onSubmitShortcut={handleSaveEdits}
+                                                    onCancelShortcut={handleCancelEdits}
+                                                    ariaLabel="Notas e observações internas da negociação"
+                                                    placeholder="Escreva observações da negociação, próximos passos ou digite '1. ' / '- ' para listas automáticas..."
                                                 />
-                                                <div className="flex items-center justify-between gap-2">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-[10px] text-on-surface-variant">
-                                                        Pressione Ctrl+Enter para salvar ou Esc para cancelar
+                                                        Dica: digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para listas automáticas • Ctrl+Enter salva • Esc cancela
                                                     </span>
                                                     <div className="flex items-center gap-1.5">
-                                                        <Button size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
+                                                        <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
                                                             Cancelar
                                                         </Button>
-                                                        <Button size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
+                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
                                                             <Check className="size-3" />
                                                             <span>Salvar Nota</span>
                                                         </Button>
@@ -1287,13 +1428,16 @@ export function OpportunityDetailSheet({
                                                 title="Duplo clique para editar as anotações"
                                                 className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border-l-2 border-tertiary border-y border-r border-border-subtle hover:bg-surface-container/60 transition-colors relative"
                                             >
-                                                {formData.notes ? (
-                                                    <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed pr-5 whitespace-pre-line">
-                                                        {formData.notes}
-                                                    </p>
+                                                {!isRichTextEmpty(formData.notes) ? (
+                                                    <div
+                                                        className={`${RICH_TEXT_PROSE_CLASSES} pr-5`}
+                                                        dangerouslySetInnerHTML={{
+                                                            __html: sanitizeRichTextHtml(formData.notes),
+                                                        }}
+                                                    />
                                                 ) : (
                                                     <p className="text-xs sm:text-sm text-on-surface-variant/60 italic pr-5">
-                                                        Nenhuma observação registrada. Dê um duplo clique para adicionar.
+                                                        Nenhuma observação registrada. Clique em Editar ou dê um duplo clique para adicionar.
                                                     </p>
                                                 )}
                                                 <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-3 right-3 p-1 text-on-surface-variant hover:text-primary">
@@ -1301,21 +1445,6 @@ export function OpportunityDetailSheet({
                                                 </span>
                                             </div>
                                         )}
-
-                                        {/* Chips contextuais derivados dos dados reais */}
-                                        <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-1">
-                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
-                                                #{opportunity.stage.replace(/\s+/g, '')}
-                                            </span>
-                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
-                                                #{opportunity.lead_source}
-                                            </span>
-                                            {formData.installation_type && (
-                                                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
-                                                    #{formData.installation_type.replace(/\s+/g, '')}
-                                                </span>
-                                            )}
-                                        </div>
                                     </article>
                                 </div>
                             )}
@@ -1360,8 +1489,8 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar a distribuidora"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-semibold text-on-surface block text-sm truncate">
-                                                            {formData.distributor}
+                                                        <span className={`block text-sm truncate ${formData.distributor ? 'font-semibold text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.distributor || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1393,8 +1522,8 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o código da UC"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-bold text-primary block text-sm truncate">
-                                                            {formData.consumer_unit_code}
+                                                        <span className={`block text-sm truncate ${formData.consumer_unit_code ? 'font-mono font-bold text-primary' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.consumer_unit_code || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1417,6 +1546,7 @@ export function OpportunityDetailSheet({
                                                             onKeyDown={handleFieldKeyDown}
                                                             className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
                                                         >
+                                                            <option value="">Não informado</option>
                                                             <option value="Grupo B3 (Comercial BT)">Grupo B3 (Comercial BT)</option>
                                                             <option value="Grupo A4 (Verde Comercial)">Grupo A4 (Verde Comercial)</option>
                                                             <option value="Grupo A4 (Azul)">Grupo A4 (Azul)</option>
@@ -1431,8 +1561,8 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar a classe e subgrupo"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-medium text-on-surface block text-sm truncate">
-                                                            {formData.tariff_class}
+                                                        <span className={`block text-sm truncate ${formData.tariff_class ? 'font-medium text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.tariff_class || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-amber-400 transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
