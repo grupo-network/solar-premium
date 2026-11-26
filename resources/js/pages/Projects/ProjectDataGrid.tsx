@@ -30,7 +30,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    Building2,
     Zap,
     Search,
     ChevronDown,
@@ -39,6 +38,7 @@ import {
     FileCheck,
     ArrowRight,
 } from 'lucide-react';
+import { SolarPanel } from '@/components/icons/solar-panel';
 
 export interface ProjectAttachment {
     id: number;
@@ -544,7 +544,7 @@ export function ProjectDataGrid({
                     value={metrics.total}
                     footerLabel="Responsável técnico:"
                     badgeText="100% alocadas"
-                    badgeIcon={Building2}
+                    badgeIcon={SolarPanel}
                 />
 
                 <InsightCard

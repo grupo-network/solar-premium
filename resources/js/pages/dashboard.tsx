@@ -9,8 +9,7 @@ import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import type { DashboardInvitation } from '@/types';
 import {
-    Building2,
-    Sun,
+    Contact,
     HardHat,
     Zap,
     ShieldCheck,
@@ -19,6 +18,7 @@ import {
     Radio,
     Sparkles,
 } from 'lucide-react';
+import { SolarPanel } from '@/components/icons/solar-panel';
 
 type DashboardStats = {
     projectsCount: number;
@@ -54,7 +54,7 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
             title: 'Usinas & Projetos',
             description: 'Listagem mestre e governança de usinas com código sequencial, isolamento por engenheiro e transição de status macro.',
             href: `${basePrefix}/projects`,
-            icon: Building2,
+            icon: SolarPanel,
             badge: 'Núcleo ERP',
             status: 'active' as const,
             kpi: `${projectsCount} usinas ativas`,
@@ -64,7 +64,7 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
             title: 'CRM & Propostas Comerciais',
             description: 'Dimensionamento preliminar automático a partir de kWh/mês, opções A/B/C e emissão de propostas corporativas em PDF.',
             href: `${basePrefix}/crm`,
-            icon: Sun,
+            icon: Contact,
             badge: 'Comercial',
             status: 'progress' as const,
             kpi: `${pipelineKwp.toFixed(1)} kWp em funil`,
@@ -135,7 +135,7 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
                         trend="+2 novas"
                         trendDirection="up"
                         trendLabel="100% com engenheiro"
-                        icon={Building2}
+                        icon={SolarPanel}
                         iconColor="secondary"
                         footer={
                             <div className="flex -space-x-1.5">

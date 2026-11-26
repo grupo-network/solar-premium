@@ -1,8 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     LayoutGrid,
-    Building2,
-    Sun,
+    Contact,
     HardHat,
     Package,
     Wrench,
@@ -11,6 +10,7 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
 } from 'lucide-react';
+import { SolarPanel } from '@/components/icons/solar-panel';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -81,7 +81,7 @@ export function AppSidebar() {
                     moduleKey: 'crm',
                     title: 'CRM',
                     href: '/crm',
-                    icon: Sun,
+                    icon: Contact,
                     allowedRoles: ['super_admin', 'commercial'],
                 },
             ],
@@ -93,7 +93,7 @@ export function AppSidebar() {
                     moduleKey: 'projects',
                     title: 'Usinas & Projetos',
                     href: '/projects',
-                    icon: Building2,
+                    icon: SolarPanel,
                     allowedRoles: ['super_admin', 'engineer', 'commercial'],
                 },
                 {
