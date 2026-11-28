@@ -17,6 +17,9 @@ class InventoryItem extends Model
         'minimum_quantity',
         'average_unit_cost',
         'notes',
+        'thumbnail_disk',
+        'thumbnail_path',
+        'thumbnail_source_url',
     ];
 
     protected $casts = [
@@ -24,6 +27,20 @@ class InventoryItem extends Model
         'minimum_quantity' => 'float',
         'average_unit_cost' => 'float',
     ];
+
+    /**
+     * Retorna a URL de exibição da thumbnail quando houver imagem armazenada.
+     */
+    public function thumbnailUrl(): ?string
+    {
+        if (! filled($this->thumbnail_path)) {
+            return null;
+        }
+
+        $version = $this->updated_at->timestamp ?? 0;
+
+        return "/api/inventory/items/{$this->id}/thumbnail?v={$version}";
+    }
 
     /**
      * Identifica estado de estoque crítico quando quantidade <= mínimo e mínimo > 0.
@@ -38,6 +55,9 @@ class InventoryItem extends Model
         return (float) $this->current_quantity <= (float) $this->minimum_quantity;
     }
 
+    /**
+     * @return HasMany<InventoryMovement, $this>
+     */
     public function movements(): HasMany
     {
         return $this->hasMany(InventoryMovement::class, 'inventory_item_id');

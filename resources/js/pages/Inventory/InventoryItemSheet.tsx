@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Sheet,
     SheetContent,
@@ -10,7 +10,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Package, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+    Package,
+    CheckCircle2,
+    AlertCircle,
+    Upload,
+    Trash2,
+    Image as ImageIcon,
+    Link2,
+} from 'lucide-react';
 
 export interface InventoryItemFormData {
     id?: number;
@@ -20,6 +28,11 @@ export interface InventoryItemFormData {
     minimum_quantity: number;
     average_unit_cost: number;
     notes?: string;
+    thumbnail_url?: string | null;
+    thumbnail_source_url?: string | null;
+    imageFile?: File | null;
+    imageUrl?: string;
+    removeImage?: boolean;
 }
 
 interface InventoryItemSheetProps {
@@ -41,7 +54,8 @@ const CATEGORIES = [
     'Outros',
 ];
 
-const UNITS = ['un', 'm', 'cx', 'kg', 'rl', 'pc'];
+const UNITS = ['un', 'm', 'cx', 'kg', 'rl', 'pc', 'par', 'kit'];
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 
 export function InventoryItemSheet({
     open,
@@ -55,8 +69,15 @@ export function InventoryItemSheet({
     const [minimumQuantity, setMinimumQuantity] = useState('0');
     const [averageUnitCost, setAverageUnitCost] = useState('0.00');
     const [notes, setNotes] = useState('');
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imageFilePreview, setImageFilePreview] = useState<string | null>(null);
+    const [imageUrl, setImageUrl] = useState('');
+    const [removeImage, setRemoveImage] = useState(false);
+    const [showUrlInput, setShowUrlInput] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (itemToEdit) {
@@ -66,6 +87,8 @@ export function InventoryItemSheet({
             setMinimumQuantity(String(itemToEdit.minimum_quantity ?? 0));
             setAverageUnitCost(String(itemToEdit.average_unit_cost ?? 0));
             setNotes(itemToEdit.notes || '');
+            setImageUrl(itemToEdit.thumbnail_source_url || '');
+            setShowUrlInput(Boolean(itemToEdit.thumbnail_source_url));
         } else {
             setDescription('');
             setCategory(CATEGORIES[0]);
@@ -73,9 +96,75 @@ export function InventoryItemSheet({
             setMinimumQuantity('0');
             setAverageUnitCost('0.00');
             setNotes('');
+            setImageUrl('');
+            setShowUrlInput(false);
         }
+        setImageFile(null);
+        setRemoveImage(false);
         setErrorMessage(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     }, [itemToEdit, open]);
+
+    useEffect(() => {
+        if (!imageFile) {
+            setImageFilePreview(null);
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(imageFile);
+        setImageFilePreview(objectUrl);
+
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [imageFile]);
+
+    const applySelectedFile = (file: File | null) => {
+        if (!file) {
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            setErrorMessage('Selecione um arquivo de imagem válido (JPG, PNG, WebP, GIF).');
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE_BYTES) {
+            setErrorMessage('A imagem selecionada excede o limite de 10 MB.');
+            return;
+        }
+
+        setErrorMessage(null);
+        setImageFile(file);
+        setImageUrl('');
+        setRemoveImage(false);
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        applySelectedFile(e.target.files?.[0] ?? null);
+    };
+
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDragging(false);
+        applySelectedFile(e.dataTransfer.files?.[0] ?? null);
+    };
+
+    const handleRemoveImage = () => {
+        setImageFile(null);
+        setImageUrl('');
+        setRemoveImage(true);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
+    const activePreviewUrl =
+        imageFilePreview ||
+        (imageUrl.trim() && /^https?:\/\/.+/i.test(imageUrl.trim()) ? imageUrl.trim() : null) ||
+        (!removeImage ? itemToEdit?.thumbnail_url ?? null : null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -83,6 +172,12 @@ export function InventoryItemSheet({
 
         if (!description.trim()) {
             setErrorMessage('A descrição do item é obrigatória.');
+            return;
+        }
+
+        const trimmedImageUrl = imageUrl.trim();
+        if (!imageFile && trimmedImageUrl && !/^https?:\/\/.+/i.test(trimmedImageUrl)) {
+            setErrorMessage('Informe uma URL de imagem válida iniciando com http:// ou https://.');
             return;
         }
 
@@ -96,6 +191,9 @@ export function InventoryItemSheet({
                 minimum_quantity: parseFloat(minimumQuantity) || 0,
                 average_unit_cost: parseFloat(averageUnitCost) || 0,
                 notes: notes.trim() || undefined,
+                imageFile,
+                imageUrl: imageFile ? '' : trimmedImageUrl,
+                removeImage,
             });
             onOpenChange(false);
         } catch (err: any) {
@@ -137,17 +235,106 @@ export function InventoryItemSheet({
                     )}
 
                     <div className="space-y-4 flex-1">
-                        {/* ID numérico único do sistema */}
-                        <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
-                            <span className="text-on-surface-variant">ID Numérico do Sistema</span>
-                            {itemToEdit?.id ? (
-                                <span className="font-mono font-bold text-primary-container">
-                                    #{itemToEdit.id}
-                                </span>
-                            ) : (
-                                <span className="text-[11px] text-on-surface-variant/80">
-                                    Gerado automaticamente ao cadastrar
-                                </span>
+                        {/* Imagem / Thumbnail do Insumo */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    Imagem do Insumo (Thumbnail)
+                                </Label>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowUrlInput((prev) => !prev)}
+                                    className="inline-flex items-center gap-1 text-[11px] text-primary-container hover:underline"
+                                >
+                                    <Link2 className="w-3 h-3" />
+                                    {showUrlInput ? 'Ocultar link' : 'Usar link de imagem'}
+                                </button>
+                            </div>
+
+                            <div
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(true);
+                                }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={handleDrop}
+                                className={`p-3 rounded-xl border transition-colors flex items-center gap-3.5 ${
+                                    isDragging
+                                        ? 'border-primary-container bg-primary-container/10'
+                                        : 'border-border-subtle/70 bg-surface-container-low'
+                                }`}
+                            >
+                                <div className="size-20 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-center">
+                                    {activePreviewUrl ? (
+                                        <img
+                                            src={activePreviewUrl}
+                                            alt="Pré-visualização do insumo"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <ImageIcon className="w-7 h-7 text-on-surface-variant/35" />
+                                    )}
+                                </div>
+
+                                <div className="flex-1 min-w-0 space-y-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-on-surface hover:border-primary-container/60 hover:text-primary-container transition-colors">
+                                            <Upload className="w-3.5 h-3.5" />
+                                            <span>{activePreviewUrl ? 'Trocar foto' : 'Enviar imagem'}</span>
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleFileChange}
+                                                className="hidden"
+                                            />
+                                        </label>
+
+                                        {activePreviewUrl && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={handleRemoveImage}
+                                                className="h-8 px-2.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                                            >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                                Remover
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    <p className="text-[11px] text-on-surface-variant/80 leading-snug">
+                                        {imageFile
+                                            ? `Selecionado: ${imageFile.name}`
+                                            : 'Arraste uma imagem ou clique para enviar. Convertida automaticamente em WebP 600×600 px.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {showUrlInput && (
+                                <div className="space-y-1">
+                                    <Input
+                                        id="item-image-url"
+                                        type="url"
+                                        value={imageUrl}
+                                        onChange={(e) => {
+                                            setImageUrl(e.target.value);
+                                            if (e.target.value.trim()) {
+                                                setImageFile(null);
+                                                setRemoveImage(false);
+                                                if (fileInputRef.current) {
+                                                    fileInputRef.current.value = '';
+                                                }
+                                            }
+                                        }}
+                                        placeholder="https://exemplo.com/imagem-do-insumo.jpg"
+                                        className="bg-surface-container-low border-border-subtle text-on-surface text-xs"
+                                    />
+                                    <p className="text-[11px] text-on-surface-variant/75">
+                                        A imagem será baixada, recortada em 600×600 px e comprimida em WebP ao salvar.
+                                    </p>
+                                </div>
                             )}
                         </div>
 

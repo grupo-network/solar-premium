@@ -7,18 +7,57 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from '@/components/ui/dialog';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Search,
-    Filter,
     ArrowUpRight,
     Edit2,
     Package,
     AlertTriangle,
-    CheckCircle2,
+    ZoomIn,
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
 } from 'lucide-react';
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200] as const;
+
+function buildPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
+    if (total <= 7) {
+        return Array.from({ length: total }, (_, idx) => idx + 1);
+    }
+
+    const pages: Array<number | 'ellipsis'> = [1];
+
+    if (current > 3) {
+        pages.push('ellipsis');
+    }
+
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+
+    for (let p = start; p <= end; p++) {
+        pages.push(p);
+    }
+
+    if (current < total - 2) {
+        pages.push('ellipsis');
+    }
+
+    pages.push(total);
+
+    return pages;
+}
 
 export interface InventoryItemData {
     id: number;
@@ -29,6 +68,8 @@ export interface InventoryItemData {
     minimum_quantity: number;
     average_unit_cost: number;
     notes?: string;
+    thumbnail_url?: string | null;
+    thumbnail_source_url?: string | null;
     created_at?: string;
 }
 
@@ -46,12 +87,22 @@ export function InventoryDataGrid({
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('todos');
     const [statusFilter, setStatusFilter] = useState<'todos' | 'criticos' | 'normais'>('todos');
+    const [pageSize, setPageSize] = useState<number>(25);
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [previewItem, setPreviewItem] = useState<InventoryItemData | null>(null);
+    const [brokenImageIds, setBrokenImageIds] = useState<Record<number, boolean>>({});
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const tableTopRef = useRef<HTMLDivElement>(null);
 
-    // Atalho de teclado '/' para focar na busca rapidamente (IMPROVE item)
+    // Atalho de teclado '/' para focar na busca rapidamente
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === '/' && document.activeElement !== searchInputRef.current) {
+            if (
+                e.key === '/' &&
+                document.activeElement !== searchInputRef.current &&
+                !(document.activeElement instanceof HTMLInputElement) &&
+                !(document.activeElement instanceof HTMLTextAreaElement)
+            ) {
                 e.preventDefault();
                 searchInputRef.current?.focus();
             }
@@ -60,6 +111,11 @@ export function InventoryDataGrid({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
+    // Limpa estado de erro de imagem quando a URL da thumbnail for atualizada
+    useEffect(() => {
+        setBrokenImageIds({});
+    }, [items]);
+
     const categories = useMemo(() => {
         const cats = new Set(items.map((i) => i.category).filter(Boolean));
         return Array.from(cats).sort();
@@ -67,12 +123,10 @@ export function InventoryDataGrid({
 
     const filteredItems = useMemo(() => {
         const normalizedSearch = searchTerm.trim().toLowerCase();
-        const normalizedIdSearch = normalizedSearch.replace(/^#/, '');
 
         return items.filter((item) => {
             const matchesSearch =
                 normalizedSearch === '' ||
-                String(item.id).includes(normalizedIdSearch) ||
                 item.description.toLowerCase().includes(normalizedSearch) ||
                 item.category.toLowerCase().includes(normalizedSearch);
 
@@ -93,6 +147,33 @@ export function InventoryDataGrid({
         });
     }, [items, searchTerm, selectedCategory, statusFilter]);
 
+    // Volta para a página 1 quando filtros ou tamanho de página mudam
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchTerm, selectedCategory, statusFilter, pageSize]);
+
+    const totalFiltered = filteredItems.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+    const safeCurrentPage = Math.min(currentPage, totalPages);
+    const startIndex = (safeCurrentPage - 1) * pageSize;
+    const endIndex = Math.min(startIndex + pageSize, totalFiltered);
+
+    const paginatedItems = useMemo(
+        () => filteredItems.slice(startIndex, startIndex + pageSize),
+        [filteredItems, startIndex, pageSize]
+    );
+
+    const visiblePages = useMemo(
+        () => buildPageNumbers(safeCurrentPage, totalPages),
+        [safeCurrentPage, totalPages]
+    );
+
+    const handlePageChange = (nextPage: number) => {
+        const clamped = Math.max(1, Math.min(nextPage, totalPages));
+        setCurrentPage(clamped);
+        tableTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
     return (
         <div className="space-y-4">
             {/* Barra de Filtros e Busca */}
@@ -104,7 +185,7 @@ export function InventoryDataGrid({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Buscar por ID, descrição ou categoria... (pressione / para buscar)"
+                        placeholder="Buscar por descrição ou categoria... (pressione / para buscar)"
                         className="pl-9 pr-8 bg-surface-container-lowest border-border-subtle text-xs text-on-surface"
                     />
                     {searchTerm && (
@@ -168,6 +249,7 @@ export function InventoryDataGrid({
 
             {/* Tabela de Insumos em Largura Total */}
             <div
+                ref={tableTopRef}
                 tabIndex={0}
                 role="region"
                 aria-label="Catálogo de insumos"
@@ -176,8 +258,8 @@ export function InventoryDataGrid({
                 <Table className="w-full">
                     <TableHeader className="bg-surface-container-lowest/80">
                         <TableRow className="border-border-subtle/50 hover:bg-transparent">
-                            <TableHead className="w-20 text-center font-mono text-[11px] text-on-surface-variant font-semibold">
-                                ID
+                            <TableHead className="w-16 text-center text-xs text-on-surface-variant font-semibold">
+                                Foto
                             </TableHead>
                             <TableHead className="text-xs text-on-surface-variant font-semibold">
                                 Descrição do Material
@@ -220,23 +302,54 @@ export function InventoryDataGrid({
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            filteredItems.map((item) => {
+                            paginatedItems.map((item) => {
                                 const isCritical =
                                     item.minimum_quantity > 0 &&
                                     item.current_quantity <= item.minimum_quantity;
+                                const hasThumbnail = Boolean(item.thumbnail_url) && !brokenImageIds[item.id];
 
                                 return (
                                     <TableRow
                                         key={item.id}
                                         className="border-border-subtle/30 hover:bg-surface-container-high/40 transition-colors group"
                                     >
-                                        <TableCell className="text-center">
-                                            <span className="font-mono text-xs font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-md border border-primary-container/20">
-                                                #{item.id}
-                                            </span>
+                                        <TableCell className="py-2 text-center">
+                                            <div className="flex items-center justify-center">
+                                                {hasThumbnail && item.thumbnail_url ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPreviewItem(item)}
+                                                        title={`Ampliar foto: ${item.description}`}
+                                                        className="relative size-10 rounded-lg overflow-hidden border border-border-subtle/70 bg-surface-container-lowest hover:border-primary-container transition-all group/thumb focus:outline-none focus:ring-2 focus:ring-primary-container/60"
+                                                    >
+                                                        <img
+                                                            src={item.thumbnail_url}
+                                                            alt={item.description}
+                                                            loading="lazy"
+                                                            onError={() =>
+                                                                setBrokenImageIds((prev) => ({
+                                                                    ...prev,
+                                                                    [item.id]: true,
+                                                                }))
+                                                            }
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                        <span className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <ZoomIn className="w-3.5 h-3.5 text-white" />
+                                                        </span>
+                                                    </button>
+                                                ) : (
+                                                    <div
+                                                        title="Sem imagem cadastrada"
+                                                        className="size-10 rounded-lg bg-surface-container-highest/30 border border-dashed border-border-subtle/60 flex items-center justify-center text-on-surface-variant/40"
+                                                    >
+                                                        <Package className="w-4 h-4" />
+                                                    </div>
+                                                )}
+                                            </div>
                                         </TableCell>
 
-                                        <TableCell className="font-medium text-xs text-on-surface max-w-xs truncate">
+                                        <TableCell className="font-medium text-xs text-on-surface max-w-xs truncate" title={item.description}>
                                             {item.description}
                                         </TableCell>
 
@@ -316,6 +429,157 @@ export function InventoryDataGrid({
                     </TableBody>
                 </Table>
             </div>
+
+            {/* Barra de Paginação */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-surface-container-low px-4 py-3 rounded-xl border border-border-subtle/50 text-xs">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-on-surface-variant">
+                    <span>
+                        {totalFiltered === 0 ? (
+                            <>Mostrando <strong className="font-mono text-on-surface">0</strong> insumos</>
+                        ) : (
+                            <>
+                                Mostrando{' '}
+                                <strong className="font-mono text-on-surface">
+                                    {startIndex + 1}–{endIndex}
+                                </strong>{' '}
+                                de{' '}
+                                <strong className="font-mono text-on-surface">
+                                    {totalFiltered}
+                                </strong>{' '}
+                                insumos
+                            </>
+                        )}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                        <label
+                            htmlFor="inventory-page-size"
+                            className="text-on-surface-variant whitespace-nowrap"
+                        >
+                            Itens por página:
+                        </label>
+                        <select
+                            id="inventory-page-size"
+                            value={pageSize}
+                            onChange={(e) => setPageSize(Number(e.target.value))}
+                            className="h-8 rounded-lg bg-surface-container-lowest border border-border-subtle px-2.5 text-xs font-mono text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
+                        >
+                            {PAGE_SIZE_OPTIONS.map((option) => (
+                                <option
+                                    key={option}
+                                    value={option}
+                                    className="bg-surface-container text-on-surface"
+                                >
+                                    {option}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                {totalPages > 1 && (
+                    <nav
+                        aria-label="Paginação de insumos"
+                        className="flex items-center gap-1"
+                    >
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="icon"
+                            className="w-8 h-8"
+                            title="Primeira página"
+                            disabled={safeCurrentPage <= 1}
+                            onClick={() => handlePageChange(1)}
+                        >
+                            <ChevronsLeft className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="icon"
+                            className="w-8 h-8"
+                            title="Página anterior"
+                            disabled={safeCurrentPage <= 1}
+                            onClick={() => handlePageChange(safeCurrentPage - 1)}
+                        >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                        </Button>
+
+                        <div className="flex items-center gap-1 px-1">
+                            {visiblePages.map((entry, idx) =>
+                                entry === 'ellipsis' ? (
+                                    <span
+                                        key={`ellipsis-${idx}`}
+                                        className="px-1.5 text-on-surface-variant/60 select-none"
+                                    >
+                                        …
+                                    </span>
+                                ) : (
+                                    <button
+                                        key={entry}
+                                        type="button"
+                                        onClick={() => handlePageChange(entry)}
+                                        aria-current={entry === safeCurrentPage ? 'page' : undefined}
+                                        className={`min-w-8 h-8 px-2 rounded-lg font-mono text-xs transition-colors ${
+                                            entry === safeCurrentPage
+                                                ? 'bg-primary-container text-on-primary-container font-bold shadow-xs'
+                                                : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                                        }`}
+                                    >
+                                        {entry}
+                                    </button>
+                                )
+                            )}
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="icon"
+                            className="w-8 h-8"
+                            title="Próxima página"
+                            disabled={safeCurrentPage >= totalPages}
+                            onClick={() => handlePageChange(safeCurrentPage + 1)}
+                        >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="icon"
+                            className="w-8 h-8"
+                            title="Última página"
+                            disabled={safeCurrentPage >= totalPages}
+                            onClick={() => handlePageChange(totalPages)}
+                        >
+                            <ChevronsRight className="w-3.5 h-3.5" />
+                        </Button>
+                    </nav>
+                )}
+            </div>
+
+            {/* Lightbox de Pré-visualização da Thumbnail */}
+            <Dialog open={Boolean(previewItem)} onOpenChange={(open) => !open && setPreviewItem(null)}>
+                <DialogContent className="sm:max-w-md bg-surface-container-low border-border-subtle text-on-surface">
+                    <DialogHeader>
+                        <DialogTitle className="font-headline text-base text-on-surface pr-6">
+                            {previewItem?.description}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-on-surface-variant">
+                            {previewItem?.category} · WebP 600×600 px
+                        </DialogDescription>
+                    </DialogHeader>
+                    {previewItem?.thumbnail_url && (
+                        <div className="aspect-square w-full max-w-[380px] mx-auto rounded-xl overflow-hidden border border-border-subtle bg-surface-container-lowest">
+                            <img
+                                src={previewItem.thumbnail_url}
+                                alt={previewItem.description}
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

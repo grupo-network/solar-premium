@@ -4,16 +4,27 @@ namespace App\Modules\Inventory\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\InventoryItem;
+use App\Modules\Inventory\Services\InventoryImageService;
 use App\Modules\Inventory\Services\InventoryStockService;
 use App\Modules\Projects\Models\Project;
+use App\Support\CloudflareR2StorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class InventoryItemController extends Controller
 {
+    public function __construct(
+        public InventoryImageService $imageService,
+        public CloudflareR2StorageService $r2Storage,
+    ) {}
+
     /**
      * Página principal do módulo de Almoxarifado com dados reais do banco.
      */
@@ -22,17 +33,7 @@ class InventoryItemController extends Controller
         $items = InventoryItem::query()
             ->latest()
             ->get()
-            ->map(fn (InventoryItem $item): array => [
-                'id' => $item->id,
-                'description' => $item->description,
-                'category' => $item->category,
-                'unit' => $item->unit,
-                'current_quantity' => (float) $item->current_quantity,
-                'minimum_quantity' => (float) $item->minimum_quantity,
-                'average_unit_cost' => (float) $item->average_unit_cost,
-                'notes' => $item->notes,
-                'created_at' => $item->created_at?->format('Y-m-d'),
-            ])
+            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
             ->values();
 
         $projects = Project::query()
@@ -71,7 +72,31 @@ class InventoryItemController extends Controller
             });
         }
 
-        return response()->json($query->latest()->get());
+        $items = $query
+            ->latest()
+            ->get()
+            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
+            ->values();
+
+        return response()->json($items);
+    }
+
+    /**
+     * Exibe a thumbnail WebP 600x600 armazenada do insumo.
+     */
+    public function thumbnail(InventoryItem $item): StreamedResponse|RedirectResponse
+    {
+        if (! filled($item->thumbnail_path)) {
+            abort(404, 'Thumbnail não encontrada para este insumo.');
+        }
+
+        return $this->r2Storage->streamResponse(
+            (string) ($item->thumbnail_disk ?: 'local'),
+            (string) $item->thumbnail_path,
+            "insumo-{$item->id}.webp",
+            'image/webp',
+            true
+        );
     }
 
     /**
@@ -86,7 +111,15 @@ class InventoryItemController extends Controller
             'minimum_quantity' => 'nullable|numeric|min:0',
             'average_unit_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
+            'image' => 'nullable|file|image|max:10240',
+            'image_url' => 'nullable|url:http,https|max:2048',
         ]);
+
+        $thumbnailAttributes = $this->resolveThumbnailPayload(
+            $request->file('image'),
+            isset($validated['image_url']) ? (string) $validated['image_url'] : null,
+            (string) $validated['description']
+        );
 
         $item = InventoryItem::create([
             'description' => $validated['description'],
@@ -96,12 +129,15 @@ class InventoryItemController extends Controller
             'minimum_quantity' => (float) ($validated['minimum_quantity'] ?? 0.0),
             'average_unit_cost' => (float) ($validated['average_unit_cost'] ?? 0.0),
             'notes' => $validated['notes'] ?? null,
+            ...$thumbnailAttributes,
         ]);
+
+        $freshItem = $item->fresh() ?? $item;
 
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo cadastrado com sucesso.',
-                'item' => $item->fresh(),
+                'item' => $this->serializeItem($freshItem),
             ], 201);
         }
 
@@ -120,21 +156,54 @@ class InventoryItemController extends Controller
             'minimum_quantity' => 'nullable|numeric|min:0',
             'average_unit_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
+            'image' => 'nullable|file|image|max:10240',
+            'image_url' => 'nullable|url:http,https|max:2048',
+            'remove_image' => 'nullable|boolean',
         ]);
 
-        $item->update([
+        $previousDisk = $item->thumbnail_disk;
+        $previousPath = $item->thumbnail_path;
+        $shouldDeletePrevious = false;
+
+        $updatePayload = [
             'description' => $validated['description'],
             'category' => $validated['category'],
             'unit' => $validated['unit'],
             'minimum_quantity' => (float) ($validated['minimum_quantity'] ?? $item->minimum_quantity),
             'average_unit_cost' => (float) ($validated['average_unit_cost'] ?? $item->average_unit_cost),
             'notes' => $validated['notes'] ?? $item->notes,
-        ]);
+        ];
+
+        $uploadedImage = $request->file('image');
+        $incomingImageUrl = isset($validated['image_url']) ? trim((string) $validated['image_url']) : '';
+
+        if ($uploadedImage instanceof UploadedFile) {
+            $thumbnailAttributes = $this->resolveThumbnailPayload($uploadedImage, null, (string) $validated['description']);
+            $updatePayload = [...$updatePayload, ...$thumbnailAttributes];
+            $shouldDeletePrevious = true;
+        } elseif ($incomingImageUrl !== '' && ($incomingImageUrl !== (string) $item->thumbnail_source_url || ! filled($item->thumbnail_path))) {
+            $thumbnailAttributes = $this->resolveThumbnailPayload(null, $incomingImageUrl, (string) $validated['description']);
+            $updatePayload = [...$updatePayload, ...$thumbnailAttributes];
+            $shouldDeletePrevious = true;
+        } elseif ($request->boolean('remove_image')) {
+            $updatePayload['thumbnail_disk'] = null;
+            $updatePayload['thumbnail_path'] = null;
+            $updatePayload['thumbnail_source_url'] = null;
+            $shouldDeletePrevious = true;
+        }
+
+        $item->update($updatePayload);
+
+        if ($shouldDeletePrevious && filled($previousPath) && $previousPath !== $item->thumbnail_path) {
+            $this->imageService->deleteThumbnail($previousDisk, $previousPath);
+        }
+
+        $freshItem = $item->fresh() ?? $item;
 
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo atualizado com sucesso.',
-                'item' => $item->fresh(),
+                'item' => $this->serializeItem($freshItem),
             ]);
         }
 
@@ -142,7 +211,7 @@ class InventoryItemController extends Controller
     }
 
     /**
-     * Importação em lote de insumos com saldo atual, mínimo e custo médio.
+     * Importação em lote de insumos com saldo atual, mínimo, custo médio e link de imagem.
      */
     public function import(Request $request, InventoryStockService $stockService): JsonResponse|RedirectResponse
     {
@@ -155,23 +224,157 @@ class InventoryItemController extends Controller
             'items.*.minimum_quantity' => 'nullable|numeric|min:0',
             'items.*.average_unit_cost' => 'nullable|numeric|min:0',
             'items.*.notes' => 'nullable|string',
+            'items.*.image_url' => 'nullable|string|max:2048',
         ]);
 
-        $importedCount = $stockService->importBatch($validated['items']);
-
         $descriptions = array_values(array_unique(array_column($validated['items'], 'description')));
+        $existingThumbnails = InventoryItem::query()
+            ->whereIn('description', $descriptions)
+            ->get(['description', 'thumbnail_disk', 'thumbnail_path'])
+            ->keyBy('description');
+
+        $preparedItems = [];
+        $imagesImportedCount = 0;
+        $imageWarnings = [];
+        $thumbnailsToCleanup = [];
+
+        foreach ($validated['items'] as $row) {
+            $description = (string) $row['description'];
+            $imageUrl = isset($row['image_url']) ? trim((string) $row['image_url']) : '';
+
+            if ($imageUrl !== '') {
+                try {
+                    $stored = $this->imageService->storeFromUrl($imageUrl, $description);
+                    $row['thumbnail_disk'] = $stored['disk'];
+                    $row['thumbnail_path'] = $stored['path'];
+                    $row['thumbnail_source_url'] = $stored['source_url'];
+                    $imagesImportedCount++;
+
+                    $existing = $existingThumbnails->get($description);
+                    if ($existing instanceof InventoryItem && filled($existing->thumbnail_path)) {
+                        $thumbnailsToCleanup[] = [
+                            'disk' => $existing->thumbnail_disk,
+                            'path' => $existing->thumbnail_path,
+                        ];
+                    }
+                } catch (Throwable $exception) {
+                    $imageWarnings[] = [
+                        'description' => $description,
+                        'image_url' => $imageUrl,
+                        'reason' => $exception->getMessage(),
+                    ];
+                }
+            }
+
+            $preparedItems[] = $row;
+        }
+
+        $importedCount = $stockService->importBatch($preparedItems);
+
+        foreach ($thumbnailsToCleanup as $staleThumbnail) {
+            $this->imageService->deleteThumbnail($staleThumbnail['disk'], $staleThumbnail['path']);
+        }
+
         $items = InventoryItem::whereIn('description', $descriptions)
             ->latest()
-            ->get();
+            ->get()
+            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
+            ->values();
 
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => "{$importedCount} insumo(s) importado(s) com sucesso.",
                 'imported_count' => $importedCount,
+                'images_imported_count' => $imagesImportedCount,
+                'image_warnings' => $imageWarnings,
                 'items' => $items,
             ]);
         }
 
         return back()->with('success', "{$importedCount} insumo(s) importado(s) com sucesso.");
+    }
+
+    /**
+     * Processa upload ou link de imagem para cadastro/edição manual, retornando erro 422 em caso de falha.
+     *
+     * @return array{
+     *     thumbnail_disk?: string,
+     *     thumbnail_path?: string,
+     *     thumbnail_source_url?: ?string
+     * }
+     */
+    protected function resolveThumbnailPayload(
+        mixed $uploadedFile,
+        ?string $imageUrl,
+        string $description
+    ): array {
+        if ($uploadedFile instanceof UploadedFile) {
+            try {
+                $stored = $this->imageService->storeFromUploadedFile($uploadedFile, $description);
+
+                return [
+                    'thumbnail_disk' => $stored['disk'],
+                    'thumbnail_path' => $stored['path'],
+                    'thumbnail_source_url' => null,
+                ];
+            } catch (Throwable $exception) {
+                throw ValidationException::withMessages([
+                    'image' => [$exception->getMessage()],
+                ]);
+            }
+        }
+
+        $trimmedUrl = trim((string) $imageUrl);
+        if ($trimmedUrl !== '') {
+            try {
+                $stored = $this->imageService->storeFromUrl($trimmedUrl, $description);
+
+                return [
+                    'thumbnail_disk' => $stored['disk'],
+                    'thumbnail_path' => $stored['path'],
+                    'thumbnail_source_url' => $stored['source_url'],
+                ];
+            } catch (Throwable $exception) {
+                throw ValidationException::withMessages([
+                    'image_url' => [$exception->getMessage()],
+                ]);
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * Padroniza o payload JSON/Inertia de um insumo incluindo URL da thumbnail.
+     *
+     * @return array{
+     *     id: int,
+     *     description: string,
+     *     category: string,
+     *     unit: string,
+     *     current_quantity: float,
+     *     minimum_quantity: float,
+     *     average_unit_cost: float,
+     *     notes: ?string,
+     *     thumbnail_url: ?string,
+     *     thumbnail_source_url: ?string,
+     *     created_at: ?string
+     * }
+     */
+    protected function serializeItem(InventoryItem $item): array
+    {
+        return [
+            'id' => $item->id,
+            'description' => $item->description,
+            'category' => $item->category,
+            'unit' => $item->unit,
+            'current_quantity' => (float) $item->current_quantity,
+            'minimum_quantity' => (float) $item->minimum_quantity,
+            'average_unit_cost' => (float) $item->average_unit_cost,
+            'notes' => $item->notes,
+            'thumbnail_url' => $item->thumbnailUrl(),
+            'thumbnail_source_url' => $item->thumbnail_source_url,
+            'created_at' => $item->created_at?->format('Y-m-d'),
+        ];
     }
 }

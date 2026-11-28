@@ -178,6 +178,37 @@ class CloudflareR2StorageService
     }
 
     /**
+     * Armazena conteúdo binário já processado (ex.: thumbnail WebP otimizada) no Cloudflare R2 ou disco local.
+     *
+     * @return array{
+     *     disk: string,
+     *     path: string,
+     *     mime_type: string,
+     *     size_bytes: int
+     * }
+     */
+    public function storeContents(
+        string $contents,
+        string $directory,
+        string $filename,
+        string $mimeType = 'application/octet-stream'
+    ): array {
+        $disk = $this->resolveDisk();
+        $path = $this->generateObjectPath($directory, $filename);
+
+        Storage::disk($disk)->put($path, $contents, [
+            'ContentType' => $mimeType,
+        ]);
+
+        return [
+            'disk' => $disk,
+            'path' => $path,
+            'mime_type' => $mimeType,
+            'size_bytes' => strlen($contents),
+        ];
+    }
+
+    /**
      * Entrega um arquivo do Cloudflare R2 via URL temporária assinada (evita limite de 4,5 MB na Vercel)
      * ou faz streaming direto quando armazenado em disco local / ambiente de teste.
      */

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,15 @@ import {
     InventoryDataGrid,
     type InventoryItemData,
 } from './InventoryDataGrid';
-import { InventoryItemSheet } from './InventoryItemSheet';
+import {
+    InventoryItemSheet,
+    type InventoryItemFormData,
+} from './InventoryItemSheet';
 import { InventoryMovementSheet } from './InventoryMovementSheet';
-import { InventoryImportModal } from './InventoryImportModal';
+import {
+    InventoryImportModal,
+    type InventoryImportBatchRow,
+} from './InventoryImportModal';
 import {
     Package,
     Boxes,
@@ -18,6 +24,7 @@ import {
     Plus,
     ArrowUpRight,
     FileSpreadsheet,
+    X,
 } from 'lucide-react';
 
 interface InventoryIndexProps {
@@ -84,6 +91,18 @@ const DEFAULT_PROJECTS = [
     { id: 3, code: 'USI-0003', client_name: 'Usina Solar Sol do Sertão' },
 ];
 
+function extractValidationError(json: any, fallback: string): string {
+    if (json?.errors && typeof json.errors === 'object') {
+        const firstKey = Object.keys(json.errors)[0];
+        const firstVal = firstKey ? json.errors[firstKey] : null;
+        if (Array.isArray(firstVal) && firstVal[0]) {
+            return String(firstVal[0]);
+        }
+    }
+
+    return json?.message || fallback;
+}
+
 export default function InventoryIndex({
     initialItems,
     projects = DEFAULT_PROJECTS,
@@ -99,6 +118,11 @@ export default function InventoryIndex({
     const [preselectedItemId, setPreselectedItemId] = useState<number | null>(null);
 
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [importNotice, setImportNotice] = useState<{
+        tone: 'success' | 'warning';
+        message: string;
+        details?: string[];
+    } | null>(null);
 
     // KPIs Agregados
     const kpis = useMemo(() => {
@@ -120,65 +144,59 @@ export default function InventoryIndex({
         };
     }, [items]);
 
-    const handleSaveItem = async (data: any) => {
+    const handleSaveItem = async (data: InventoryItemFormData) => {
         const isEditing = Boolean(data.id);
-        const nextFallbackId =
-            items.reduce((maxId, current) => Math.max(maxId, current.id), 0) + 1;
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
 
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
-            const res = await fetch(
-                isEditing ? `/api/inventory/items/${data.id}` : '/api/inventory/items',
-                {
-                    method: isEditing ? 'PUT' : 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': csrfToken || '',
-                    },
-                    body: JSON.stringify(data),
-                }
+        const formData = new FormData();
+        formData.append('description', data.description);
+        formData.append('category', data.category);
+        formData.append('unit', data.unit);
+        formData.append('minimum_quantity', String(data.minimum_quantity ?? 0));
+        formData.append('average_unit_cost', String(data.average_unit_cost ?? 0));
+
+        if (data.notes !== undefined) {
+            formData.append('notes', data.notes);
+        }
+
+        if (isEditing) {
+            formData.append('_method', 'PUT');
+        }
+
+        if (data.imageFile instanceof File) {
+            formData.append('image', data.imageFile);
+        } else if (data.imageUrl && data.imageUrl.trim() !== '') {
+            formData.append('image_url', data.imageUrl.trim());
+        } else if (data.removeImage) {
+            formData.append('remove_image', '1');
+        }
+
+        const res = await fetch(
+            isEditing ? `/api/inventory/items/${data.id}` : '/api/inventory/items',
+            {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                body: formData,
+            }
+        );
+
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok) {
+            throw new Error(extractValidationError(json, 'Não foi possível salvar o insumo.'));
+        }
+
+        if (isEditing) {
+            setItems((prev) =>
+                prev.map((i) =>
+                    i.id === data.id ? { ...i, ...(json?.item ?? data) } : i
+                )
             );
-
-            if (res.ok) {
-                const json = await res.json();
-                if (isEditing) {
-                    setItems((prev) =>
-                        prev.map((i) =>
-                            i.id === data.id ? { ...i, ...(json.item ?? data) } : i
-                        )
-                    );
-                } else {
-                    const newItem = json.item || {
-                        ...data,
-                        id: nextFallbackId,
-                        current_quantity: 0,
-                    };
-                    setItems((prev) => [newItem, ...prev]);
-                }
-            } else {
-                if (isEditing) {
-                    setItems((prev) =>
-                        prev.map((i) => (i.id === data.id ? { ...i, ...data } : i))
-                    );
-                } else {
-                    setItems((prev) => [
-                        { ...data, id: nextFallbackId, current_quantity: 0 },
-                        ...prev,
-                    ]);
-                }
-            }
-        } catch {
-            if (isEditing) {
-                setItems((prev) =>
-                    prev.map((i) => (i.id === data.id ? { ...i, ...data } : i))
-                );
-            } else {
-                setItems((prev) => [
-                    { ...data, id: nextFallbackId, current_quantity: 0 },
-                    ...prev,
-                ]);
-            }
+        } else if (json?.item) {
+            setItems((prev) => [json.item, ...prev]);
         }
     };
 
@@ -224,194 +242,233 @@ export default function InventoryIndex({
         );
     };
 
-    const handleImportBatch = async (batch: any[]) => {
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
-            const res = await fetch('/api/inventory/import', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                },
-                body: JSON.stringify({ items: batch }),
-            });
+    const handleImportBatch = async (batch: InventoryImportBatchRow[]) => {
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+        const res = await fetch('/api/inventory/import', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken || '',
+            },
+            body: JSON.stringify({ items: batch }),
+        });
 
-            if (res.ok) {
-                const json = await res.json();
-                if (Array.isArray(json.items) && json.items.length > 0) {
-                    setItems((prev) => {
-                        const incomingById = new Map<number, InventoryItemData>(
-                            json.items.map((item: InventoryItemData) => [item.id, item])
-                        );
-                        const merged = prev.map((existing) =>
-                            incomingById.get(existing.id) ?? existing
-                        );
-                        const existingIds = new Set(prev.map((p) => p.id));
-                        const added = json.items.filter(
-                            (item: InventoryItemData) => !existingIds.has(item.id)
-                        );
-                        return [...added, ...merged];
-                    });
-                    return;
-                }
-            }
-        } catch (e) {
-            console.warn('Batch import fallback', e);
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok) {
+            throw new Error(extractValidationError(json, 'Falha ao importar planilha de insumos.'));
         }
 
-        const baseId = items.reduce((maxId, current) => Math.max(maxId, current.id), 0);
-        const newItems: InventoryItemData[] = batch.map((b, idx) => ({
-            id: baseId + idx + 1,
-            description: b.description,
-            category: b.category,
-            unit: b.unit,
-            current_quantity: Number(b.current_quantity) || 0,
-            minimum_quantity: Number(b.minimum_quantity) || 0,
-            average_unit_cost: Number(b.average_unit_cost) || 0,
-        }));
+        if (Array.isArray(json?.items) && json.items.length > 0) {
+            setItems((prev) => {
+                const incomingById = new Map<number, InventoryItemData>(
+                    json.items.map((item: InventoryItemData) => [item.id, item])
+                );
+                const merged = prev.map((existing) =>
+                    incomingById.get(existing.id) ?? existing
+                );
+                const existingIds = new Set(prev.map((p) => p.id));
+                const added = json.items.filter(
+                    (item: InventoryItemData) => !existingIds.has(item.id)
+                );
+                return [...added, ...merged];
+            });
+        }
 
-        setItems((prev) => [...newItems, ...prev]);
+        const warnings: Array<{ description: string; reason: string }> = Array.isArray(json?.image_warnings)
+            ? json.image_warnings
+            : [];
+        const imagesCount = Number(json?.images_imported_count || 0);
+        const importedCount = Number(json?.imported_count || batch.length);
+
+        if (warnings.length > 0) {
+            setImportNotice({
+                tone: 'warning',
+                message: `${importedCount} insumo(s) importado(s) (${imagesCount} foto(s) convertida(s) em WebP). ${warnings.length} link(s) de imagem não puderam ser processados.`,
+                details: warnings.slice(0, 5).map((w) => `${w.description}: ${w.reason}`),
+            });
+        } else if (imagesCount > 0) {
+            setImportNotice({
+                tone: 'success',
+                message: `${importedCount} insumo(s) importado(s) com ${imagesCount} thumbnail(s) otimizada(s) em WebP 600×600 px.`,
+            });
+        } else {
+            setImportNotice(null);
+        }
+
+        return importedCount;
     };
 
     return (
         <div className="space-y-4 max-w-full mx-auto w-full p-4 sm:p-6 pb-12">
             <Head title="Almoxarifado de Insumos" />
             {/* Cabeçalho Executivo Padronizado */}
-                <PageHeader
-                    title="Almoxarifado de Insumos"
-                    eyebrow="Operações & Logística"
-                    badge="Módulo 5"
-                    badgeVariant="sunrise"
-                    actions={
-                        <div className="flex items-center gap-2">
-                            <Button
-                                variant="glass"
-                                size="sm"
-                                onClick={() => setIsImportModalOpen(true)}
-                                className="gap-1.5"
-                            >
-                                <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                                <span className="hidden sm:inline">Importar Planilha</span>
-                            </Button>
+            <PageHeader
+                title="Almoxarifado de Insumos"
+                eyebrow="Operações & Logística"
+                badge="Módulo 5"
+                badgeVariant="sunrise"
+                actions={
+                    <div className="flex items-center gap-2">
+                        <Button
+                            variant="glass"
+                            size="sm"
+                            onClick={() => setIsImportModalOpen(true)}
+                            className="gap-1.5"
+                        >
+                            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                            <span className="hidden sm:inline">Importar Planilha</span>
+                        </Button>
 
-                            <Button
-                                variant="glass"
-                                size="sm"
-                                onClick={() => {
-                                    setPreselectedItemId(null);
-                                    setIsMovementSheetOpen(true);
-                                }}
-                                className="gap-1.5"
-                            >
-                                <ArrowUpRight className="w-4 h-4 text-warning" />
-                                <span className="hidden sm:inline">Registrar Movimentação</span>
-                            </Button>
+                        <Button
+                            variant="glass"
+                            size="sm"
+                            onClick={() => {
+                                setPreselectedItemId(null);
+                                setIsMovementSheetOpen(true);
+                            }}
+                            className="gap-1.5"
+                        >
+                            <ArrowUpRight className="w-4 h-4 text-warning" />
+                            <span className="hidden sm:inline">Registrar Movimentação</span>
+                        </Button>
 
-                            <Button
-                                variant="sunrise"
-                                size="sm"
-                                onClick={() => {
-                                    setItemToEdit(null);
-                                    setIsItemSheetOpen(true);
-                                }}
-                                className="gap-1.5"
-                            >
-                                <Plus className="w-4 h-4" />
-                                <span>Novo Insumo</span>
-                            </Button>
-                        </div>
-                    }
-                />
+                        <Button
+                            variant="sunrise"
+                            size="sm"
+                            onClick={() => {
+                                setItemToEdit(null);
+                                setIsItemSheetOpen(true);
+                            }}
+                            className="gap-1.5"
+                        >
+                            <Plus className="w-4 h-4" />
+                            <span>Novo Insumo</span>
+                        </Button>
+                    </div>
+                }
+            />
 
-                {/* Faixa Executiva de KPIs */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    <InsightCard
-                        label="CATÁLOGO DE INSUMOS"
-                        tag="ITENS"
-                        value={kpis.totalItems}
-                        footerLabel="Itens cadastrados:"
-                        badgeText="ERP ativo"
-                        badgeIcon={Package}
-                    />
-
-                    <InsightCard
-                        label="SALDO EM ESTOQUE"
-                        tag="FÍSICO"
-                        value={kpis.totalBalanceQty.toLocaleString('pt-BR', {
-                            maximumFractionDigits: 1,
-                        })}
-                        valueSuffix="un"
-                        footerLabel="Volume estocado:"
-                        badgeText="Inventário"
-                        badgeIcon={Boxes}
-                    />
-
-                    <InsightCard
-                        label="ESTOQUE CRÍTICO"
-                        tag="ALERTA"
-                        value={kpis.criticalCount}
-                        accentDot={kpis.criticalCount > 0}
-                        footerLabel={
-                            kpis.criticalCount > 0
-                                ? 'Saldo ≤ mínimo:'
-                                : 'Níveis:'
-                        }
-                        badgeText={kpis.criticalCount > 0 ? 'Atenção' : 'Normal'}
-                        badgeIcon={AlertTriangle}
-                    />
-
-                    <InsightCard
-                        label="VALOR IMOBILIZADO"
-                        tag="CUSTO MÉDIO"
-                        valuePrefix="R$"
-                        value={kpis.totalInvested.toLocaleString('pt-BR', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                        })}
-                        footerLabel="Capital em estoque:"
-                        badgeText="Ponderado"
-                        badgeIcon={Coins}
-                    />
+            {/* Aviso de Resultado da Importação em Lote */}
+            {importNotice && (
+                <div
+                    role="status"
+                    className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
+                        importNotice.tone === 'warning'
+                            ? 'bg-warning/10 border-warning/30 text-warning'
+                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                    }`}
+                >
+                    <div className="space-y-1">
+                        <p className="font-medium">{importNotice.message}</p>
+                        {importNotice.details && importNotice.details.length > 0 && (
+                            <ul className="list-disc pl-4 space-y-0.5 text-[11px] opacity-90">
+                                {importNotice.details.map((detail, idx) => (
+                                    <li key={idx}>{detail}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setImportNotice(null)}
+                        aria-label="Fechar aviso"
+                        className="opacity-70 hover:opacity-100 transition-opacity"
+                    >
+                        <X className="w-4 h-4" />
+                    </button>
                 </div>
+            )}
 
-                {/* DataGrid de Insumos em Largura Total */}
-                <InventoryDataGrid
-                    items={items}
-                    onOpenNewMovement={(itemId) => {
-                        setPreselectedItemId(itemId);
-                        setIsMovementSheetOpen(true);
-                    }}
-                    onEditItem={(item) => {
-                        setItemToEdit(item);
-                        setIsItemSheetOpen(true);
-                    }}
+            {/* Faixa Executiva de KPIs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <InsightCard
+                    label="CATÁLOGO DE INSUMOS"
+                    tag="ITENS"
+                    value={kpis.totalItems}
+                    footerLabel="Itens cadastrados:"
+                    badgeText="ERP ativo"
+                    badgeIcon={Package}
                 />
 
-                {/* Painel Lateral de Cadastro/Edição de Insumo */}
-                <InventoryItemSheet
-                    open={isItemSheetOpen}
-                    onOpenChange={setIsItemSheetOpen}
-                    itemToEdit={itemToEdit}
-                    onSave={handleSaveItem}
+                <InsightCard
+                    label="SALDO EM ESTOQUE"
+                    tag="FÍSICO"
+                    value={kpis.totalBalanceQty.toLocaleString('pt-BR', {
+                        maximumFractionDigits: 1,
+                    })}
+                    valueSuffix="un"
+                    footerLabel="Volume estocado:"
+                    badgeText="Inventário"
+                    badgeIcon={Boxes}
                 />
 
-                {/* Painel Lateral de Lançamento de Movimentação */}
-                <InventoryMovementSheet
-                    open={isMovementSheetOpen}
-                    onOpenChange={setIsMovementSheetOpen}
-                    items={items}
-                    projects={projects}
-                    preselectedItemId={preselectedItemId}
-                    onConfirm={handleConfirmMovement}
+                <InsightCard
+                    label="ESTOQUE CRÍTICO"
+                    tag="ALERTA"
+                    value={kpis.criticalCount}
+                    accentDot={kpis.criticalCount > 0}
+                    footerLabel={
+                        kpis.criticalCount > 0
+                            ? 'Saldo ≤ mínimo:'
+                            : 'Níveis:'
+                    }
+                    badgeText={kpis.criticalCount > 0 ? 'Atenção' : 'Normal'}
+                    badgeIcon={AlertTriangle}
                 />
 
-                {/* Modal de Importação em Lote */}
-                <InventoryImportModal
-                    open={isImportModalOpen}
-                    onOpenChange={setIsImportModalOpen}
-                    onImportBatch={handleImportBatch}
+                <InsightCard
+                    label="VALOR IMOBILIZADO"
+                    tag="CUSTO MÉDIO"
+                    valuePrefix="R$"
+                    value={kpis.totalInvested.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    })}
+                    footerLabel="Capital em estoque:"
+                    badgeText="Ponderado"
+                    badgeIcon={Coins}
                 />
+            </div>
+
+            {/* DataGrid de Insumos em Largura Total */}
+            <InventoryDataGrid
+                items={items}
+                onOpenNewMovement={(itemId) => {
+                    setPreselectedItemId(itemId);
+                    setIsMovementSheetOpen(true);
+                }}
+                onEditItem={(item) => {
+                    setItemToEdit(item);
+                    setIsItemSheetOpen(true);
+                }}
+            />
+
+            {/* Painel Lateral de Cadastro/Edição de Insumo */}
+            <InventoryItemSheet
+                open={isItemSheetOpen}
+                onOpenChange={setIsItemSheetOpen}
+                itemToEdit={itemToEdit}
+                onSave={handleSaveItem}
+            />
+
+            {/* Painel Lateral de Lançamento de Movimentação */}
+            <InventoryMovementSheet
+                open={isMovementSheetOpen}
+                onOpenChange={setIsMovementSheetOpen}
+                items={items}
+                projects={projects}
+                preselectedItemId={preselectedItemId}
+                onConfirm={handleConfirmMovement}
+            />
+
+            {/* Modal de Importação em Lote */}
+            <InventoryImportModal
+                open={isImportModalOpen}
+                onOpenChange={setIsImportModalOpen}
+                onImportBatch={handleImportBatch}
+            />
         </div>
     );
 }

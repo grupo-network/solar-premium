@@ -8,7 +8,16 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FileSpreadsheet, Upload, Download, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import {
+    FileSpreadsheet,
+    Upload,
+    Download,
+    CheckCircle2,
+    AlertCircle,
+    FileText,
+    Image as ImageIcon,
+    Link2,
+} from 'lucide-react';
 import {
     TableBody,
     TableCell,
@@ -24,21 +33,32 @@ interface ParsedImportRow {
     current_quantity: number;
     minimum_quantity: number;
     average_unit_cost: number;
+    image_url?: string;
     isValid: boolean;
     error?: string;
+}
+
+export interface InventoryImportBatchRow {
+    description: string;
+    category: string;
+    unit: string;
+    current_quantity: number;
+    minimum_quantity: number;
+    average_unit_cost: number;
+    image_url?: string;
 }
 
 interface InventoryImportModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onImportBatch: (rows: any[]) => Promise<number | void>;
+    onImportBatch: (rows: InventoryImportBatchRow[]) => Promise<number | void>;
 }
 
-const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost
-Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50
-Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00
-Conector MC4 Par Stäubli;Conectores e Terminais;un;80;50;3.80
-Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;35;15;180.00`;
+const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost;image_url
+Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50;
+Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00;
+Conector MC4 Par Stäubli;Conectores e Terminais;un;80;50;3.80;
+Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;35;15;180.00;`;
 
 function parseLocalizedNumber(raw: string | undefined): number {
     if (!raw) {
@@ -55,6 +75,38 @@ function parseLocalizedNumber(raw: string | undefined): number {
     }
 
     return parseFloat(cleaned.replace(',', '.'));
+}
+
+function splitCsvLine(line: string, delimiter: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+
+        if (char === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+                current += '"';
+                i++;
+            } else {
+                inQuotes = !inQuotes;
+            }
+            continue;
+        }
+
+        if (char === delimiter && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+            continue;
+        }
+
+        current += char;
+    }
+
+    result.push(current.trim());
+
+    return result.map((col) => col.replace(/^["']|["']$/g, '').trim());
 }
 
 export function InventoryImportModal({
@@ -82,7 +134,7 @@ export function InventoryImportModal({
         }
 
         const delimiter = lines[0].includes(';') ? ';' : ',';
-        const headers = lines[0].split(delimiter).map((h) => h.trim().toLowerCase());
+        const headers = splitCsvLine(lines[0], delimiter).map((h) => h.toLowerCase());
 
         const descIdx = headers.findIndex((h) => h.includes('desc') || h.includes('nome'));
         const catIdx = headers.findIndex((h) => h.includes('cat'));
@@ -99,21 +151,32 @@ export function InventoryImportModal({
         );
         const minIdx = headers.findIndex((h) => h.includes('min'));
         const costIdx = headers.findIndex((h) => h.includes('cust') || h.includes('preco') || h.includes('cost'));
+        const imageIdx = headers.findIndex(
+            (h) =>
+                h.includes('image') ||
+                h.includes('imagem') ||
+                h.includes('foto') ||
+                h.includes('thumb') ||
+                h.includes('url') ||
+                h.includes('link')
+        );
 
         const rows: ParsedImportRow[] = [];
 
         for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ''));
+            const cols = splitCsvLine(lines[i], delimiter);
             const description = descIdx >= 0 ? cols[descIdx] : cols[0];
             const category = catIdx >= 0 && cols[catIdx] ? cols[catIdx] : 'Geral';
             const unit = unitIdx >= 0 && cols[unitIdx] ? cols[unitIdx].toLowerCase() : 'un';
             const currentQty = currentQtyIdx >= 0 ? parseLocalizedNumber(cols[currentQtyIdx]) : 0;
             const minQty = minIdx >= 0 ? parseLocalizedNumber(cols[minIdx]) : 0;
             const cost = costIdx >= 0 ? parseLocalizedNumber(cols[costIdx]) : 0;
+            const imageUrl = imageIdx >= 0 && cols[imageIdx] ? cols[imageIdx].trim() : '';
 
             const safeCurrentQty = isNaN(currentQty) ? 0 : currentQty;
             const safeMinQty = isNaN(minQty) ? 0 : minQty;
             const safeCost = isNaN(cost) ? 0 : cost;
+            const hasInvalidImageUrl = Boolean(imageUrl) && !/^https?:\/\/.+/i.test(imageUrl);
 
             const error = !description
                 ? 'Descrição ausente'
@@ -123,6 +186,8 @@ export function InventoryImportModal({
                 ? 'Mínimo negativo'
                 : safeCost < 0
                 ? 'Custo negativo'
+                : hasInvalidImageUrl
+                ? 'Link de imagem inválido'
                 : undefined;
 
             rows.push({
@@ -132,6 +197,7 @@ export function InventoryImportModal({
                 current_quantity: safeCurrentQty,
                 minimum_quantity: safeMinQty,
                 average_unit_cost: safeCost,
+                image_url: imageUrl || undefined,
                 isValid: !error,
                 error,
             });
@@ -154,14 +220,18 @@ export function InventoryImportModal({
         reader.readAsText(file);
     };
 
+    const validRows = parsedRows.filter((r) => r.isValid);
+    const hasImagesToProcess = validRows.some((r) => Boolean(r.image_url));
+
     const handleConfirmImport = async () => {
-        const validItems = parsedRows.filter((r) => r.isValid).map((r) => ({
+        const validItems: InventoryImportBatchRow[] = validRows.map((r) => ({
             description: r.description,
             category: r.category,
             unit: r.unit,
             current_quantity: r.current_quantity,
             minimum_quantity: r.minimum_quantity,
             average_unit_cost: r.average_unit_cost,
+            ...(r.image_url ? { image_url: r.image_url } : {}),
         }));
 
         if (validItems.length === 0) {
@@ -170,6 +240,7 @@ export function InventoryImportModal({
         }
 
         setLoading(true);
+        setErrorMessage(null);
         try {
             await onImportBatch(validItems);
             onOpenChange(false);
@@ -183,7 +254,7 @@ export function InventoryImportModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-3xl min-w-0 bg-surface-container-low border-border-subtle text-on-surface">
+            <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-4xl min-w-0 bg-surface-container-low border-border-subtle text-on-surface">
                 <DialogHeader className="min-w-0">
                     <div className="flex items-center gap-2 pr-6">
                         <div className="w-9 h-9 shrink-0 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary-container border border-primary-container/30">
@@ -194,7 +265,7 @@ export function InventoryImportModal({
                                 Importação de Insumos em Lote
                             </DialogTitle>
                             <DialogDescription className="text-xs text-on-surface-variant">
-                                Carregue planilha CSV ou cole dados tabulares; o ID numérico único será gerado automaticamente
+                                Carregue planilha CSV com link de imagem opcional (coluna <code className="font-mono text-primary-container">image_url</code>) — as fotos são convertidas automaticamente em WebP 600×600 px
                             </DialogDescription>
                         </div>
                     </div>
@@ -249,6 +320,10 @@ export function InventoryImportModal({
                                 onChange={(e) => setRawText(e.target.value)}
                                 className="w-full font-mono text-[11px] rounded-md bg-surface-container-lowest border border-border-subtle p-3 text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
                             />
+                            <p className="text-[11px] text-on-surface-variant/80 flex items-center gap-1.5">
+                                <Link2 className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                                Colunas aceitas para foto: <code className="font-mono">image_url</code>, <code className="font-mono">imagem</code>, <code className="font-mono">foto</code> ou <code className="font-mono">link</code> (links HTTP/HTTPS).
+                            </p>
                         </div>
 
                         <Button
@@ -266,10 +341,15 @@ export function InventoryImportModal({
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle">
                             <span className="text-on-surface-variant">
                                 Total Identificado: <strong className="text-on-surface">{parsedRows.length} linhas</strong>
+                                {hasImagesToProcess && (
+                                    <span className="ml-2 text-primary-container">
+                                        · {validRows.filter((r) => Boolean(r.image_url)).length} com link de imagem
+                                    </span>
+                                )}
                             </span>
                             <div className="flex items-center gap-3">
                                 <span className="text-emerald-400 flex items-center gap-1">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> {parsedRows.filter((r) => r.isValid).length} válidos
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> {validRows.length} válidos
                                 </span>
                                 {parsedRows.some((r) => !r.isValid) && (
                                     <span className="text-destructive flex items-center gap-1">
@@ -288,6 +368,7 @@ export function InventoryImportModal({
                             <table className="w-full caption-bottom text-xs text-left border-collapse">
                                 <TableHeader className="sticky top-0 z-10 bg-surface-container-lowest">
                                     <TableRow className="border-border-subtle/50 hover:bg-transparent">
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-center">Foto</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant">Descrição</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant">Categoria</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-center">Unid</TableHead>
@@ -300,6 +381,27 @@ export function InventoryImportModal({
                                 <TableBody>
                                     {parsedRows.map((row, idx) => (
                                         <TableRow key={idx} className="border-border-subtle/30">
+                                            <TableCell className="px-3 py-2 text-center">
+                                                {row.image_url && /^https?:\/\/.+/i.test(row.image_url) ? (
+                                                    <div
+                                                        title={row.image_url}
+                                                        className="size-8 mx-auto rounded-md overflow-hidden border border-border-subtle bg-surface-container flex items-center justify-center"
+                                                    >
+                                                        <img
+                                                            src={row.image_url}
+                                                            alt={row.description}
+                                                            className="w-full h-full object-cover"
+                                                            onError={(e) => {
+                                                                (e.currentTarget as HTMLImageElement).style.display = 'none';
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <span className="inline-flex size-8 items-center justify-center rounded-md border border-dashed border-border-subtle/50 text-on-surface-variant/40">
+                                                        <ImageIcon className="w-3.5 h-3.5" />
+                                                    </span>
+                                                )}
+                                            </TableCell>
                                             <TableCell className="px-3 py-2.5 max-w-[200px] truncate" title={row.description}>
                                                 {row.description || '-'}
                                             </TableCell>
@@ -365,9 +467,13 @@ export function InventoryImportModal({
                                 variant="sunrise"
                                 size="sm"
                                 onClick={handleConfirmImport}
-                                disabled={loading || parsedRows.filter((r) => r.isValid).length === 0}
+                                disabled={loading || validRows.length === 0}
                             >
-                                {loading ? 'Importando...' : 'Efetivar Importação em Lote'}
+                                {loading
+                                    ? hasImagesToProcess
+                                        ? 'Importando e otimizando imagens...'
+                                        : 'Importando...'
+                                    : 'Efetivar Importação em Lote'}
                             </Button>
                         )}
                     </div>

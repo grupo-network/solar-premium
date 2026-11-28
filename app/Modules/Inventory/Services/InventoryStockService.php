@@ -12,6 +12,8 @@ class InventoryStockService
 {
     /**
      * Cadastra um novo insumo com saldo inicial zero e ID numérico único automático.
+     *
+     * @param  array<string, mixed>  $data
      */
     public function createItem(array $data): InventoryItem
     {
@@ -23,11 +25,16 @@ class InventoryStockService
             'minimum_quantity' => (float) ($data['minimum_quantity'] ?? 0.0),
             'average_unit_cost' => (float) ($data['average_unit_cost'] ?? 0.0),
             'notes' => $data['notes'] ?? null,
+            'thumbnail_disk' => $data['thumbnail_disk'] ?? null,
+            'thumbnail_path' => $data['thumbnail_path'] ?? null,
+            'thumbnail_source_url' => $data['thumbnail_source_url'] ?? null,
         ]);
     }
 
     /**
      * Processa importação em lote de insumos.
+     *
+     * @param  array<int, array<string, mixed>>  $items
      */
     public function importBatch(array $items): int
     {
@@ -51,6 +58,14 @@ class InventoryStockService
                     $attributes['current_quantity'] = max(0.0, (float) $itemData['current_quantity']);
                 }
 
+                if (filled($itemData['thumbnail_path'] ?? null)) {
+                    $attributes['thumbnail_disk'] = (string) ($itemData['thumbnail_disk'] ?? 'local');
+                    $attributes['thumbnail_path'] = (string) $itemData['thumbnail_path'];
+                    $attributes['thumbnail_source_url'] = isset($itemData['thumbnail_source_url'])
+                        ? (string) $itemData['thumbnail_source_url']
+                        : null;
+                }
+
                 InventoryItem::updateOrCreate(
                     ['description' => $itemData['description']],
                     $attributes
@@ -65,6 +80,8 @@ class InventoryStockService
 
     /**
      * Registra entrada de estoque recalculando custo médio ponderado sob lock pessimista.
+     *
+     * @param  array<string, mixed>  $attributes
      */
     public function applyStockEntry(int $itemId, float $quantity, float $unitCost = 0.0, array $attributes = []): ?InventoryMovement
     {
@@ -104,6 +121,8 @@ class InventoryStockService
 
     /**
      * Registra saída de estoque com bloqueio de saldo negativo e validação de destinos.
+     *
+     * @param  array<string, mixed>  $destinationData
      */
     public function applyStockExit(int $itemId, float $quantity, array $destinationData = []): InventoryMovement
     {
