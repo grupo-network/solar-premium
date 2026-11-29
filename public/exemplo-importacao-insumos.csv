@@ -1,7 +1,7 @@
-description;category;unit;current_quantity;minimum_quantity;average_unit_cost;image_url
-Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50;
-Cabo Solar 6mm Vermelho 1.8kV;Cabos e Condutores;m;380;100;4.50;
-Disjuntor Bipolar DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00;
-Conector MC4 Par Macho/Fêmea Stäubli;Conectores e Terminais;un;80;50;3.80;
-Estrutura Fixação Telha Colonial Alumínio;Estruturas de Fixação;un;35;15;180.00;
-Fita Isolante de Auto Fusão 19mm x 10m;Consumíveis Gerais;rl;25;0;18.00;
+description;category;unit;current_quantity;minimum_quantity;average_unit_cost;notes;image_url
+Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50;Cobre estanhado com proteção UV;
+Cabo Solar 6mm Vermelho 1.8kV;Cabos e Condutores;m;380;100;4.50;Cobre estanhado com proteção UV;
+Disjuntor Bipolar DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00;Curva C, trilho DIN;
+Conector MC4 Par Macho/Fêmea Stäubli;Conectores e Terminais;un;80;50;3.80;Original IP68 para cabo 4-6mm²;
+Estrutura Fixação Telha Colonial Alumínio;Estruturas de Fixação;un;35;15;180.00;Liga 6005-T6 com parafusos inox;
+Fita Isolante de Auto Fusão 19mm x 10m;Consumíveis Gerais;rl;25;0;18.00;Uso em emendas externas;

@@ -51,8 +51,12 @@ class InventoryStockService
                     'unit' => $itemData['unit'] ?? 'un',
                     'minimum_quantity' => max(0.0, (float) ($itemData['minimum_quantity'] ?? 0.0)),
                     'average_unit_cost' => max(0.0, (float) ($itemData['average_unit_cost'] ?? 0.0)),
-                    'notes' => $itemData['notes'] ?? null,
                 ];
+
+                if (array_key_exists('notes', $itemData)) {
+                    $normalizedNotes = trim((string) ($itemData['notes'] ?? ''));
+                    $attributes['notes'] = $normalizedNotes !== '' ? $normalizedNotes : null;
+                }
 
                 if (array_key_exists('current_quantity', $itemData) && $itemData['current_quantity'] !== null && $itemData['current_quantity'] !== '') {
                     $attributes['current_quantity'] = max(0.0, (float) $itemData['current_quantity']);

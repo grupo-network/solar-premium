@@ -18,7 +18,6 @@ import {
     Upload,
     Trash2,
     Image as ImageIcon,
-    Link2,
     Camera,
     Loader2,
     X,
@@ -35,7 +34,6 @@ export interface InventoryItemFormData {
     thumbnail_url?: string | null;
     thumbnail_source_url?: string | null;
     imageFile?: File | null;
-    imageUrl?: string;
     removeImage?: boolean;
 }
 
@@ -77,9 +75,8 @@ export function InventoryItemSheet({
     const [notes, setNotes] = useState('');
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imageFilePreview, setImageFilePreview] = useState<string | null>(null);
-    const [imageUrl, setImageUrl] = useState('');
+    const [previewLoadError, setPreviewLoadError] = useState(false);
     const [removeImage, setRemoveImage] = useState(false);
-    const [showUrlInput, setShowUrlInput] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [optimizingImage, setOptimizingImage] = useState(false);
     const [isWebcamOpen, setIsWebcamOpen] = useState(false);
@@ -126,8 +123,8 @@ export function InventoryItemSheet({
             }
 
             setImageFile(optimized);
-            setImageUrl('');
             setRemoveImage(false);
+            setPreviewLoadError(false);
         } finally {
             setOptimizingImage(false);
         }
@@ -146,8 +143,6 @@ export function InventoryItemSheet({
             setMinimumQuantity(String(itemToEdit.minimum_quantity ?? 0));
             setAverageUnitCost(String(itemToEdit.average_unit_cost ?? 0));
             setNotes(itemToEdit.notes || '');
-            setImageUrl(itemToEdit.thumbnail_source_url || '');
-            setShowUrlInput(Boolean(itemToEdit.thumbnail_source_url));
             setImageFile(null);
         } else {
             setDescription('');
@@ -156,8 +151,6 @@ export function InventoryItemSheet({
             setMinimumQuantity('0');
             setAverageUnitCost('0.00');
             setNotes('');
-            setImageUrl('');
-            setShowUrlInput(false);
             if (initialImageFile) {
                 void applySelectedFile(initialImageFile);
                 window.setTimeout(() => {
@@ -168,6 +161,7 @@ export function InventoryItemSheet({
             }
         }
         setRemoveImage(false);
+        setPreviewLoadError(false);
         setErrorMessage(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
@@ -280,8 +274,8 @@ export function InventoryItemSheet({
     const handleRemoveImage = () => {
         stopWebcam();
         setImageFile(null);
-        setImageUrl('');
         setRemoveImage(true);
+        setPreviewLoadError(false);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
@@ -292,8 +286,13 @@ export function InventoryItemSheet({
 
     const activePreviewUrl =
         imageFilePreview ||
-        (imageUrl.trim() && /^https?:\/\/.+/i.test(imageUrl.trim()) ? imageUrl.trim() : null) ||
         (!removeImage ? itemToEdit?.thumbnail_url ?? null : null);
+
+    useEffect(() => {
+        setPreviewLoadError(false);
+    }, [activePreviewUrl]);
+
+    const hasVisiblePreview = Boolean(activePreviewUrl) && !previewLoadError;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -301,12 +300,6 @@ export function InventoryItemSheet({
 
         if (!description.trim()) {
             setErrorMessage('A descrição do item é obrigatória.');
-            return;
-        }
-
-        const trimmedImageUrl = imageUrl.trim();
-        if (!imageFile && trimmedImageUrl && !/^https?:\/\/.+/i.test(trimmedImageUrl)) {
-            setErrorMessage('Informe uma URL de imagem válida iniciando com http:// ou https://.');
             return;
         }
 
@@ -319,9 +312,8 @@ export function InventoryItemSheet({
                 unit,
                 minimum_quantity: parseFloat(minimumQuantity) || 0,
                 average_unit_cost: parseFloat(averageUnitCost) || 0,
-                notes: notes.trim() || undefined,
+                notes: notes.trim(),
                 imageFile,
-                imageUrl: imageFile ? '' : trimmedImageUrl,
                 removeImage,
             });
             onOpenChange(false);
@@ -366,19 +358,9 @@ export function InventoryItemSheet({
                     <div className="space-y-4 flex-1">
                         {/* Imagem / Thumbnail do Insumo */}
                         <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Foto do Insumo
-                                </Label>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowUrlInput((prev) => !prev)}
-                                    className="inline-flex items-center gap-1 text-[11px] text-primary-container hover:underline"
-                                >
-                                    <Link2 className="w-3 h-3" />
-                                    {showUrlInput ? 'Ocultar link' : 'Usar link de imagem'}
-                                </button>
-                            </div>
+                            <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                Foto do Insumo
+                            </Label>
 
                             {isWebcamOpen ? (
                                 <div className="rounded-xl border border-primary-container/50 bg-surface-container-low overflow-hidden space-y-2.5 p-3">
@@ -431,10 +413,11 @@ export function InventoryItemSheet({
                                     <div className="size-20 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-center relative">
                                         {optimizingImage ? (
                                             <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                                        ) : activePreviewUrl ? (
+                                        ) : hasVisiblePreview && activePreviewUrl ? (
                                             <img
                                                 src={activePreviewUrl}
                                                 alt="Pré-visualização do insumo"
+                                                onError={() => setPreviewLoadError(true)}
                                                 className="w-full h-full object-cover"
                                             />
                                         ) : (
@@ -519,28 +502,6 @@ export function InventoryItemSheet({
                                             </p>
                                         )}
                                     </div>
-                                </div>
-                            )}
-
-                            {showUrlInput && (
-                                <div className="space-y-1">
-                                    <Input
-                                        id="item-image-url"
-                                        type="url"
-                                        value={imageUrl}
-                                        onChange={(e) => {
-                                            setImageUrl(e.target.value);
-                                            if (e.target.value.trim()) {
-                                                setImageFile(null);
-                                                setRemoveImage(false);
-                                                if (fileInputRef.current) {
-                                                    fileInputRef.current.value = '';
-                                                }
-                                            }
-                                        }}
-                                        placeholder="https://exemplo.com/imagem-do-insumo.jpg"
-                                        className="bg-surface-container-low border-border-subtle text-on-surface text-xs"
-                                    />
                                 </div>
                             )}
                         </div>

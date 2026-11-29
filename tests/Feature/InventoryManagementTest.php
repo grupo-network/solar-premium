@@ -158,3 +158,88 @@ test('identifica estado de estoque critico quando quantidade for menor ou igual 
     $zeroReloaded = InventoryItem::find($zeroMinItem->id);
     expect($zeroReloaded->hasCriticalStock())->toBeFalse();
 });
+
+test('lista insumos por padrao em ordem alfabetica pela descricao na pagina e na api', function () {
+    $user = User::factory()->create(['role' => 'administrative']);
+    $service = new InventoryStockService;
+
+    $service->createItem([
+        'description' => 'Toner Impressora',
+        'category' => 'Consumíveis Gerais',
+        'unit' => 'un',
+    ]);
+    $service->createItem([
+        'description' => 'adaptador Type-C',
+        'category' => 'Conectores e Terminais',
+        'unit' => 'un',
+    ]);
+    $service->createItem([
+        'description' => 'Cabo Solar 6mm',
+        'category' => 'Cabos e Condutores',
+        'unit' => 'm',
+    ]);
+
+    $apiResponse = $this->actingAs($user)->getJson('/api/inventory/items');
+    $apiResponse->assertOk();
+
+    $apiDescriptions = collect($apiResponse->json())->pluck('description')->all();
+    expect($apiDescriptions)->toBe([
+        'adaptador Type-C',
+        'Cabo Solar 6mm',
+        'Toner Impressora',
+    ]);
+
+    $pageResponse = $this->actingAs($user)->get('/inventory');
+    $pageResponse->assertOk();
+
+    $initialItems = collect($pageResponse->original->getData()['page']['props']['initialItems']);
+    expect($initialItems->pluck('description')->all())->toBe([
+        'adaptador Type-C',
+        'Cabo Solar 6mm',
+        'Toner Impressora',
+    ]);
+});
+
+test('importa observacoes em lote e preserva observacoes existentes quando coluna nao e enviada', function () {
+    $user = User::factory()->create(['role' => 'administrative']);
+
+    $response = $this->actingAs($user)->postJson('/api/inventory/import', [
+        'items' => [
+            [
+                'description' => 'Cabo Solar 6mm Preto 1.8kV',
+                'category' => 'Cabos e Condutores',
+                'unit' => 'm',
+                'current_quantity' => 450,
+                'minimum_quantity' => 100,
+                'average_unit_cost' => 4.5,
+                'notes' => 'Cobre estanhado com proteção UV',
+            ],
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('imported_count', 1)
+        ->assertJsonPath('items.0.notes', 'Cobre estanhado com proteção UV');
+
+    $item = InventoryItem::where('description', 'Cabo Solar 6mm Preto 1.8kV')->firstOrFail();
+    expect($item->notes)->toBe('Cobre estanhado com proteção UV');
+
+    // Reimportação sem campo notes não deve apagar observações já cadastradas
+    $reimportResponse = $this->actingAs($user)->postJson('/api/inventory/import', [
+        'items' => [
+            [
+                'description' => 'Cabo Solar 6mm Preto 1.8kV',
+                'category' => 'Cabos e Condutores',
+                'unit' => 'm',
+                'current_quantity' => 500,
+                'minimum_quantity' => 100,
+                'average_unit_cost' => 4.6,
+            ],
+        ],
+    ]);
+
+    $reimportResponse->assertOk();
+    $item->refresh();
+    expect((float) $item->current_quantity)->toBe(500.0);
+    expect($item->notes)->toBe('Cobre estanhado com proteção UV');
+});

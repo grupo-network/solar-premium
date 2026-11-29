@@ -31,7 +31,8 @@ class InventoryItemController extends Controller
     public function page(): Response
     {
         $items = InventoryItem::query()
-            ->latest()
+            ->orderByRaw('LOWER(description) ASC')
+            ->orderBy('id')
             ->get()
             ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
             ->values();
@@ -73,7 +74,8 @@ class InventoryItemController extends Controller
         }
 
         $items = $query
-            ->latest()
+            ->orderByRaw('LOWER(description) ASC')
+            ->orderBy('id')
             ->get()
             ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
             ->values();
@@ -171,7 +173,7 @@ class InventoryItemController extends Controller
             'unit' => $validated['unit'],
             'minimum_quantity' => (float) ($validated['minimum_quantity'] ?? $item->minimum_quantity),
             'average_unit_cost' => (float) ($validated['average_unit_cost'] ?? $item->average_unit_cost),
-            'notes' => $validated['notes'] ?? $item->notes,
+            'notes' => array_key_exists('notes', $validated) ? $validated['notes'] : $item->notes,
         ];
 
         $uploadedImage = $request->file('image');
@@ -276,7 +278,8 @@ class InventoryItemController extends Controller
         }
 
         $items = InventoryItem::whereIn('description', $descriptions)
-            ->latest()
+            ->orderByRaw('LOWER(description) ASC')
+            ->orderBy('id')
             ->get()
             ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
             ->values();

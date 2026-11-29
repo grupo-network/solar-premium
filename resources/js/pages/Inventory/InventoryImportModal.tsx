@@ -33,6 +33,8 @@ interface ParsedImportRow {
     current_quantity: number;
     minimum_quantity: number;
     average_unit_cost: number;
+    notes?: string;
+    hasNotesColumn: boolean;
     image_url?: string;
     isValid: boolean;
     error?: string;
@@ -45,6 +47,7 @@ export interface InventoryImportBatchRow {
     current_quantity: number;
     minimum_quantity: number;
     average_unit_cost: number;
+    notes?: string;
     image_url?: string;
 }
 
@@ -54,11 +57,19 @@ interface InventoryImportModalProps {
     onImportBatch: (rows: InventoryImportBatchRow[]) => Promise<number | void>;
 }
 
-const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost;image_url
-Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50;
-Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00;
-Conector MC4 Par Stäubli;Conectores e Terminais;un;80;50;3.80;
-Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;35;15;180.00;`;
+const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost;notes;image_url
+Cabo Solar 6mm Preto 1.8kV;Cabos e Condutores;m;450;100;4.50;Cobre estanhado com proteção UV;
+Disjuntor DC 32A 1000V;Disjuntores e Proteção;un;12;20;55.00;Curva C, trilho DIN;
+Conector MC4 Par Stäubli;Conectores e Terminais;un;80;50;3.80;Original IP68 para cabo 4-6mm²;
+Estrutura Fixação Telha Colonial;Estruturas de Fixação;un;35;15;180.00;Liga 6005-T6 com parafusos inox;`;
+
+function normalizeHeader(raw: string): string {
+    return raw
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
 
 function parseLocalizedNumber(raw: string | undefined): number {
     if (!raw) {
@@ -134,7 +145,7 @@ export function InventoryImportModal({
         }
 
         const delimiter = lines[0].includes(';') ? ';' : ',';
-        const headers = splitCsvLine(lines[0], delimiter).map((h) => h.toLowerCase());
+        const headers = splitCsvLine(lines[0], delimiter).map(normalizeHeader);
 
         const descIdx = headers.findIndex((h) => h.includes('desc') || h.includes('nome'));
         const catIdx = headers.findIndex((h) => h.includes('cat'));
@@ -151,6 +162,14 @@ export function InventoryImportModal({
         );
         const minIdx = headers.findIndex((h) => h.includes('min'));
         const costIdx = headers.findIndex((h) => h.includes('cust') || h.includes('preco') || h.includes('cost'));
+        const notesIdx = headers.findIndex(
+            (h) =>
+                h.includes('obs') ||
+                h.includes('note') ||
+                h.includes('nota') ||
+                h.includes('detalh') ||
+                h.includes('especific')
+        );
         const imageIdx = headers.findIndex(
             (h) =>
                 h.includes('image') ||
@@ -171,6 +190,7 @@ export function InventoryImportModal({
             const currentQty = currentQtyIdx >= 0 ? parseLocalizedNumber(cols[currentQtyIdx]) : 0;
             const minQty = minIdx >= 0 ? parseLocalizedNumber(cols[minIdx]) : 0;
             const cost = costIdx >= 0 ? parseLocalizedNumber(cols[costIdx]) : 0;
+            const notes = notesIdx >= 0 && cols[notesIdx] ? cols[notesIdx].trim() : '';
             const imageUrl = imageIdx >= 0 && cols[imageIdx] ? cols[imageIdx].trim() : '';
 
             const safeCurrentQty = isNaN(currentQty) ? 0 : currentQty;
@@ -197,6 +217,8 @@ export function InventoryImportModal({
                 current_quantity: safeCurrentQty,
                 minimum_quantity: safeMinQty,
                 average_unit_cost: safeCost,
+                notes: notes || undefined,
+                hasNotesColumn: notesIdx >= 0,
                 image_url: imageUrl || undefined,
                 isValid: !error,
                 error,
@@ -231,6 +253,7 @@ export function InventoryImportModal({
             current_quantity: r.current_quantity,
             minimum_quantity: r.minimum_quantity,
             average_unit_cost: r.average_unit_cost,
+            ...(r.hasNotesColumn ? { notes: r.notes ?? '' } : {}),
             ...(r.image_url ? { image_url: r.image_url } : {}),
         }));
 
@@ -265,7 +288,7 @@ export function InventoryImportModal({
                                 Importação de Insumos em Lote
                             </DialogTitle>
                             <DialogDescription className="text-xs text-on-surface-variant">
-                                Carregue uma planilha CSV com os insumos (opcionalmente incluindo a coluna <code className="font-mono text-primary-container">image_url</code> com o link da foto).
+                                Carregue uma planilha CSV com os insumos (incluindo opcionalmente as colunas <code className="font-mono text-primary-container">notes</code> para observações e <code className="font-mono text-primary-container">image_url</code> para o link da foto).
                             </DialogDescription>
                         </div>
                     </div>
@@ -320,10 +343,20 @@ export function InventoryImportModal({
                                 onChange={(e) => setRawText(e.target.value)}
                                 className="w-full font-mono text-[11px] rounded-md bg-surface-container-lowest border border-border-subtle p-3 text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
                             />
-                            <p className="text-[11px] text-on-surface-variant/80 flex items-center gap-1.5">
-                                <Link2 className="w-3.5 h-3.5 text-primary-container shrink-0" />
-                                Colunas aceitas para foto: <code className="font-mono">image_url</code>, <code className="font-mono">imagem</code>, <code className="font-mono">foto</code> ou <code className="font-mono">link</code> (links HTTP/HTTPS).
-                            </p>
+                            <div className="space-y-1 text-[11px] text-on-surface-variant/80">
+                                <p className="flex items-center gap-1.5">
+                                    <FileText className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                                    <span>
+                                        Colunas aceitas para observações: <code className="font-mono">notes</code>, <code className="font-mono">observacoes</code>, <code className="font-mono">observacao</code> ou <code className="font-mono">obs</code>.
+                                    </span>
+                                </p>
+                                <p className="flex items-center gap-1.5">
+                                    <Link2 className="w-3.5 h-3.5 text-primary-container shrink-0" />
+                                    <span>
+                                        Colunas aceitas para foto: <code className="font-mono">image_url</code>, <code className="font-mono">imagem</code>, <code className="font-mono">foto</code> ou <code className="font-mono">link</code> (links HTTP/HTTPS).
+                                    </span>
+                                </p>
+                            </div>
                         </div>
 
                         <Button
@@ -375,6 +408,7 @@ export function InventoryImportModal({
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Saldo Atual</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Est. Mín</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Custo (R$)</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant">Observações</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-center">Status</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -419,6 +453,9 @@ export function InventoryImportModal({
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
                                                 {row.average_unit_cost.toFixed(2)}
+                                            </TableCell>
+                                            <TableCell className="px-3 py-2.5 max-w-[180px] truncate text-on-surface-variant" title={row.notes || ''}>
+                                                {row.notes || '—'}
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5 text-center whitespace-nowrap">
                                                 {row.isValid ? (

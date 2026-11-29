@@ -124,27 +124,35 @@ export function InventoryDataGrid({
     const filteredItems = useMemo(() => {
         const normalizedSearch = searchTerm.trim().toLowerCase();
 
-        return items.filter((item) => {
-            const matchesSearch =
-                normalizedSearch === '' ||
-                item.description.toLowerCase().includes(normalizedSearch) ||
-                item.category.toLowerCase().includes(normalizedSearch);
+        return items
+            .filter((item) => {
+                const matchesSearch =
+                    normalizedSearch === '' ||
+                    item.description.toLowerCase().includes(normalizedSearch) ||
+                    item.category.toLowerCase().includes(normalizedSearch);
 
-            const matchesCategory =
-                selectedCategory === 'todos' || item.category === selectedCategory;
+                const matchesCategory =
+                    selectedCategory === 'todos' || item.category === selectedCategory;
 
-            const isCritical =
-                item.minimum_quantity > 0 && item.current_quantity <= item.minimum_quantity;
+                const isCritical =
+                    item.minimum_quantity > 0 && item.current_quantity <= item.minimum_quantity;
 
-            const matchesStatus =
-                statusFilter === 'todos'
-                    ? true
-                    : statusFilter === 'criticos'
-                    ? isCritical
-                    : !isCritical;
+                const matchesStatus =
+                    statusFilter === 'todos'
+                        ? true
+                        : statusFilter === 'criticos'
+                        ? isCritical
+                        : !isCritical;
 
-            return matchesSearch && matchesCategory && matchesStatus;
-        });
+                return matchesSearch && matchesCategory && matchesStatus;
+            })
+            .sort(
+                (a, b) =>
+                    a.description.localeCompare(b.description, 'pt-BR', {
+                        sensitivity: 'base',
+                        numeric: true,
+                    }) || a.id - b.id
+            );
     }, [items, searchTerm, selectedCategory, statusFilter]);
 
     // Volta para a página 1 quando filtros ou tamanho de página mudam

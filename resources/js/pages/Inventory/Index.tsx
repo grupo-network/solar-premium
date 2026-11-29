@@ -90,6 +90,16 @@ const DEFAULT_PROJECTS = [
     { id: 3, code: 'USI-0003', client_name: 'Usina Solar Sol do Sertão' },
 ];
 
+function sortItemsByDescription(list: InventoryItemData[]): InventoryItemData[] {
+    return [...list].sort(
+        (a, b) =>
+            a.description.localeCompare(b.description, 'pt-BR', {
+                sensitivity: 'base',
+                numeric: true,
+            }) || a.id - b.id
+    );
+}
+
 function extractValidationError(json: any, fallback: string): string {
     if (json?.errors && typeof json.errors === 'object') {
         const firstKey = Object.keys(json.errors)[0];
@@ -106,8 +116,8 @@ export default function InventoryIndex({
     initialItems,
     projects = DEFAULT_PROJECTS,
 }: InventoryIndexProps) {
-    const [items, setItems] = useState<InventoryItemData[]>(
-        initialItems !== undefined ? initialItems : DEFAULT_ITEMS
+    const [items, setItems] = useState<InventoryItemData[]>(() =>
+        sortItemsByDescription(initialItems !== undefined ? initialItems : DEFAULT_ITEMS)
     );
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);
@@ -164,8 +174,6 @@ export default function InventoryIndex({
 
         if (data.imageFile instanceof File) {
             formData.append('image', data.imageFile);
-        } else if (data.imageUrl && data.imageUrl.trim() !== '') {
-            formData.append('image_url', data.imageUrl.trim());
         } else if (data.removeImage) {
             formData.append('remove_image', '1');
         }
@@ -190,12 +198,14 @@ export default function InventoryIndex({
 
         if (isEditing) {
             setItems((prev) =>
-                prev.map((i) =>
-                    i.id === data.id ? { ...i, ...(json?.item ?? data) } : i
+                sortItemsByDescription(
+                    prev.map((i) =>
+                        i.id === data.id ? { ...i, ...(json?.item ?? data) } : i
+                    )
                 )
             );
         } else if (json?.item) {
-            setItems((prev) => [json.item, ...prev]);
+            setItems((prev) => sortItemsByDescription([json.item, ...prev]));
         }
     };
 
@@ -271,7 +281,7 @@ export default function InventoryIndex({
                 const added = json.items.filter(
                     (item: InventoryItemData) => !existingIds.has(item.id)
                 );
-                return [...added, ...merged];
+                return sortItemsByDescription([...added, ...merged]);
             });
         }
 
