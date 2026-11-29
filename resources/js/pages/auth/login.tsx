@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import AppLogoIcon from '@/components/app-logo-icon';
+import AppLogo from '@/components/app-logo';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import type { TeamInvitationContext } from '@/types';
@@ -33,33 +33,26 @@ export default function Login({
     teamInvitation,
 }: Props) {
     return (
-        <div className="h-screen h-dvh w-full flex flex-col lg:flex-row bg-[#040b08] text-[#ebe1d7] selection:bg-primary/30 selection:text-white overflow-hidden">
+        <div className="h-screen h-dvh w-full flex flex-col lg:flex-row bg-surface text-on-surface dark:bg-[#040b08] dark:text-[#ebe1d7] selection:bg-primary/20 dark:selection:bg-primary/30 selection:text-on-surface dark:selection:text-white overflow-hidden">
             <Head title="Acesso à Plataforma • Solar Premium ERP" />
 
             {/* PAINEL INSTITUCIONAL & ENGENHARIA SOLAR (ESQUERDA) */}
-            <div className="relative hidden lg:flex lg:w-1/2 xl:w-7/12 flex-col justify-between p-8 xl:p-12 border-r border-[rgba(245,235,225,0.08)] bg-gradient-to-br from-[#07130e] via-[#040b08] to-[#120a04] overflow-hidden">
+            <div className="relative hidden lg:flex lg:w-1/2 xl:w-7/12 flex-col justify-between p-8 xl:p-12 border-r border-border dark:border-[rgba(245,235,225,0.08)] bg-gradient-to-br from-[#f3ede2] via-[#f7f5f0] to-[#efe4d4] dark:from-[#07130e] dark:via-[#040b08] dark:to-[#120a04] overflow-hidden">
                 {/* Iluminação Atmosférica & Glow Sunrise Pulse */}
-                <div className="absolute -top-32 -left-32 w-96 h-96 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
-                <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none" />
+                <div className="absolute -top-32 -left-32 w-96 h-96 bg-primary/15 dark:bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
+                <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-emerald-600/10 dark:bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none" />
 
                 {/* Topo: Logo Solar Premium */}
-                <div className="relative z-10 flex items-center gap-3">
-                    <div className="flex aspect-square size-10 items-center justify-center rounded-xl bg-primary text-white shadow-[0_4px_20px_rgba(255,100,0,0.4)]">
-                        <AppLogoIcon className="size-6 fill-current text-white" />
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="font-headline text-xl font-bold tracking-tight text-on-surface">
-                            Solar Premium
-                        </span>
-                        <span className="text-[10px] uppercase tracking-widest text-primary font-semibold">
-                            EPC & Gestão de Usinas
-                        </span>
-                    </div>
+                <div className="relative z-10 flex items-center">
+                    <AppLogo
+                        collapsible={false}
+                        logoClassName="h-10 max-w-[200px]"
+                    />
                 </div>
 
                 {/* Centro: Hero Editorial de Alta Performance */}
                 <div className="relative z-10 max-w-lg space-y-5 my-auto">
-                    <span className="text-xs uppercase font-bold tracking-wider px-3 py-1 rounded-md bg-surface-container text-secondary border border-border-subtle inline-flex items-center gap-1.5">
+                    <span className="text-xs uppercase font-bold tracking-wider px-3 py-1.5 rounded-md bg-surface-container-lowest/90 dark:bg-surface-container text-secondary border border-border dark:border-border-subtle shadow-xs dark:shadow-none inline-flex items-center gap-1.5">
                         <Sparkles className="size-3.5 text-primary" />
                         <span>Plataforma Integrada de Alta Performance</span>
                     </span>
@@ -72,30 +65,26 @@ export default function Login({
                 </div>
 
                 {/* Rodapé do Painel Esquerdo: Garantia de Segurança */}
-                <div className="relative z-10 flex items-center justify-between text-xs text-on-surface-variant/80 border-t border-border-subtle/50 pt-4">
+                <div className="relative z-10 flex items-center justify-between text-xs text-on-surface-variant border-t border-border dark:border-border-subtle/50 pt-4">
                     <div className="flex items-center gap-2">
-                        <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
+                        <ShieldCheck className="size-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span>Ambiente corporativo blindado • Criptografia ponta a ponta</span>
                     </div>
-                    <span className="font-mono text-[11px] text-secondary">
+                    <span className="font-mono text-[11px] font-medium text-secondary">
                         Solar Premium Cloud
                     </span>
                 </div>
             </div>
 
             {/* PAINEL DE FORMULÁRIO DE LOGIN (DIREITA) */}
-            <div className="flex-1 flex flex-col justify-between p-6 sm:p-8 lg:p-12 xl:p-16 bg-[#07110c] relative overflow-hidden h-full">
+            <div className="flex-1 flex flex-col justify-between p-6 sm:p-8 lg:p-12 xl:p-16 bg-surface-container-lowest dark:bg-[#07110c] relative overflow-hidden h-full">
                 {/* Logo visível em telas menores (mobile/tablet) */}
-                <div className="lg:hidden flex items-center justify-between pb-3 border-b border-border-subtle">
-                    <div className="flex items-center gap-2.5">
-                        <div className="flex aspect-square size-8 items-center justify-center rounded-xl bg-primary text-white shadow-md">
-                            <AppLogoIcon className="size-5 fill-current text-white" />
-                        </div>
-                        <span className="font-headline text-lg font-bold text-on-surface">
-                            Solar Premium
-                        </span>
-                    </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
+                <div className="lg:hidden flex items-center justify-between pb-3 border-b border-border dark:border-border-subtle">
+                    <AppLogo
+                        collapsible={false}
+                        logoClassName="h-8 max-w-[160px]"
+                    />
+                    <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-surface-container-low dark:bg-surface-container text-on-surface-variant border border-border dark:border-border-subtle">
                         Acesso Restrito
                     </span>
                 </div>
@@ -104,8 +93,8 @@ export default function Login({
                 <div className="w-full max-w-sm sm:max-w-md mx-auto my-auto space-y-6">
                     {/* Cabeçalho do Login */}
                     <div className="space-y-2">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-surface-container text-[11px] font-semibold text-primary border border-primary/20">
-                            <Lock className="size-3 text-primary" />
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-orange-50 text-[#c24900] border border-orange-200/90 dark:bg-surface-container text-[11px] font-semibold dark:text-primary dark:border-primary/20">
+                            <Lock className="size-3 text-[#c24900] dark:text-primary" />
                             <span>ACESSO RESTRITO</span>
                         </div>
                         <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-on-surface tracking-tight">
@@ -126,7 +115,7 @@ export default function Login({
 
                     {/* Mensagem de Status de Sessão */}
                     {status && (
-                        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
+                        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400 text-xs flex items-center gap-2">
                             <CheckCircle2 className="size-4 shrink-0" />
                             <span>{status}</span>
                         </div>
@@ -155,7 +144,7 @@ export default function Login({
                                         tabIndex={1}
                                         autoComplete="email"
                                         placeholder="usuario@solarpremium.com.br"
-                                        className="h-10 text-xs bg-surface-container border-border-subtle focus:border-primary focus:ring-1 focus:ring-primary transition-all text-on-surface"
+                                        className="h-10 text-xs bg-surface-container-low/80 dark:bg-surface-container border-border dark:border-border-subtle focus:border-primary focus:ring-1 focus:ring-primary transition-all text-on-surface placeholder:text-on-surface-variant/70"
                                     />
                                     <InputError message={errors.email} />
                                 </div>
@@ -170,7 +159,7 @@ export default function Login({
                                         {canResetPassword && (
                                             <TextLink
                                                 href={request()}
-                                                className="text-xs text-primary hover:underline font-medium"
+                                                className="text-xs font-semibold text-[#c24900] decoration-[#c24900]/40 hover:text-[#9a3800] dark:text-primary dark:decoration-primary/40 dark:hover:text-primary/90 hover:underline"
                                                 tabIndex={5}
                                             >
                                                 Esqueceu a senha?
@@ -184,7 +173,7 @@ export default function Login({
                                         tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Digite sua senha"
-                                        className="h-10 text-xs bg-surface-container border-border-subtle focus:border-primary text-on-surface"
+                                        className="h-10 text-xs bg-surface-container-low/80 dark:bg-surface-container border-border dark:border-border-subtle focus:border-primary text-on-surface placeholder:text-on-surface-variant/70"
                                     />
                                     <InputError message={errors.password} />
                                 </div>
@@ -195,7 +184,7 @@ export default function Login({
                                         id="remember"
                                         name="remember"
                                         tabIndex={3}
-                                        className="border-border-subtle data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                        className="border-on-surface-variant/40 bg-surface-container-lowest dark:bg-surface-container dark:border-border-subtle data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                                     />
                                     <Label
                                         htmlFor="remember"
@@ -232,7 +221,7 @@ export default function Login({
                 </div>
 
                 {/* Rodapé Discreto */}
-                <div className="text-center text-[11px] text-on-surface-variant/50 pt-3 border-t border-border-subtle/30">
+                <div className="text-center text-[11px] text-on-surface-variant/80 dark:text-on-surface-variant/60 pt-3 border-t border-border dark:border-border-subtle/30">
                     <span>© {new Date().getFullYear()} Solar Premium EPC • Todos os direitos reservados.</span>
                 </div>
             </div>

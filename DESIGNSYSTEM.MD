@@ -61,6 +61,7 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
 | `destructive` | `#ff5449` (dark) / `#dc2626` (light) | Exigências técnicas pendentes, cancelamentos e exclusões. |
 | `warning` | `#fbbf24` (dark) / `#a14d06` (light — âmbar queimado) | Destaques elétricos, alertas, indicadores de atenção, ícones e campos obrigatórios (`*`), garantindo WCAG AA (`>= 5.1:1`) no modo claro. |
 | `warning-container` / `on-warning-container` / `warning-border` | `rgba(245,158,11,0.14)` / `#fcd34d` (dark) · `#fef3c7` / `#78350f` (light) | Badges, pílulas (`StatusPill`, `Badge`) e banners de aviso com contraste `8.15:1` no modo claro e `12:1` no modo escuro. |
+| Marca Oficial Solar Premium (`AppLogo` / `AppLogoIcon`) | `#2c4242` + `#f26522` (light) / `#ebe1d7` + `#f26522` (dark) | Logotipo SVG vetorizado oficial aplicado em sidebar, cabeçalhos, tela de login (`/login`), propostas em PDF e favicons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`). |
 
 ---
 
