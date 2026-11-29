@@ -64,7 +64,7 @@ import {
     type CrmStageId,
     type OpportunityActivityItem,
     type OpportunityAttachment,
-} from './Index';
+} from '@/types/crm';
 
 interface OpportunityDetailSheetProps {
     opportunity: CommercialOpportunity | null;

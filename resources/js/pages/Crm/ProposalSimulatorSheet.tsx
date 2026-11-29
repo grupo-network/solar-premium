@@ -22,7 +22,7 @@ import {
     Cpu,
     DollarSign,
 } from 'lucide-react';
-import type { CommercialOpportunity, CommercialProposalItem } from './Index';
+import type { CommercialOpportunity, CommercialProposalItem } from '@/types/crm';
 
 interface ProposalSimulatorSheetProps {
     opportunity?: CommercialOpportunity | null;

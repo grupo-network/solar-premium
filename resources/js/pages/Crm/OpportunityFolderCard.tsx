@@ -17,7 +17,7 @@ import {
     Sun,
     Zap,
 } from 'lucide-react';
-import type { CommercialOpportunity, CrmStageId } from './Index';
+import type { CommercialOpportunity, CrmStageId } from '@/types/crm';
 
 interface OpportunityFolderCardProps
     extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
