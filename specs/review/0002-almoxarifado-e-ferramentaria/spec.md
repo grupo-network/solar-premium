@@ -16,7 +16,7 @@
 | Delivery Gate | Passed |
 | Evidence Contract | 1 |
 | Interface para pessoas | Sim |
-| Atualizada em | 2026-11-25 |
+| Atualizada em | 2026-11-29 |
 
 ## Ato I — Definir
 
@@ -936,6 +936,9 @@ tests/
 - **DEC-009 (Remoção de SKU e Código Patrimonial com ID Numérico Único Automático)**: Remoção definitiva do SKU manual em insumos (`inventory_items.code`) e do código patrimonial manual em ferramentas (`tools.patrimony_code`) via migration `2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php`. O identificador único de insumos e ferramentas passa a ser exclusivamente a chave numérica `id` gerada automaticamente pelo sistema no cadastro, refletida nas buscas, seletores, tabelas e coluna `ID` do PDF do Termo de Responsabilidade.
 - **DEC-010 (Importação em Lote com Saldo Atual, Correção de Layout e Modelo CSV)**: Implementação da rota `POST /api/inventory/import` (`InventoryItemController@import`), suporte ao campo `current_quantity` na importação em lote (`InventoryStockService::importBatch` e `InventoryImportModal.tsx`) com suporte a BOM UTF-8 e separador decimal brasileiro, ajuste responsivo do modal (`sm:max-w-3xl min-w-0`) e disponibilização do arquivo modelo `public/exemplo-importacao-insumos.csv` com botão **Baixar Modelo (.CSV)**.
 - **DEC-011 (Alinhamento Visual dos Drawers do Almoxarifado ao Padrão da Ferramentaria)**: Padronização de `InventoryItemSheet.tsx` e `InventoryMovementSheet.tsx` seguindo exatamente a estrutura e espaçamento de `ToolSheet.tsx` (`p-6`, `sm:max-w-lg`, `bg-surface`, labels `uppercase tracking-wider` com asterisco `text-amber-500` e rodapé fixo).
+- **DEC-012 (Thumbnails WebP `600×600` nos Insumos do Almoxarifado)**: Adição das colunas `thumbnail_disk`, `thumbnail_path` e `thumbnail_source_url` via migration `2026_11_27_000001_add_thumbnail_to_inventory_items_table.php`, serviço `InventoryImageService` (redimensionamento centralizado para `600×600` WebP, correção EXIF e validação anti-SSRF para download por URL), rota `GET /api/inventory/items/{item}/thumbnail`, comando CLI `php artisan inventory:import-manifest`, suporte a imagens na importação CSV e exibição das miniaturas na `InventoryDataGrid.tsx` com cobertura Pest em `tests/Feature/InventoryThumbnailTest.php`.
+- **DEC-013 (Busca Filtrável Sem Maiúsculas nem Acentos em Registrar Movimentação)**: Substituição dos `<select>` nativos de **Insumo do Almoxarifado** e **Projeto / Usina Ativa** em `InventoryMovementSheet.tsx` por comboboxes com filtro em tempo real via `normalizeSearchText` (normalização Unicode `NFD` sem acentos + `toLowerCase` + busca por múltiplos termos), pré-indexação com `useMemo`, limite de 60 opções visíveis com indicador de refinamento, navegação completa por teclado e abertura superior no campo de usina.
+- **DEC-014 (Captura Direta por Câmera no Cadastro de Insumos com Otimização Mobile)**: Inclusão do botão **Novo com Foto** em `Inventory/Index.tsx` (disparando diretamente a câmera traseira nativa no celular via `input[capture="environment"]` em 1 toque e abrindo `InventoryItemSheet.tsx` já com a foto anexada) e botões **Tirar foto** + **Galeria / Arquivo** no formulário (`InventoryItemSheet.tsx`, com câmera traseira nativa no mobile e visor de webcam inline via `getUserMedia` + fallback no desktop), acompanhados do utilitário `resources/js/lib/image-capture.ts` para redimensionar/comprimir fotos no navegador (`<= 1200 px` JPEG) antes do upload, evitando o teto de 4,5 MB na Vercel.
 
 ### 18. Definition of Done
 

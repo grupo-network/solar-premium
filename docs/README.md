@@ -4,8 +4,8 @@
 ## Visão geral
 
 - Frameworks detectados: React, Laravel.
-- Arquivos de código: 475.
-- Arquivos de teste: 42.
+- Arquivos de código: 491.
+- Arquivos de teste: 46.
 
 ## Roteiro
 

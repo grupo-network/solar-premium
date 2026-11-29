@@ -3,7 +3,7 @@
 <!-- specsfy:documentator:start -->
 ## Resumo
 
-- Arquivos de teste: 42.
+- Arquivos de teste: 46.
 - Runner: Pest.
 - Scripts: build: vite build; build:ssr: vite build && vite build --ssr; dev: comando composto; format: prettier --write resources/; format:check: prettier --check resources/; lint: comando composto; lint:check: comando composto; types:check: comando composto; setup: comando composto; ci:check: comando composto; test: comando composto; post-autoload-dump: comando composto; post-update-cmd: comando composto; post-root-package-install: comando composto; post-create-project-cmd: comando composto; pre-package-uninstall: comando composto.
 
@@ -20,8 +20,11 @@
 | tests\Feature\Auth\VerificationNotificationTest.php |
 | tests\Feature\ConstructionMilestoneProgressTest.php |
 | tests\Feature\CrmMultipleProposalsTest.php |
+| tests\Feature\CrmOpportunityHistoryAndNotesTest.php |
 | tests\Feature\CrmProposalSizingTest.php |
+| tests\Feature\CrmProposalsWorkflowTest.php |
 | tests\Feature\CrmProposalValidationTest.php |
+| tests\Feature\DashboardTest.php |
 | tests\Feature\EngineeringDocumentUploadValidationTest.php |
 | tests\Feature\EngineeringRevisionVersioningTest.php |
 | tests\Feature\ExampleTest.php |
@@ -29,6 +32,7 @@
 | tests\Feature\HomologationRequirementFlagTest.php |
 | tests\Feature\InventoryManagementTest.php |
 | tests\Feature\InventoryMovementDestinationTest.php |
+| tests\Feature\InventoryThumbnailTest.php |
 | tests\Feature\MaintenanceContractTest.php |
 | tests\Feature\MaintenanceIndexTest.php |
 | tests\Feature\MaintenanceVisitTest.php |

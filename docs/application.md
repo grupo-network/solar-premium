@@ -16,11 +16,12 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Concerns/HasTeams.php | teams, ownedTeams, teamMemberships, currentTeam, personalTeam, switchTeam, belongsToTeam, isCurrentTeam |
 | Outras fontes | app/Concerns/PasswordValidationRules.php | passwordRules, currentPasswordRules |
 | Outras fontes | app/Concerns/ProfileValidationRules.php | profileRules, nameRules, emailRules |
+| Outras fontes | app/Console/Commands/ImportInventoryManifestCommand.php | ImportInventoryManifestCommand, __construct, handle, extractImageBytes, downloadFromDrive, uploadToR2 |
 | Outras fontes | app/Data/TeamPermissions.php | TeamPermissions, __construct |
 | Outras fontes | app/Data/UserTeam.php | UserTeam, __construct |
 | Outras fontes | app/Enums/TeamPermission.php | TeamPermission |
 | Outras fontes | app/Enums/TeamRole.php | TeamRole, label, permissions, hasPermission, level, isAtLeast, assignable |
-| Outras fontes | app/Http/Controllers/Admin/UserManagementController.php | UserManagementController, index, store, update, destroy |
+| Outras fontes | app/Http/Controllers/Admin/UserManagementController.php | UserManagementController, index, store, update, destroy, normalizeSearchText |
 | Outras fontes | app/Http/Controllers/Controller.php | Controller |
 | Outras fontes | app/Http/Controllers/DashboardController.php | DashboardController, __invoke |
 | Outras fontes | app/Http/Controllers/Settings/ProfileController.php | ProfileController, edit, update, destroy |
@@ -62,11 +63,11 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Serviços | app/Modules/Construction/Services/RdoReviewResult.php | RdoReviewResult, __construct, isApproved, hasNotificationDispatched |
 | Serviços | app/Modules/Construction/Services/RdoReviewService.php | RdoReviewService, approve, requestAdjustment |
 | Outras fontes | app/Modules/Crm/Contracts/GeneratedProposalDocument.php | GeneratedProposalDocument, __construct, getContent, getFilename, getStoragePath |
-| Outras fontes | app/Modules/Crm/Controllers/CrmController.php | CrmController, __construct, page, index, store, update, updateStage, toggleArchive |
+| Outras fontes | app/Modules/Crm/Controllers/CrmController.php | CrmController, OPPORTUNITY_RELATIONS, __construct, page, index, store, update, updateStage |
 | Outras fontes | app/Modules/Crm/Models/CommercialProposal.php | CommercialProposal, opportunity, lead |
 | Outras fontes | app/Modules/Crm/Models/ConsumerUnit.php | ConsumerUnit, lead, opportunity |
 | Outras fontes | app/Modules/Crm/Models/Lead.php | Lead, commercialUser, opportunities, consumerUnits |
-| Outras fontes | app/Modules/Crm/Models/Opportunity.php | Opportunity, STAGES, lead, salesRep, proposals, attachments, activities |
+| Outras fontes | app/Modules/Crm/Models/Opportunity.php | Opportunity, STAGES, LEAD_SOURCES, lead, salesRep, proposals, attachments, activities |
 | Outras fontes | app/Modules/Crm/Models/OpportunityActivity.php | OpportunityActivity, opportunity, user |
 | Outras fontes | app/Modules/Crm/Models/OpportunityAttachment.php | OpportunityAttachment, opportunity, uploader |
 | Outras fontes | app/Modules/Crm/Requests/SaveProposalRequest.php | SaveProposalRequest, authorize, rules |
@@ -83,10 +84,11 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Serviços | app/Modules/Engineering/Services/RevisionVersioningService.php | RevisionVersioningService, publishNewRevision, getDownloadUrl |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentUploadValidator.php | TechnicalDocumentUploadValidator, MAX_SIZE_BYTES, ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES, validate |
 | Serviços | app/Modules/Engineering/Services/TechnicalDocumentValidationResult.php | TechnicalDocumentValidationResult, __construct, isValid, getErrors |
-| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, page, index, store, update, import |
+| Outras fontes | app/Modules/Inventory/Controllers/InventoryItemController.php | InventoryItemController, __construct, page, index, thumbnail, store, update, import |
 | Outras fontes | app/Modules/Inventory/Controllers/InventoryMovementController.php | InventoryMovementController, __construct, index, store |
-| Outras fontes | app/Modules/Inventory/Models/InventoryItem.php | InventoryItem, hasCriticalStock, movements |
+| Outras fontes | app/Modules/Inventory/Models/InventoryItem.php | InventoryItem, thumbnailUrl, hasCriticalStock, movements |
 | Outras fontes | app/Modules/Inventory/Models/InventoryMovement.php | InventoryMovement, item, user, project |
+| Serviços | app/Modules/Inventory/Services/InventoryImageService.php | InventoryImageService, __construct, storeFromUploadedFile, storeFromUrl, processToSquareWebp, deleteThumbnail, assertSafeImageUrl, applyJpegExifOrientation |
 | Serviços | app/Modules/Inventory/Services/InventoryStockService.php | InventoryStockService, createItem, importBatch, applyStockEntry, applyStockExit |
 | Outras fontes | app/Modules/Maintenance/Controllers/MaintenanceController.php | MaintenanceController, index, contracts, storeContract, visits, storeVisit, updateVisitStatus, tickets |
 | Outras fontes | app/Modules/Maintenance/Models/MaintenanceContract.php | MaintenanceContract, team, project, visits, isRenewalNear |
@@ -156,6 +158,8 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_11_25_000001_remove_sku_and_patrimony_code_from_inventory_and_tools_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_25_000002_add_roles_and_allowed_modules_to_users_table.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_25_000003_expand_crm_projects_and_create_attachments_tables.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_26_000001_add_equipment_counts_to_crm_tables.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_27_000001_add_thumbnail_to_inventory_items_table.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
@@ -255,8 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/index.ts | Http |
 | Outras fontes | resources/js/actions/Laravel/Telescope/index.ts | Telescope |
 | Outras fontes | resources/js/app.tsx | — |
-| Componentes | resources/js/components/alert-error.tsx | AlertError |
-| Componentes | resources/js/components/app-content.tsx | AppContent |
-| Componentes | resources/js/components/app-header.tsx | AppHeader |
-| Componentes | resources/js/components/app-logo-icon.tsx | AppLogoIcon |
 <!-- specsfy:documentator:end -->
