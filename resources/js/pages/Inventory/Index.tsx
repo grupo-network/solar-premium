@@ -24,6 +24,7 @@ import {
     Plus,
     ArrowUpRight,
     FileSpreadsheet,
+    Camera,
     X,
 } from 'lucide-react';
 
@@ -113,6 +114,7 @@ export default function InventoryIndex({
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);
     const [itemToEdit, setItemToEdit] = useState<InventoryItemData | null>(null);
+    const [capturedItemPhoto, setCapturedItemPhoto] = useState<File | null>(null);
 
     const [isMovementSheetOpen, setIsMovementSheetOpen] = useState(false);
     const [preselectedItemId, setPreselectedItemId] = useState<number | null>(null);
@@ -310,7 +312,7 @@ export default function InventoryIndex({
                 badge="Módulo 5"
                 badgeVariant="sunrise"
                 actions={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button
                             variant="glass"
                             size="sm"
@@ -334,11 +336,34 @@ export default function InventoryIndex({
                             <span className="hidden sm:inline">Registrar Movimentação</span>
                         </Button>
 
+                        <label
+                            title="Abrir câmera e cadastrar novo insumo com foto"
+                            className="cursor-pointer inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                        >
+                            <Camera className="w-4 h-4 shrink-0" />
+                            <span>Novo com Foto</span>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0] ?? null;
+                                    e.target.value = '';
+                                    if (!file) return;
+                                    setItemToEdit(null);
+                                    setCapturedItemPhoto(file);
+                                    setIsItemSheetOpen(true);
+                                }}
+                                className="sr-only"
+                            />
+                        </label>
+
                         <Button
                             variant="sunrise"
                             size="sm"
                             onClick={() => {
                                 setItemToEdit(null);
+                                setCapturedItemPhoto(null);
                                 setIsItemSheetOpen(true);
                             }}
                             className="gap-1.5"
@@ -440,6 +465,7 @@ export default function InventoryIndex({
                     setIsMovementSheetOpen(true);
                 }}
                 onEditItem={(item) => {
+                    setCapturedItemPhoto(null);
                     setItemToEdit(item);
                     setIsItemSheetOpen(true);
                 }}
@@ -448,8 +474,14 @@ export default function InventoryIndex({
             {/* Painel Lateral de Cadastro/Edição de Insumo */}
             <InventoryItemSheet
                 open={isItemSheetOpen}
-                onOpenChange={setIsItemSheetOpen}
+                onOpenChange={(nextOpen) => {
+                    setIsItemSheetOpen(nextOpen);
+                    if (!nextOpen) {
+                        setCapturedItemPhoto(null);
+                    }
+                }}
                 itemToEdit={itemToEdit}
+                initialImageFile={capturedItemPhoto}
                 onSave={handleSaveItem}
             />
 

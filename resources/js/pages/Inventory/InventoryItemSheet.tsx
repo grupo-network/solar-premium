@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
     Sheet,
     SheetContent,
@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { isMobileTouchDevice, optimizeCapturedImage } from '@/lib/image-capture';
 import {
     Package,
     CheckCircle2,
@@ -18,6 +19,9 @@ import {
     Trash2,
     Image as ImageIcon,
     Link2,
+    Camera,
+    Loader2,
+    X,
 } from 'lucide-react';
 
 export interface InventoryItemFormData {
@@ -39,6 +43,7 @@ interface InventoryItemSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     itemToEdit?: InventoryItemFormData | null;
+    initialImageFile?: File | null;
     onSave: (data: InventoryItemFormData) => Promise<boolean | void>;
 }
 
@@ -61,6 +66,7 @@ export function InventoryItemSheet({
     open,
     onOpenChange,
     itemToEdit,
+    initialImageFile,
     onSave,
 }: InventoryItemSheetProps) {
     const [description, setDescription] = useState('');
@@ -75,11 +81,64 @@ export function InventoryItemSheet({
     const [removeImage, setRemoveImage] = useState(false);
     const [showUrlInput, setShowUrlInput] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
+    const [optimizingImage, setOptimizingImage] = useState(false);
+    const [isWebcamOpen, setIsWebcamOpen] = useState(false);
+    const [webcamStarting, setWebcamStarting] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const cameraInputRef = useRef<HTMLInputElement>(null);
+    const descriptionInputRef = useRef<HTMLInputElement>(null);
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const mediaStreamRef = useRef<MediaStream | null>(null);
+    const isMobile = isMobileTouchDevice();
+
+    const stopWebcam = useCallback(() => {
+        if (mediaStreamRef.current) {
+            mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+            mediaStreamRef.current = null;
+        }
+        if (videoRef.current) {
+            videoRef.current.srcObject = null;
+        }
+        setIsWebcamOpen(false);
+        setWebcamStarting(false);
+    }, []);
+
+    const applySelectedFile = useCallback(async (file: File | null) => {
+        if (!file) {
+            return;
+        }
+
+        if (file.type && !file.type.startsWith('image/')) {
+            setErrorMessage('Selecione um arquivo de imagem válido (JPG, PNG, WebP, GIF).');
+            return;
+        }
+
+        setErrorMessage(null);
+        setOptimizingImage(true);
+        try {
+            const optimized = await optimizeCapturedImage(file);
+
+            if (optimized.size > MAX_IMAGE_SIZE_BYTES) {
+                setErrorMessage('A imagem selecionada excede o limite de 10 MB.');
+                return;
+            }
+
+            setImageFile(optimized);
+            setImageUrl('');
+            setRemoveImage(false);
+        } finally {
+            setOptimizingImage(false);
+        }
+    }, []);
 
     useEffect(() => {
+        if (!open) {
+            stopWebcam();
+            return;
+        }
+
         if (itemToEdit) {
             setDescription(itemToEdit.description || '');
             setCategory(itemToEdit.category || CATEGORIES[0]);
@@ -89,6 +148,7 @@ export function InventoryItemSheet({
             setNotes(itemToEdit.notes || '');
             setImageUrl(itemToEdit.thumbnail_source_url || '');
             setShowUrlInput(Boolean(itemToEdit.thumbnail_source_url));
+            setImageFile(null);
         } else {
             setDescription('');
             setCategory(CATEGORIES[0]);
@@ -98,14 +158,37 @@ export function InventoryItemSheet({
             setNotes('');
             setImageUrl('');
             setShowUrlInput(false);
+            if (initialImageFile) {
+                void applySelectedFile(initialImageFile);
+                window.setTimeout(() => {
+                    descriptionInputRef.current?.focus();
+                }, 150);
+            } else {
+                setImageFile(null);
+            }
         }
-        setImageFile(null);
         setRemoveImage(false);
         setErrorMessage(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
         }
-    }, [itemToEdit, open]);
+        if (cameraInputRef.current) {
+            cameraInputRef.current.value = '';
+        }
+    }, [itemToEdit, initialImageFile, open, applySelectedFile, stopWebcam]);
+
+    useEffect(() => {
+        return () => {
+            stopWebcam();
+        };
+    }, [stopWebcam]);
+
+    useEffect(() => {
+        if (isWebcamOpen && videoRef.current && mediaStreamRef.current) {
+            videoRef.current.srcObject = mediaStreamRef.current;
+            void videoRef.current.play().catch(() => {});
+        }
+    }, [isWebcamOpen]);
 
     useEffect(() => {
         if (!imageFile) {
@@ -121,43 +204,89 @@ export function InventoryItemSheet({
         };
     }, [imageFile]);
 
-    const applySelectedFile = (file: File | null) => {
-        if (!file) {
-            return;
-        }
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0] ?? null;
+        e.target.value = '';
+        void applySelectedFile(picked);
+    };
 
-        if (!file.type.startsWith('image/')) {
-            setErrorMessage('Selecione um arquivo de imagem válido (JPG, PNG, WebP, GIF).');
-            return;
-        }
-
-        if (file.size > MAX_IMAGE_SIZE_BYTES) {
-            setErrorMessage('A imagem selecionada excede o limite de 10 MB.');
+    const handleStartDesktopCamera = async () => {
+        if (!navigator.mediaDevices?.getUserMedia) {
+            cameraInputRef.current?.click();
             return;
         }
 
         setErrorMessage(null);
-        setImageFile(file);
-        setImageUrl('');
-        setRemoveImage(false);
+        setWebcamStarting(true);
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: 'environment' },
+                    width: { ideal: 1280 },
+                    height: { ideal: 1280 },
+                },
+                audio: false,
+            });
+            mediaStreamRef.current = stream;
+            setIsWebcamOpen(true);
+        } catch {
+            // Sem webcam disponível ou permissão negada: cai no seletor de arquivo sem travar o fluxo
+            setErrorMessage('Câmera indisponível neste dispositivo. Selecione uma imagem do arquivo.');
+            fileInputRef.current?.click();
+        } finally {
+            setWebcamStarting(false);
+        }
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        applySelectedFile(e.target.files?.[0] ?? null);
+    const handleCaptureWebcamFrame = () => {
+        const video = videoRef.current;
+        if (!video || video.videoWidth < 1 || video.videoHeight < 1) {
+            return;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return;
+        }
+
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+            (blob) => {
+                stopWebcam();
+                if (!blob) {
+                    setErrorMessage('Não foi possível capturar a imagem da câmera.');
+                    return;
+                }
+                const capturedFile = new File([blob], `foto-insumo-${Date.now()}.jpg`, {
+                    type: 'image/jpeg',
+                    lastModified: Date.now(),
+                });
+                void applySelectedFile(capturedFile);
+            },
+            'image/jpeg',
+            0.9,
+        );
     };
 
     const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         setIsDragging(false);
-        applySelectedFile(e.dataTransfer.files?.[0] ?? null);
+        void applySelectedFile(e.dataTransfer.files?.[0] ?? null);
     };
 
     const handleRemoveImage = () => {
+        stopWebcam();
         setImageFile(null);
         setImageUrl('');
         setRemoveImage(true);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
+        }
+        if (cameraInputRef.current) {
+            cameraInputRef.current.value = '';
         }
     };
 
@@ -251,66 +380,147 @@ export function InventoryItemSheet({
                                 </button>
                             </div>
 
-                            <div
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    setIsDragging(true);
-                                }}
-                                onDragLeave={() => setIsDragging(false)}
-                                onDrop={handleDrop}
-                                className={`p-3 rounded-xl border transition-colors flex items-center gap-3.5 ${
-                                    isDragging
-                                        ? 'border-primary-container bg-primary-container/10'
-                                        : 'border-border-subtle/70 bg-surface-container-low'
-                                }`}
-                            >
-                                <div className="size-20 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-center">
-                                    {activePreviewUrl ? (
-                                        <img
-                                            src={activePreviewUrl}
-                                            alt="Pré-visualização do insumo"
+                            {isWebcamOpen ? (
+                                <div className="rounded-xl border border-primary-container/50 bg-surface-container-low overflow-hidden space-y-2.5 p-3">
+                                    <div className="relative aspect-square max-h-64 mx-auto rounded-lg overflow-hidden bg-black border border-border-subtle">
+                                        <video
+                                            ref={videoRef}
+                                            autoPlay
+                                            playsInline
+                                            muted
                                             className="w-full h-full object-cover"
                                         />
-                                    ) : (
-                                        <ImageIcon className="w-7 h-7 text-on-surface-variant/35" />
-                                    )}
+                                    </div>
+                                    <div className="flex items-center justify-center gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="sunrise"
+                                            size="sm"
+                                            onClick={handleCaptureWebcamFrame}
+                                            className="gap-1.5"
+                                        >
+                                            <Camera className="w-4 h-4" />
+                                            <span>Capturar Foto</span>
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={stopWebcam}
+                                            className="gap-1 text-on-surface-variant hover:text-on-surface"
+                                        >
+                                            <X className="w-4 h-4" />
+                                            <span>Cancelar</span>
+                                        </Button>
+                                    </div>
                                 </div>
-
-                                <div className="flex-1 min-w-0 space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-on-surface hover:border-primary-container/60 hover:text-primary-container transition-colors">
-                                            <Upload className="w-3.5 h-3.5" />
-                                            <span>{activePreviewUrl ? 'Trocar foto' : 'Enviar imagem'}</span>
-                                            <input
-                                                ref={fileInputRef}
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={handleFileChange}
-                                                className="hidden"
+                            ) : (
+                                <div
+                                    onDragOver={(e) => {
+                                        e.preventDefault();
+                                        setIsDragging(true);
+                                    }}
+                                    onDragLeave={() => setIsDragging(false)}
+                                    onDrop={handleDrop}
+                                    className={`p-3 rounded-xl border transition-colors flex items-center gap-3.5 ${
+                                        isDragging
+                                            ? 'border-primary-container bg-primary-container/10'
+                                            : 'border-border-subtle/70 bg-surface-container-low'
+                                    }`}
+                                >
+                                    <div className="size-20 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-center relative">
+                                        {optimizingImage ? (
+                                            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                                        ) : activePreviewUrl ? (
+                                            <img
+                                                src={activePreviewUrl}
+                                                alt="Pré-visualização do insumo"
+                                                className="w-full h-full object-cover"
                                             />
-                                        </label>
-
-                                        {activePreviewUrl && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={handleRemoveImage}
-                                                className="h-8 px-2.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                                Remover
-                                            </Button>
+                                        ) : (
+                                            <ImageIcon className="w-7 h-7 text-on-surface-variant/35" />
                                         )}
                                     </div>
 
-                                    <p className="text-[11px] text-on-surface-variant/80 leading-snug">
-                                        {imageFile
-                                            ? `Selecionado: ${imageFile.name}`
-                                            : 'Arraste uma imagem ou clique para enviar. Convertida automaticamente em WebP 600×600 px.'}
-                                    </p>
+                                    <div className="flex-1 min-w-0 space-y-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {/* Botão Tirar Foto: no celular abre câmera traseira nativa direto; no desktop abre webcam */}
+                                            {isMobile ? (
+                                                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90 transition-colors">
+                                                    <Camera className="w-3.5 h-3.5" />
+                                                    <span>{activePreviewUrl ? 'Nova foto' : 'Tirar foto'}</span>
+                                                    <input
+                                                        ref={cameraInputRef}
+                                                        type="file"
+                                                        accept="image/*"
+                                                        capture="environment"
+                                                        onChange={handleFileChange}
+                                                        className="sr-only"
+                                                    />
+                                                </label>
+                                            ) : (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleStartDesktopCamera}
+                                                        disabled={webcamStarting || optimizingImage}
+                                                        className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-60"
+                                                    >
+                                                        {webcamStarting ? (
+                                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                        ) : (
+                                                            <Camera className="w-3.5 h-3.5" />
+                                                        )}
+                                                        <span>{activePreviewUrl ? 'Nova foto' : 'Tirar foto'}</span>
+                                                    </button>
+                                                    <input
+                                                        ref={cameraInputRef}
+                                                        type="file"
+                                                        accept="image/*"
+                                                        capture="environment"
+                                                        onChange={handleFileChange}
+                                                        className="sr-only"
+                                                    />
+                                                </>
+                                            )}
+
+                                            {/* Botão Galeria / Arquivo (sem capture, permite escolher foto já salva) */}
+                                            <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-on-surface hover:border-primary-container/60 hover:text-primary-container transition-colors">
+                                                <Upload className="w-3.5 h-3.5" />
+                                                <span>Galeria / Arquivo</span>
+                                                <input
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleFileChange}
+                                                    className="sr-only"
+                                                />
+                                            </label>
+
+                                            {activePreviewUrl && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={handleRemoveImage}
+                                                    className="h-8 px-2.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                    Remover
+                                                </Button>
+                                            )}
+                                        </div>
+
+                                        <p className="text-[11px] text-on-surface-variant/80 leading-snug">
+                                            {optimizingImage
+                                                ? 'Otimizando foto para envio rápido...'
+                                                : imageFile
+                                                  ? `Foto pronta: ${imageFile.name} (${Math.max(1, Math.round(imageFile.size / 1024))} KB)`
+                                                  : 'Tire uma foto direto pela câmera ou escolha da galeria. Otimizada automaticamente em WebP 600×600 px.'}
+                                        </p>
+                                    </div>
                                 </div>
-                            </div>
+                            )}
 
                             {showUrlInput && (
                                 <div className="space-y-1">
@@ -344,6 +554,7 @@ export function InventoryItemSheet({
                                 Descrição Detalhada <span className="text-warning">*</span>
                             </Label>
                             <Input
+                                ref={descriptionInputRef}
                                 id="item-desc"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
@@ -459,7 +670,7 @@ export function InventoryItemSheet({
                         <Button
                             type="submit"
                             variant="sunrise"
-                            disabled={loading}
+                            disabled={loading || optimizingImage}
                             className="gap-2"
                         >
                             <CheckCircle2 className="w-4 h-4" />

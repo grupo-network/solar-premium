@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
     Sheet,
     SheetContent,
@@ -10,7 +10,28 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowDownLeft, ArrowUpRight, AlertTriangle, Building2, Warehouse, HelpCircle } from 'lucide-react';
+import {
+    ArrowDownLeft,
+    ArrowUpRight,
+    AlertTriangle,
+    Building2,
+    Warehouse,
+    HelpCircle,
+    Search,
+    Check,
+    X,
+    ChevronDown,
+} from 'lucide-react';
+
+function normalizeSearchText(value: string): string {
+    return value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+const MAX_VISIBLE_OPTIONS = 60;
 
 export interface InventoryItemOption {
     id: number;
@@ -57,10 +78,20 @@ export function InventoryMovementSheet({
 }: InventoryMovementSheetProps) {
     const [type, setType] = useState<'entry' | 'exit'>('exit');
     const [selectedItemId, setSelectedItemId] = useState<number>(0);
+    const [itemSearch, setItemSearch] = useState<string>('');
+    const [isItemDropdownOpen, setIsItemDropdownOpen] = useState(false);
+    const [highlightedIndex, setHighlightedIndex] = useState(0);
+    const itemPickerRef = useRef<HTMLDivElement>(null);
+    const itemSearchInputRef = useRef<HTMLInputElement>(null);
     const [quantity, setQuantity] = useState<string>('');
     const [unitCost, setUnitCost] = useState<string>('');
     const [destinationType, setDestinationType] = useState<'project' | 'internal' | 'other'>('project');
     const [projectId, setProjectId] = useState<number | ''>('');
+    const [projectSearch, setProjectSearch] = useState<string>('');
+    const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
+    const [highlightedProjectIndex, setHighlightedProjectIndex] = useState(0);
+    const projectPickerRef = useRef<HTMLDivElement>(null);
+    const projectSearchInputRef = useRef<HTMLInputElement>(null);
     const [otherNotes, setOtherNotes] = useState<string>('');
     const [supplier, setSupplier] = useState<string>('');
     const [invoiceNumber, setInvoiceNumber] = useState<string>('');
@@ -71,13 +102,19 @@ export function InventoryMovementSheet({
         if (open) {
             if (preselectedItemId && items.some((i) => i.id === preselectedItemId)) {
                 setSelectedItemId(preselectedItemId);
-            } else if (items.length > 0) {
-                setSelectedItemId(items[0].id);
+            } else {
+                setSelectedItemId(0);
             }
+            setItemSearch('');
+            setIsItemDropdownOpen(false);
+            setHighlightedIndex(0);
             setQuantity('');
             setUnitCost('');
             setDestinationType('project');
-            setProjectId(projects.length > 0 ? projects[0].id : '');
+            setProjectId('');
+            setProjectSearch('');
+            setIsProjectDropdownOpen(false);
+            setHighlightedProjectIndex(0);
             setOtherNotes('');
             setSupplier('');
             setInvoiceNumber('');
@@ -85,9 +122,171 @@ export function InventoryMovementSheet({
         }
     }, [open, preselectedItemId, items, projects]);
 
+    useEffect(() => {
+        if (!isItemDropdownOpen && !isProjectDropdownOpen) return;
+
+        const handleOutsideClick = (event: MouseEvent) => {
+            const targetNode = event.target as Node;
+            if (isItemDropdownOpen && itemPickerRef.current && !itemPickerRef.current.contains(targetNode)) {
+                setIsItemDropdownOpen(false);
+                setItemSearch('');
+            }
+            if (isProjectDropdownOpen && projectPickerRef.current && !projectPickerRef.current.contains(targetNode)) {
+                setIsProjectDropdownOpen(false);
+                setProjectSearch('');
+            }
+        };
+
+        document.addEventListener('mousedown', handleOutsideClick);
+        return () => document.removeEventListener('mousedown', handleOutsideClick);
+    }, [isItemDropdownOpen, isProjectDropdownOpen]);
+
+    const indexedItems = useMemo(
+        () =>
+            items.map((item) => ({
+                item,
+                searchKey: normalizeSearchText(`#${item.id} ${item.id} ${item.description} ${item.unit}`),
+            })),
+        [items],
+    );
+
+    const filteredItems = useMemo(() => {
+        const normalizedQuery = normalizeSearchText(itemSearch);
+        if (!normalizedQuery) {
+            return items;
+        }
+        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+        return indexedItems
+            .filter(({ searchKey }) => terms.every((term) => searchKey.includes(term)))
+            .map(({ item }) => item);
+    }, [items, indexedItems, itemSearch]);
+
+    const visibleItems = useMemo(
+        () => filteredItems.slice(0, MAX_VISIBLE_OPTIONS),
+        [filteredItems],
+    );
+
+    useEffect(() => {
+        setHighlightedIndex(0);
+    }, [itemSearch, isItemDropdownOpen]);
+
     const currentSelectedItem = useMemo(() => {
         return items.find((i) => i.id === selectedItemId) || null;
     }, [items, selectedItemId]);
+
+    const handleSelectItem = (item: InventoryItemOption) => {
+        setSelectedItemId(item.id);
+        setItemSearch('');
+        setIsItemDropdownOpen(false);
+        if (type === 'entry') {
+            setUnitCost(String(item.average_unit_cost || '0.00'));
+        }
+    };
+
+    const handleClearSelectedItem = () => {
+        setSelectedItemId(0);
+        setItemSearch('');
+        setIsItemDropdownOpen(true);
+        itemSearchInputRef.current?.focus();
+    };
+
+    const handleItemSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!isItemDropdownOpen) {
+                setIsItemDropdownOpen(true);
+                return;
+            }
+            setHighlightedIndex((prev) =>
+                visibleItems.length > 0 ? Math.min(prev + 1, visibleItems.length - 1) : 0,
+            );
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setHighlightedIndex((prev) => Math.max(prev - 1, 0));
+        } else if (e.key === 'Enter' && isItemDropdownOpen) {
+            e.preventDefault();
+            const target = visibleItems[highlightedIndex];
+            if (target) {
+                handleSelectItem(target);
+            }
+        } else if (e.key === 'Escape' && isItemDropdownOpen) {
+            e.preventDefault();
+            setIsItemDropdownOpen(false);
+            setItemSearch('');
+        }
+    };
+
+    const indexedProjects = useMemo(
+        () =>
+            projects.map((project) => ({
+                project,
+                searchKey: normalizeSearchText(`${project.code} ${project.client_name} #${project.id}`),
+            })),
+        [projects],
+    );
+
+    const filteredProjects = useMemo(() => {
+        const normalizedQuery = normalizeSearchText(projectSearch);
+        if (!normalizedQuery) {
+            return projects;
+        }
+        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+        return indexedProjects
+            .filter(({ searchKey }) => terms.every((term) => searchKey.includes(term)))
+            .map(({ project }) => project);
+    }, [projects, indexedProjects, projectSearch]);
+
+    const visibleProjects = useMemo(
+        () => filteredProjects.slice(0, MAX_VISIBLE_OPTIONS),
+        [filteredProjects],
+    );
+
+    useEffect(() => {
+        setHighlightedProjectIndex(0);
+    }, [projectSearch, isProjectDropdownOpen]);
+
+    const currentSelectedProject = useMemo(() => {
+        return projects.find((p) => p.id === projectId) || null;
+    }, [projects, projectId]);
+
+    const handleSelectProject = (project: ProjectOption) => {
+        setProjectId(project.id);
+        setProjectSearch('');
+        setIsProjectDropdownOpen(false);
+    };
+
+    const handleClearSelectedProject = () => {
+        setProjectId('');
+        setProjectSearch('');
+        setIsProjectDropdownOpen(true);
+        projectSearchInputRef.current?.focus();
+    };
+
+    const handleProjectSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!isProjectDropdownOpen) {
+                setIsProjectDropdownOpen(true);
+                return;
+            }
+            setHighlightedProjectIndex((prev) =>
+                visibleProjects.length > 0 ? Math.min(prev + 1, visibleProjects.length - 1) : 0,
+            );
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setHighlightedProjectIndex((prev) => Math.max(prev - 1, 0));
+        } else if (e.key === 'Enter' && isProjectDropdownOpen) {
+            e.preventDefault();
+            const target = visibleProjects[highlightedProjectIndex];
+            if (target) {
+                handleSelectProject(target);
+            }
+        } else if (e.key === 'Escape' && isProjectDropdownOpen) {
+            e.preventDefault();
+            setIsProjectDropdownOpen(false);
+            setProjectSearch('');
+        }
+    };
 
     // Atualiza custo unitario sugerido quando seleciona item para entrada
     useEffect(() => {
@@ -223,23 +422,155 @@ export function InventoryMovementSheet({
                             </button>
                         </div>
 
-                        {/* Seleção do Insumo */}
-                        <div className="space-y-1.5">
-                            <Label htmlFor="mov-item" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                        {/* Seleção do Insumo com Busca (ignora maiúsculas e acentos) */}
+                        <div className="space-y-1.5" ref={itemPickerRef}>
+                            <Label htmlFor="mov-item-search" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
                                 Insumo do Almoxarifado <span className="text-warning">*</span>
                             </Label>
-                            <select
-                                id="mov-item"
-                                value={selectedItemId}
-                                onChange={(e) => setSelectedItemId(Number(e.target.value))}
-                                className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
-                            >
-                                {items.map((i) => (
-                                    <option key={i.id} value={i.id} className="bg-surface-container-high text-on-surface">
-                                        #{i.id} - {i.description} (Saldo: {i.current_quantity} {i.unit})
-                                    </option>
-                                ))}
-                            </select>
+
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-on-surface-variant" />
+                                <Input
+                                    ref={itemSearchInputRef}
+                                    id="mov-item-search"
+                                    type="text"
+                                    role="combobox"
+                                    aria-expanded={isItemDropdownOpen}
+                                    aria-controls="mov-item-listbox"
+                                    aria-autocomplete="list"
+                                    autoComplete="off"
+                                    value={
+                                        isItemDropdownOpen
+                                            ? itemSearch
+                                            : currentSelectedItem
+                                              ? `#${currentSelectedItem.id} - ${currentSelectedItem.description}`
+                                              : itemSearch
+                                    }
+                                    onFocus={() => {
+                                        setIsItemDropdownOpen(true);
+                                    }}
+                                    onChange={(e) => {
+                                        setItemSearch(e.target.value);
+                                        if (!isItemDropdownOpen) {
+                                            setIsItemDropdownOpen(true);
+                                        }
+                                    }}
+                                    onKeyDown={handleItemSearchKeyDown}
+                                    placeholder={
+                                        currentSelectedItem
+                                            ? `#${currentSelectedItem.id} - ${currentSelectedItem.description}`
+                                            : 'Digite o nome ou #código do insumo...'
+                                    }
+                                    className="pl-9 pr-14 h-9 bg-surface-container-low border-border-subtle text-on-surface text-sm"
+                                />
+
+                                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                                    {(itemSearch || currentSelectedItem) && (
+                                        <button
+                                            type="button"
+                                            onClick={handleClearSelectedItem}
+                                            aria-label="Limpar seleção de insumo"
+                                            className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                        >
+                                            <X className="size-3.5" />
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsItemDropdownOpen((prev) => {
+                                                const next = !prev;
+                                                if (next) {
+                                                    itemSearchInputRef.current?.focus();
+                                                } else {
+                                                    setItemSearch('');
+                                                }
+                                                return next;
+                                            });
+                                        }}
+                                        aria-label={isItemDropdownOpen ? 'Fechar lista de insumos' : 'Abrir lista de insumos'}
+                                        className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                    >
+                                        <ChevronDown
+                                            className={`size-4 transition-transform ${isItemDropdownOpen ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+                                </div>
+
+                                {isItemDropdownOpen && (
+                                    <div
+                                        id="mov-item-listbox"
+                                        role="listbox"
+                                        className="absolute z-50 mt-1.5 w-full rounded-xl border border-border-glass bg-surface-container-high shadow-2xl overflow-hidden"
+                                    >
+                                        <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle/40">
+                                            {visibleItems.length === 0 ? (
+                                                <div className="px-3.5 py-6 text-center text-xs text-on-surface-variant">
+                                                    Nenhum insumo encontrado para &ldquo;{itemSearch}&rdquo;.
+                                                </div>
+                                            ) : (
+                                                visibleItems.map((item, idx) => {
+                                                    const isSelected = item.id === selectedItemId;
+                                                    const isHighlighted = idx === highlightedIndex;
+
+                                                    return (
+                                                        <button
+                                                            key={item.id}
+                                                            type="button"
+                                                            role="option"
+                                                            aria-selected={isSelected}
+                                                            onMouseEnter={() => setHighlightedIndex(idx)}
+                                                            onMouseDown={(e) => {
+                                                                e.preventDefault();
+                                                                handleSelectItem(item);
+                                                            }}
+                                                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                                                isHighlighted
+                                                                    ? 'bg-primary/15 text-on-surface'
+                                                                    : isSelected
+                                                                      ? 'bg-surface-container text-on-surface'
+                                                                      : 'text-on-surface/90 hover:bg-surface-container'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <span className="font-mono text-[11px] text-primary shrink-0">
+                                                                        #{item.id}
+                                                                    </span>
+                                                                    <span className="font-medium truncate">
+                                                                        {item.description}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 shrink-0">
+                                                                <span
+                                                                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
+                                                                        item.current_quantity > 0
+                                                                            ? 'bg-surface-container-low text-on-surface-variant'
+                                                                            : 'bg-destructive/10 text-destructive'
+                                                                    }`}
+                                                                >
+                                                                    {item.current_quantity} {item.unit}
+                                                                </span>
+                                                                {isSelected && <Check className="size-3.5 text-primary" />}
+                                                            </div>
+                                                        </button>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+
+                                        {filteredItems.length > MAX_VISIBLE_OPTIONS && (
+                                            <div className="px-3 py-1.5 bg-surface-container-lowest border-t border-border-subtle text-[11px] text-on-surface-variant flex items-center justify-between">
+                                                <span>
+                                                    Mostrando {MAX_VISIBLE_OPTIONS} de {filteredItems.length} insumos
+                                                </span>
+                                                <span className="text-primary font-medium">Digite para refinar</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         {/* Cartão de Saldo Atual do Item Selecionado */}
@@ -376,28 +707,146 @@ export function InventoryMovementSheet({
                                     </div>
                                 </div>
 
-                                {/* Destino: USINA ATIVA */}
+                                {/* Destino: USINA ATIVA com Busca (ignora maiúsculas e acentos) */}
                                 {destinationType === 'project' && (
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="mov-proj" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                    <div className="space-y-1.5" ref={projectPickerRef}>
+                                        <Label htmlFor="mov-proj-search" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
                                             Projeto / Usina Ativa <span className="text-warning">*</span>
                                         </Label>
-                                        <select
-                                            id="mov-proj"
-                                            value={projectId}
-                                            onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : '')}
-                                            className="w-full h-9 rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm px-3 focus:outline-none focus:ring-1 focus:ring-primary-container"
-                                            required
-                                        >
-                                            <option value="" className="bg-surface-container-high text-on-surface">
-                                                Selecione uma usina...
-                                            </option>
-                                            {projects.map((p) => (
-                                                <option key={p.id} value={p.id} className="bg-surface-container-high text-on-surface">
-                                                    [{p.code}] {p.client_name}
-                                                </option>
-                                            ))}
-                                        </select>
+
+                                        <div className="relative">
+                                            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-on-surface-variant" />
+                                            <Input
+                                                ref={projectSearchInputRef}
+                                                id="mov-proj-search"
+                                                type="text"
+                                                role="combobox"
+                                                aria-expanded={isProjectDropdownOpen}
+                                                aria-controls="mov-proj-listbox"
+                                                aria-autocomplete="list"
+                                                autoComplete="off"
+                                                value={
+                                                    isProjectDropdownOpen
+                                                        ? projectSearch
+                                                        : currentSelectedProject
+                                                          ? `[${currentSelectedProject.code}] ${currentSelectedProject.client_name}`
+                                                          : projectSearch
+                                                }
+                                                onFocus={() => {
+                                                    setIsProjectDropdownOpen(true);
+                                                }}
+                                                onChange={(e) => {
+                                                    setProjectSearch(e.target.value);
+                                                    if (!isProjectDropdownOpen) {
+                                                        setIsProjectDropdownOpen(true);
+                                                    }
+                                                }}
+                                                onKeyDown={handleProjectSearchKeyDown}
+                                                placeholder={
+                                                    currentSelectedProject
+                                                        ? `[${currentSelectedProject.code}] ${currentSelectedProject.client_name}`
+                                                        : 'Digite o nome ou código da usina...'
+                                                }
+                                                className="pl-9 pr-14 h-9 bg-surface-container-low border-border-subtle text-on-surface text-sm"
+                                            />
+
+                                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                                                {(projectSearch || currentSelectedProject) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleClearSelectedProject}
+                                                        aria-label="Limpar seleção de usina"
+                                                        className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                                    >
+                                                        <X className="size-3.5" />
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsProjectDropdownOpen((prev) => {
+                                                            const next = !prev;
+                                                            if (next) {
+                                                                projectSearchInputRef.current?.focus();
+                                                            } else {
+                                                                setProjectSearch('');
+                                                            }
+                                                            return next;
+                                                        });
+                                                    }}
+                                                    aria-label={isProjectDropdownOpen ? 'Fechar lista de usinas' : 'Abrir lista de usinas'}
+                                                    className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                                                >
+                                                    <ChevronDown
+                                                        className={`size-4 transition-transform ${isProjectDropdownOpen ? 'rotate-180' : ''}`}
+                                                    />
+                                                </button>
+                                            </div>
+
+                                            {isProjectDropdownOpen && (
+                                                <div
+                                                    id="mov-proj-listbox"
+                                                    role="listbox"
+                                                    className="absolute bottom-full mb-1.5 z-50 w-full rounded-xl border border-border-glass bg-surface-container-high shadow-2xl overflow-hidden"
+                                                >
+                                                    <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle/40">
+                                                        {visibleProjects.length === 0 ? (
+                                                            <div className="px-3.5 py-6 text-center text-xs text-on-surface-variant">
+                                                                {projects.length === 0
+                                                                    ? 'Nenhuma usina cadastrada.'
+                                                                    : `Nenhuma usina encontrada para "${projectSearch}".`}
+                                                            </div>
+                                                        ) : (
+                                                            visibleProjects.map((project, idx) => {
+                                                                const isSelected = project.id === projectId;
+                                                                const isHighlighted = idx === highlightedProjectIndex;
+
+                                                                return (
+                                                                    <button
+                                                                        key={project.id}
+                                                                        type="button"
+                                                                        role="option"
+                                                                        aria-selected={isSelected}
+                                                                        onMouseEnter={() => setHighlightedProjectIndex(idx)}
+                                                                        onMouseDown={(e) => {
+                                                                            e.preventDefault();
+                                                                            handleSelectProject(project);
+                                                                        }}
+                                                                        className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                                                            isHighlighted
+                                                                                ? 'bg-primary/15 text-on-surface'
+                                                                                : isSelected
+                                                                                  ? 'bg-surface-container text-on-surface'
+                                                                                  : 'text-on-surface/90 hover:bg-surface-container'
+                                                                        }`}
+                                                                    >
+                                                                        <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                                                                            <span className="font-mono text-[11px] text-primary shrink-0">
+                                                                                [{project.code}]
+                                                                            </span>
+                                                                            <span className="font-medium truncate">
+                                                                                {project.client_name}
+                                                                            </span>
+                                                                        </div>
+                                                                        {isSelected && <Check className="size-3.5 text-primary shrink-0" />}
+                                                                    </button>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+
+                                                    {filteredProjects.length > MAX_VISIBLE_OPTIONS && (
+                                                        <div className="px-3 py-1.5 bg-surface-container-lowest border-t border-border-subtle text-[11px] text-on-surface-variant flex items-center justify-between">
+                                                            <span>
+                                                                Mostrando {MAX_VISIBLE_OPTIONS} de {filteredProjects.length} usinas
+                                                            </span>
+                                                            <span className="text-primary font-medium">Digite para refinar</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+
                                         <p className="text-[11px] text-on-surface-variant/80">
                                             O custo de material será alocado diretamente no balanço da obra.
                                         </p>
