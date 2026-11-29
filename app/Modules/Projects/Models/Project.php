@@ -24,6 +24,7 @@ class Project extends Model
         'approved_proposal_id',
         'opportunity_id',
         'responsible_engineer_id',
+        'responsible_engineer_name',
         'power_kwp',
         'status',
         'address',
@@ -92,6 +93,11 @@ class Project extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(ProjectAuditLog::class)->latest();
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(ProjectActivity::class)->orderByDesc('created_at')->orderByDesc('id');
     }
 
     public function attachments(): HasMany

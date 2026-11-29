@@ -95,10 +95,12 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Modules/Maintenance/Models/MaintenanceVisit.php | MaintenanceVisit, team, project, contract, report |
 | Outras fontes | app/Modules/Maintenance/Models/SupportTicket.php | SupportTicket, team, project, reports, isSlaBreached, calculateSlaDueAt |
 | Outras fontes | app/Modules/Maintenance/Models/TechnicalVisitReport.php | TechnicalVisitReport, team, project, visit, ticket |
-| Outras fontes | app/Modules/Projects/Controllers/ProjectController.php | ProjectController, __construct, page, index, store, update, show, transition |
+| Outras fontes | app/Modules/Projects/Controllers/ProjectController.php | ProjectController, PROJECT_RELATIONS, __construct, page, getSettings, updateSettings, index, store |
 | Outras fontes | app/Modules/Projects/Models/Project.php | Project, MACRO_STATUSES, responsibleEngineer, approvedProposal, consumerUnit, opportunity, assignedEngineers, auditLogs |
+| Outras fontes | app/Modules/Projects/Models/ProjectActivity.php | ProjectActivity, project, user |
 | Outras fontes | app/Modules/Projects/Models/ProjectAttachment.php | ProjectAttachment, project, uploader |
 | Outras fontes | app/Modules/Projects/Models/ProjectAuditLog.php | ProjectAuditLog, project, user |
+| Outras fontes | app/Modules/Projects/Models/ProjectModuleSetting.php | ProjectModuleSetting, ALLOWED_COLORS, updatedBy, defaults, current, allowedStatuses, buildInitialChecklist, toFrontendArray |
 | Outras fontes | app/Modules/Projects/Policies/ProjectSecurityScope.php | ProjectSecurityScope, filterForUser, canAccess, hasUnrestrictedAccess |
 | Serviços | app/Modules/Projects/Services/ConversionExecutionResult.php | ConversionExecutionResult, __construct, isCommitted, getGeneratedProjectId |
 | Serviços | app/Modules/Projects/Services/ProjectConversionService.php | ProjectConversionService, convertOpportunityToProject, executeAtomicConversion |
@@ -121,6 +123,7 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | app/Rules/ValidTeamInvitation.php | ValidTeamInvitation, __construct, validate |
 | Outras fontes | app/Support/AccessControl.php | AccessControl, ROLES, MODULES, roleKeys, moduleKeys, roleOptions, moduleOptions, defaultModulesForRoles |
 | Outras fontes | app/Support/CloudflareR2StorageService.php | CloudflareR2StorageService, isR2Configured, isR2Faked, resolveDisk, generateObjectPath, createPresignedUpload, exists, storeUploadedFile |
+| Outras fontes | app/Support/RichTextSanitizer.php | RichTextSanitizer, sanitize |
 | Outras fontes | bootstrap/app.php | — |
 | Outras fontes | bootstrap/cache/packages.php | — |
 | Outras fontes | bootstrap/cache/services.php | — |
@@ -160,6 +163,8 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/migrations/2026_11_25_000003_expand_crm_projects_and_create_attachments_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_26_000001_add_equipment_counts_to_crm_tables.php | extends, up, down |
 | Outras fontes | database/migrations/2026_11_27_000001_add_thumbnail_to_inventory_items_table.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_29_160119_add_responsible_engineer_name_and_project_activities_table.php | extends, up, down |
+| Outras fontes | database/migrations/2026_11_29_163454_create_project_module_settings_table.php | extends, up, down |
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
@@ -254,9 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RecordingController.ts | RecordingController |
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RedisController.ts | RedisController |
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RequestsController.ts | RequestsController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/ScheduleController.ts | ScheduleController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/ViewsController.ts | ViewsController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/index.ts | Http |
-| Outras fontes | resources/js/actions/Laravel/Telescope/index.ts | Telescope |
-| Outras fontes | resources/js/app.tsx | — |
 <!-- specsfy:documentator:end -->

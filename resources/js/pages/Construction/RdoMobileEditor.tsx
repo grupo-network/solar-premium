@@ -210,7 +210,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                         }
                     }
                     setSyncStatus('synced');
-                    setNotificationMessage(json.message || 'RDO sincronizado com sucesso no servidor e anexos gravados no Cloudflare R2.');
+                    setNotificationMessage(json.message || 'RDO enviado com sucesso.');
                     return;
                 }
             } catch {
@@ -220,7 +220,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
         setSyncStatus('synced');
         setReviewStatus('Submetido');
-        setNotificationMessage('RDO sincronizado com sucesso no servidor e anexos gravados no Cloudflare R2.');
+        setNotificationMessage('RDO enviado com sucesso.');
     };
 
     const handleApprove = async () => {
@@ -440,11 +440,10 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                             />
                         </div>
 
-                        {/* Upload de Fotos Comprimidas para Cloudflare R2 */}
+                        {/* Upload de Fotos de Campo */}
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <Label>Fotografias de Campo ({photos.length})</Label>
-                                <span className="text-[11px] text-muted-foreground">Armazenamento R2</span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
@@ -497,7 +496,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                         >
                             <Send className="size-4" />
                             {syncStatus === 'submitting'
-                                ? 'Sincronizando com R2...'
+                                ? 'Enviando...'
                                 : isOnline
                                 ? 'Submeter RDO para Aprovação'
                                 : 'Salvar Rascunho Offline'}

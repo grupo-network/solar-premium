@@ -5,8 +5,8 @@
 
 | Tipo | Quantidade |
 | --- | --- |
-| Código | 491 |
-| Testes | 46 |
+| Código | 503 |
+| Testes | 49 |
 
 ## Diagramas
 

@@ -754,23 +754,6 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                             <Plus className="size-3.5" />
                             <span>Nova Oportunidade</span>
                         </Button>
-                        <ProposalSimulatorSheet
-                            opportunities={opportunities}
-                            onOpportunityUpdated={(synced) => {
-                                setOpportunities((prev) =>
-                                    prev.map((item) => (item.id === synced.id ? synced : item))
-                                );
-                                setSelectedOpportunity((prev) =>
-                                    prev && prev.id === synced.id ? synced : prev
-                                );
-                            }}
-                            trigger={
-                                <Button variant="glass" size="sm" className="h-8 px-3 text-xs gap-1.5">
-                                    <Sun className="size-3.5 text-primary" />
-                                    <span>Nova Proposta</span>
-                                </Button>
-                            }
-                        />
                     </div>
                 }
             />

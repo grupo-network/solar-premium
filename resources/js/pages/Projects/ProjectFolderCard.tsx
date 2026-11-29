@@ -10,12 +10,18 @@ import {
 import {
     ArrowRight,
     ArrowUpRight,
+    Building2,
     Check,
     HardHat,
     MoreHorizontal,
+    Users,
     Zap,
 } from 'lucide-react';
-import type { ProjectItem } from './ProjectDataGrid';
+import {
+    DEFAULT_PROJECT_SETTINGS,
+    type ProjectCardDisplayConfig,
+    type ProjectItem,
+} from '@/types/projects';
 
 interface ProjectFolderCardProps
     extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
@@ -23,6 +29,7 @@ interface ProjectFolderCardProps
     progressPercentage: number;
     nextStage?: string | null;
     allStatuses: string[];
+    cardDisplay?: ProjectCardDisplayConfig;
     onOpenDetails: () => void;
     onAdvanceStage?: () => void;
     onSelectStatus: (status: string) => void;
@@ -52,6 +59,7 @@ export function ProjectFolderCard({
     progressPercentage,
     nextStage,
     allStatuses,
+    cardDisplay = DEFAULT_PROJECT_SETTINGS.card_display,
     onOpenDetails,
     onAdvanceStage,
     onSelectStatus,
@@ -164,9 +172,11 @@ export function ProjectFolderCard({
                     </div>
 
                     <div className="min-w-0 flex-1 pt-0.5">
-                        <p className="text-[11px] text-on-surface-variant/80 truncate">
-                            {locationLabel}
-                        </p>
+                        {cardDisplay.show_location && (
+                            <p className="text-[11px] text-on-surface-variant/80 truncate">
+                                {locationLabel}
+                            </p>
+                        )}
                         <h3 className="text-[15px] font-semibold text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
                             {project.client_name}
                         </h3>
@@ -185,41 +195,76 @@ export function ProjectFolderCard({
                 </div>
 
                 {/* UC e Barra de Avanço Físico */}
-                <div className="mt-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                        <span className="text-on-surface/60 truncate">
-                            {project.consumer_unit_code || 'Sem UC'}
-                        </span>
-                        <span className="text-on-surface/85 font-semibold shrink-0">
-                            {progressPercentage}%
-                        </span>
+                {(cardDisplay.show_uc || cardDisplay.show_progress) && (
+                    <div className="mt-2.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                            {cardDisplay.show_uc ? (
+                                <span className="text-on-surface/60 truncate">
+                                    {project.consumer_unit_code || 'Sem UC'}
+                                </span>
+                            ) : (
+                                <span className="text-[11px] text-on-surface/60">Avanço</span>
+                            )}
+                            {cardDisplay.show_progress && (
+                                <span className="text-on-surface/85 font-semibold shrink-0">
+                                    {progressPercentage}%
+                                </span>
+                            )}
+                        </div>
+                        {cardDisplay.show_progress && (
+                            <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full rounded-full bg-primary transition-all duration-300"
+                                    style={{ width: `${progressPercentage}%` }}
+                                />
+                            </div>
+                        )}
                     </div>
-                    <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                        <div
-                            className="h-full rounded-full bg-primary transition-all duration-300"
-                            style={{ width: `${progressPercentage}%` }}
-                        />
+                )}
+
+                {/* Etiquetas opcionais configuráveis: Distribuidora e Equipe de Campo */}
+                {((cardDisplay.show_distributor && project.distributor) ||
+                    (cardDisplay.show_field_team && project.field_team)) && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {cardDisplay.show_distributor && project.distributor && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
+                                <Building2 className="size-2.5 shrink-0" />
+                                <span className="truncate">{project.distributor}</span>
+                            </span>
+                        )}
+                        {cardDisplay.show_field_team && project.field_team && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
+                                <Users className="size-2.5 shrink-0" />
+                                <span className="truncate">{project.field_team}</span>
+                            </span>
+                        )}
                     </div>
-                </div>
+                )}
 
                 {/* Pílulas de Rodapé: Engenheiro Responsável e Ação Rápida */}
                 <div
                     className="mt-3 flex items-center justify-between gap-2"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/80 border border-border-subtle min-w-0 truncate"
-                        title={
-                            project.responsible_engineer?.name ||
-                            'Sem responsável'
-                        }
-                    >
-                        <HardHat className="size-3 text-on-surface-variant shrink-0" />
-                        <span className="truncate">
-                            {project.responsible_engineer?.name ||
-                                'Sem responsável'}
+                    {cardDisplay.show_engineer ? (
+                        <span
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/80 border border-border-subtle min-w-0 truncate"
+                            title={
+                                project.responsible_engineer?.name ||
+                                'Sem responsável'
+                            }
+                        >
+                            <HardHat className="size-3 text-on-surface-variant shrink-0" />
+                            <span className="truncate">
+                                {project.responsible_engineer?.name ||
+                                    'Sem responsável'}
+                            </span>
                         </span>
-                    </span>
+                    ) : (
+                        <span className="text-[11px] font-mono text-on-surface-variant/75">
+                            {project.code}
+                        </span>
+                    )}
 
                     {nextStage && onAdvanceStage ? (
                         <button

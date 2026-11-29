@@ -4,20 +4,35 @@ namespace App\Modules\Projects\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Projects\Models\Project;
+use App\Modules\Projects\Models\ProjectActivity;
 use App\Modules\Projects\Models\ProjectAttachment;
 use App\Modules\Projects\Models\ProjectAuditLog;
+use App\Modules\Projects\Models\ProjectModuleSetting;
 use App\Modules\Projects\Policies\ProjectSecurityScope;
 use App\Modules\Projects\Services\ProjectStatusTransitionService;
 use App\Support\CloudflareR2StorageService;
+use App\Support\RichTextSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProjectController extends Controller
 {
+    /**
+     * @var list<string>
+     */
+    protected const PROJECT_RELATIONS = [
+        'responsibleEngineer',
+        'attachments.uploader',
+        'auditLogs.user',
+        'activities.user',
+    ];
+
     public function __construct(
         protected ProjectSecurityScope $securityScope,
         protected ProjectStatusTransitionService $transitionService,
@@ -30,7 +45,7 @@ class ProjectController extends Controller
     public function page(Request $request): Response
     {
         $projects = Project::query()
-            ->with(['responsibleEngineer', 'attachments.uploader', 'auditLogs.user'])
+            ->with(self::PROJECT_RELATIONS)
             ->latest()
             ->get()
             ->map(fn (Project $project): array => $this->serializeProject($project))
@@ -38,8 +53,175 @@ class ProjectController extends Controller
 
         return Inertia::render('Projects/ProjectDataGrid', [
             'projects' => $projects,
+            'projectSettings' => ProjectModuleSetting::current()->toFrontendArray(),
             'currentUserId' => $request->user()?->id,
             'currentUserRole' => $request->user()?->role ?? 'admin',
+        ]);
+    }
+
+    /**
+     * Retorna as configurações personalizáveis do módulo Usinas & Projetos.
+     */
+    public function getSettings(): JsonResponse
+    {
+        return response()->json([
+            'settings' => ProjectModuleSetting::current()->toFrontendArray(),
+        ]);
+    }
+
+    /**
+     * Atualiza as configurações do módulo Usinas & Projetos (Kanban, marcos padrão, listas e exibição do card).
+     */
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'kanban_columns' => ['required', 'array', 'min:1', 'max:12'],
+            'kanban_columns.*.id' => ['nullable', 'string', 'max:60'],
+            'kanban_columns.*.title' => ['required', 'string', 'max:60'],
+            'kanban_columns.*.subtitle' => ['nullable', 'string', 'max:120'],
+            'kanban_columns.*.color' => ['required', 'string', Rule::in(ProjectModuleSetting::ALLOWED_COLORS)],
+            'kanban_columns.*.progress_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'default_checklist' => ['present', 'array', 'max:50'],
+            'default_checklist.*.id' => ['nullable', 'integer', 'min:1'],
+            'default_checklist.*.title' => ['required', 'string', 'max:255'],
+            'default_checklist.*.stage' => ['nullable', 'string', 'max:60'],
+            'homologation_stages' => ['required', 'array', 'min:1', 'max:30'],
+            'homologation_stages.*' => ['required', 'string', 'max:100'],
+            'distributors' => ['present', 'array', 'max:60'],
+            'distributors.*' => ['required', 'string', 'max:120'],
+            'field_teams' => ['present', 'array', 'max:60'],
+            'field_teams.*' => ['required', 'string', 'max:120'],
+            'installation_types' => ['required', 'array', 'min:1', 'max:30'],
+            'installation_types.*' => ['required', 'string', 'max:100'],
+            'attachment_categories' => ['required', 'array', 'min:1', 'max:30'],
+            'attachment_categories.*' => ['required', 'string', 'max:80'],
+            'card_display' => ['required', 'array'],
+            'card_display.show_uc' => ['required', 'boolean'],
+            'card_display.show_engineer' => ['required', 'boolean'],
+            'card_display.show_location' => ['required', 'boolean'],
+            'card_display.show_progress' => ['required', 'boolean'],
+            'card_display.show_distributor' => ['required', 'boolean'],
+            'card_display.show_field_team' => ['required', 'boolean'],
+            'column_renames' => ['nullable', 'array'],
+            'column_renames.*' => ['string', 'max:60'],
+            'column_reassignments' => ['nullable', 'array'],
+            'column_reassignments.*' => ['string', 'max:60'],
+        ]);
+
+        $normalizedColumns = [];
+        $seenTitles = [];
+        foreach ($validated['kanban_columns'] as $col) {
+            $title = trim((string) $col['title']);
+            $key = mb_strtolower($title);
+            if ($title === '' || isset($seenTitles[$key])) {
+                abort(422, 'Cada coluna do Kanban deve ter um nome único e não vazio.');
+            }
+            $seenTitles[$key] = true;
+            $normalizedColumns[] = [
+                'id' => $title,
+                'title' => $title,
+                'subtitle' => trim((string) ($col['subtitle'] ?? '')),
+                'color' => (string) $col['color'],
+                'progress_percentage' => isset($col['progress_percentage'])
+                    ? max(0, min(100, (int) $col['progress_percentage']))
+                    : 50,
+            ];
+        }
+
+        $validColumnTitles = array_column($normalizedColumns, 'title');
+
+        $normalizedChecklist = [];
+        $milestoneIndex = 1;
+        foreach ($validated['default_checklist'] as $item) {
+            $title = trim((string) $item['title']);
+            if ($title === '') {
+                continue;
+            }
+            $stage = trim((string) ($item['stage'] ?? 'Geral'));
+            $normalizedChecklist[] = [
+                'id' => $milestoneIndex++,
+                'title' => $title,
+                'stage' => $stage !== '' ? $stage : 'Geral',
+            ];
+        }
+
+        $cleanList = static function (array $entries): array {
+            $result = [];
+            $seen = [];
+            foreach ($entries as $entry) {
+                $trimmed = trim((string) $entry);
+                $lower = mb_strtolower($trimmed);
+                if ($trimmed === '' || isset($seen[$lower])) {
+                    continue;
+                }
+                $seen[$lower] = true;
+                $result[] = $trimmed;
+            }
+
+            return $result;
+        };
+
+        $settings = DB::transaction(function () use (
+            $request,
+            $validated,
+            $normalizedColumns,
+            $validColumnTitles,
+            $normalizedChecklist,
+            $cleanList
+        ): ProjectModuleSetting {
+            $renames = is_array($validated['column_renames'] ?? null) ? $validated['column_renames'] : [];
+            foreach ($renames as $oldTitle => $newTitle) {
+                $old = trim((string) $oldTitle);
+                $new = trim((string) $newTitle);
+                if ($old !== '' && $new !== '' && $old !== $new && in_array($new, $validColumnTitles, true)) {
+                    Project::where('status', $old)->update(['status' => $new]);
+                }
+            }
+
+            $reassignments = is_array($validated['column_reassignments'] ?? null) ? $validated['column_reassignments'] : [];
+            foreach ($reassignments as $deletedTitle => $targetTitle) {
+                $deleted = trim((string) $deletedTitle);
+                $target = trim((string) $targetTitle);
+                if ($deleted !== '' && $target !== '' && in_array($target, $validColumnTitles, true)) {
+                    Project::where('status', $deleted)->update(['status' => $target]);
+                }
+            }
+
+            $record = ProjectModuleSetting::current();
+            $record->fill([
+                'kanban_columns' => $normalizedColumns,
+                'default_checklist' => $normalizedChecklist,
+                'homologation_stages' => $cleanList($validated['homologation_stages']),
+                'distributors' => $cleanList($validated['distributors']),
+                'field_teams' => $cleanList($validated['field_teams']),
+                'installation_types' => $cleanList($validated['installation_types']),
+                'attachment_categories' => $cleanList($validated['attachment_categories']),
+                'card_display' => [
+                    'show_uc' => (bool) $validated['card_display']['show_uc'],
+                    'show_engineer' => (bool) $validated['card_display']['show_engineer'],
+                    'show_location' => (bool) $validated['card_display']['show_location'],
+                    'show_progress' => (bool) $validated['card_display']['show_progress'],
+                    'show_distributor' => (bool) $validated['card_display']['show_distributor'],
+                    'show_field_team' => (bool) $validated['card_display']['show_field_team'],
+                ],
+                'updated_by' => $request->user()?->id,
+            ]);
+            $record->save();
+
+            return $record;
+        });
+
+        $projects = Project::query()
+            ->with(self::PROJECT_RELATIONS)
+            ->latest()
+            ->get()
+            ->map(fn (Project $project): array => $this->serializeProject($project))
+            ->values();
+
+        return response()->json([
+            'message' => 'Configurações de Usinas & Projetos salvas com sucesso.',
+            'settings' => $settings->toFrontendArray(),
+            'projects' => $projects,
         ]);
     }
 
@@ -49,7 +231,7 @@ class ProjectController extends Controller
     public function index(Request $request): Response|JsonResponse
     {
         $user = $request->user();
-        $query = Project::with(['responsibleEngineer', 'approvedProposal', 'attachments.uploader'])->latest();
+        $query = Project::with([...self::PROJECT_RELATIONS, 'approvedProposal'])->latest();
 
         $allProjects = $query->get()->all();
         $visibleProjects = $user
@@ -68,7 +250,7 @@ class ProjectController extends Controller
     }
 
     /**
-     * Criação de nova usina/projeto.
+     * Criação de nova usina/projeto com registro inicial no histórico.
      */
     public function store(Request $request): JsonResponse
     {
@@ -76,6 +258,7 @@ class ProjectController extends Controller
             'code' => ['nullable', 'string', 'max:60', 'unique:projects,code'],
             'client_name' => ['required', 'string', 'max:255'],
             'consumer_unit_code' => ['nullable', 'string', 'max:100'],
+            'responsible_engineer_name' => ['nullable', 'string', 'max:255'],
             'power_kwp' => ['nullable', 'numeric', 'min:0'],
             'status' => ['nullable', 'string', 'max:60'],
             'address' => ['nullable', 'string', 'max:255'],
@@ -104,37 +287,62 @@ class ProjectController extends Controller
             }
         }
 
+        $typedEngineer = isset($validated['responsible_engineer_name'])
+            ? trim((string) $validated['responsible_engineer_name'])
+            : '';
+
+        $moduleSettings = ProjectModuleSetting::current();
+        $frontendSettings = $moduleSettings->toFrontendArray();
+        $defaultStatus = (string) ($frontendSettings['kanban_columns'][0]['title'] ?? 'Engenharia');
+        $defaultHomologationStage = (string) ($frontendSettings['homologation_stages'][0] ?? 'Não Iniciada');
+
+        $initialChecklist = array_key_exists('checklist', $validated) && is_array($validated['checklist'])
+            ? $validated['checklist']
+            : $moduleSettings->buildInitialChecklist();
+
         $project = Project::create([
             'code' => $code,
             'client_name' => $validated['client_name'],
             'consumer_unit_code' => $validated['consumer_unit_code'] ?? null,
             'responsible_engineer_id' => $request->user()?->id,
+            'responsible_engineer_name' => $typedEngineer !== '' ? $typedEngineer : null,
             'power_kwp' => (float) ($validated['power_kwp'] ?? 0),
-            'status' => $validated['status'] ?? 'Engenharia',
+            'status' => $validated['status'] ?? $defaultStatus,
             'address' => $validated['address'] ?? null,
             'city' => $validated['city'] ?? null,
-            'state' => isset($validated['state']) ? strtoupper($validated['state']) : 'SP',
+            'state' => isset($validated['state']) ? strtoupper($validated['state']) : 'MG',
             'distributor' => $validated['distributor'] ?? null,
             'installation_type' => $validated['installation_type'] ?? null,
             'inverter_spec' => $validated['inverter_spec'] ?? null,
             'module_spec' => $validated['module_spec'] ?? null,
             'homologation_protocol' => $validated['homologation_protocol'] ?? null,
-            'homologation_stage' => $validated['homologation_stage'] ?? 'ART & Memorial',
+            'homologation_stage' => $validated['homologation_stage'] ?? $defaultHomologationStage,
             'field_team' => $validated['field_team'] ?? null,
             'scheduled_start' => $validated['scheduled_start'] ?? null,
             'expected_delivery' => $validated['expected_delivery'] ?? null,
-            'notes' => $validated['notes'] ?? null,
-            'checklist' => $validated['checklist'] ?? null,
+            'notes' => RichTextSanitizer::sanitize($validated['notes'] ?? null),
+            'checklist' => $initialChecklist,
+        ]);
+
+        $engineerSuffix = $typedEngineer !== ''
+            ? " (Eng. responsável: {$typedEngineer})."
+            : '.';
+
+        ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'system',
+            'description' => "Usina {$project->code} cadastrada na etapa {$project->status}{$engineerSuffix}",
         ]);
 
         return response()->json([
             'message' => 'Usina cadastrada com sucesso.',
-            'project' => $this->serializeProject($project->fresh(['responsibleEngineer', 'attachments.uploader', 'auditLogs.user'])),
+            'project' => $this->serializeProject($project->fresh(self::PROJECT_RELATIONS)),
         ], 201);
     }
 
     /**
-     * Atualização de dados técnicos, cronograma, checklist ou notas da usina.
+     * Atualização de dados técnicos, cronograma, checklist ou notas da usina com registro automático no histórico.
      */
     public function update(Request $request, Project $project): JsonResponse
     {
@@ -142,6 +350,7 @@ class ProjectController extends Controller
             'code' => ['sometimes', 'string', 'max:60', 'unique:projects,code,'.$project->id],
             'client_name' => ['sometimes', 'required', 'string', 'max:255'],
             'consumer_unit_code' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'responsible_engineer_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'power_kwp' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'status' => ['sometimes', 'string', 'max:60'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -161,11 +370,51 @@ class ProjectController extends Controller
         ]);
 
         if (isset($validated['state']) && is_string($validated['state'])) {
-            $validated['state'] = strtoupper($validated['state']);
+            $validated['state'] = strtoupper(trim($validated['state']));
         }
+
+        if (array_key_exists('responsible_engineer_name', $validated)) {
+            $trimmedEngineer = trim((string) ($validated['responsible_engineer_name'] ?? ''));
+            $validated['responsible_engineer_name'] = $trimmedEngineer !== '' ? $trimmedEngineer : null;
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $validated['notes'] = RichTextSanitizer::sanitize(
+                is_string($validated['notes']) ? $validated['notes'] : null
+            );
+        }
+
+        $project->loadMissing('responsibleEngineer');
+        $originalEngineerName = filled($project->responsible_engineer_name)
+            ? (string) $project->responsible_engineer_name
+            : (string) ($project->responsibleEngineer?->name ?? '');
+
+        $original = [
+            'code' => (string) ($project->code ?? ''),
+            'client_name' => (string) ($project->client_name ?? ''),
+            'consumer_unit_code' => (string) ($project->consumer_unit_code ?? ''),
+            'responsible_engineer_name' => $originalEngineerName,
+            'power_kwp' => (float) $project->power_kwp,
+            'status' => (string) ($project->status ?? ''),
+            'address' => (string) ($project->address ?? ''),
+            'city' => (string) ($project->city ?? ''),
+            'state' => (string) ($project->state ?? ''),
+            'distributor' => (string) ($project->distributor ?? ''),
+            'installation_type' => (string) ($project->installation_type ?? ''),
+            'inverter_spec' => (string) ($project->inverter_spec ?? ''),
+            'module_spec' => (string) ($project->module_spec ?? ''),
+            'homologation_protocol' => (string) ($project->homologation_protocol ?? ''),
+            'homologation_stage' => (string) ($project->homologation_stage ?? ''),
+            'field_team' => (string) ($project->field_team ?? ''),
+            'scheduled_start' => $project->scheduled_start?->format('Y-m-d') ?? '',
+            'expected_delivery' => $project->expected_delivery?->format('Y-m-d') ?? '',
+            'notes' => (string) ($project->notes ?? ''),
+            'checklist' => is_array($project->checklist) ? $project->checklist : [],
+        ];
 
         $previousStatus = $project->status;
         $project->update($validated);
+        $project->refresh();
 
         if (isset($validated['status']) && $validated['status'] !== $previousStatus) {
             ProjectAuditLog::create([
@@ -177,9 +426,11 @@ class ProjectController extends Controller
             ]);
         }
 
+        $this->recordUpdateActivities($project, $original, $validated, $request->user()?->id);
+
         return response()->json([
             'message' => 'Usina atualizada com sucesso.',
-            'project' => $this->serializeProject($project->fresh(['responsibleEngineer', 'attachments.uploader', 'auditLogs.user'])),
+            'project' => $this->serializeProject($project->fresh(self::PROJECT_RELATIONS)),
         ]);
     }
 
@@ -194,7 +445,7 @@ class ProjectController extends Controller
             abort(403, 'Acesso não autorizado para esta usina.');
         }
 
-        $project->load(['responsibleEngineer', 'approvedProposal', 'auditLogs.user', 'attachments.uploader']);
+        $project->load([...self::PROJECT_RELATIONS, 'approvedProposal']);
 
         if ($request->wantsJson()) {
             return response()->json($this->serializeProject($project));
@@ -221,6 +472,8 @@ class ProjectController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $previousStatus = $project->status;
+
         if ($user) {
             $result = $this->transitionService->transitionStatus(
                 $project,
@@ -229,25 +482,64 @@ class ProjectController extends Controller
                 $validated['notes'] ?? ''
             );
         } else {
-            $previous = $project->status;
             $project->update(['status' => $validated['status']]);
             ProjectAuditLog::create([
                 'project_id' => $project->id,
-                'previous_status' => $previous,
+                'previous_status' => $previousStatus,
                 'new_status' => $validated['status'],
                 'notes' => $validated['notes'] ?? '',
             ]);
             $result = [
                 'project_id' => $project->id,
-                'previous_status' => $previous,
+                'previous_status' => $previousStatus,
                 'new_status' => $validated['status'],
             ];
         }
 
+        if ($previousStatus !== $validated['status']) {
+            $noteText = trim((string) ($validated['notes'] ?? ''));
+            $description = "Etapa alterada de {$previousStatus} para {$validated['status']}.";
+            if ($noteText !== '') {
+                $description .= " Observação: {$noteText}";
+            }
+
+            ProjectActivity::create([
+                'project_id' => $project->id,
+                'user_id' => $request->user()?->id,
+                'type' => 'stage_change',
+                'description' => $description,
+            ]);
+        }
+
         return response()->json([
             ...$result,
-            'project' => $this->serializeProject($project->fresh(['responsibleEngineer', 'attachments.uploader', 'auditLogs.user'])),
+            'project' => $this->serializeProject($project->fresh(self::PROJECT_RELATIONS)),
         ]);
+    }
+
+    /**
+     * Registra uma ocorrência ou avanço manual no histórico da usina.
+     */
+    public function storeActivity(Request $request, Project $project): JsonResponse
+    {
+        $validated = $request->validate([
+            'description' => ['required', 'string', 'max:2000'],
+            'type' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $activity = ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => $validated['type'] ?? 'note',
+            'description' => trim($validated['description']),
+        ]);
+
+        $activity->load('user');
+
+        return response()->json([
+            'message' => 'Ocorrência registrada com sucesso.',
+            'activity' => $this->serializeActivity($activity),
+        ], 201);
     }
 
     /**
@@ -276,11 +568,20 @@ class ProjectController extends Controller
             'storage_path' => $stored['path'],
         ]);
 
+        $activity = ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'attachment',
+            'description' => "Anexo enviado ({$attachment->name}).",
+        ]);
+
         $attachment->load('uploader');
+        $activity->load('user');
 
         return response()->json([
             'message' => 'Anexo da usina salvo com sucesso.',
             'attachment' => $this->serializeAttachment($attachment),
+            'activity' => $this->serializeActivity($activity),
         ], 201);
     }
 
@@ -348,11 +649,20 @@ class ProjectController extends Controller
             'storage_path' => $validated['storage_path'],
         ]);
 
+        $activity = ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'attachment',
+            'description' => "Anexo enviado ({$attachment->name}).",
+        ]);
+
         $attachment->load('uploader');
+        $activity->load('user');
 
         return response()->json([
             'message' => 'Anexo da usina salvo com sucesso.',
             'attachment' => $this->serializeAttachment($attachment),
+            'activity' => $this->serializeActivity($activity),
         ], 201);
     }
 
@@ -380,18 +690,244 @@ class ProjectController extends Controller
     /**
      * Remoção de anexo da usina no R2 e banco de dados.
      */
-    public function deleteAttachment(Project $project, ProjectAttachment $attachment): JsonResponse
+    public function deleteAttachment(Request $request, Project $project, ProjectAttachment $attachment): JsonResponse
     {
         if ((int) $attachment->project_id !== (int) $project->id) {
             abort(404);
         }
 
+        $attachmentName = $attachment->name;
+
         $this->r2Storage->delete($attachment->storage_disk, $attachment->storage_path);
         $attachment->delete();
 
+        $activity = ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'attachment',
+            'description' => "Anexo removido ({$attachmentName}).",
+        ]);
+        $activity->load('user');
+
         return response()->json([
             'message' => 'Anexo removido com sucesso.',
+            'activity' => $this->serializeActivity($activity),
         ]);
+    }
+
+    /**
+     * Registra automaticamente entradas reais no histórico quando campos do projeto mudam.
+     *
+     * @param  array<string, mixed>  $original
+     * @param  array<string, mixed>  $validated
+     */
+    protected function recordUpdateActivities(
+        Project $project,
+        array $original,
+        array $validated,
+        ?int $userId
+    ): void {
+        if (array_key_exists('status', $validated) && (string) $original['status'] !== (string) $project->status) {
+            ProjectActivity::create([
+                'project_id' => $project->id,
+                'user_id' => $userId,
+                'type' => 'stage_change',
+                'description' => "Etapa alterada de {$original['status']} para {$project->status}.",
+            ]);
+        }
+
+        $changes = [];
+
+        $cityChanged = array_key_exists('city', $validated)
+            && trim((string) $original['city']) !== trim((string) ($project->city ?? ''));
+        $stateChanged = array_key_exists('state', $validated)
+            && trim((string) $original['state']) !== trim((string) ($project->state ?? ''));
+
+        if ($cityChanged || $stateChanged) {
+            $oldLoc = trim(implode('/', array_filter([(string) $original['city'], (string) $original['state']])));
+            $newLoc = trim(implode('/', array_filter([(string) ($project->city ?? ''), (string) ($project->state ?? '')])));
+            $changes[] = $oldLoc !== ''
+                ? "Localização alterada de {$oldLoc} para {$newLoc}."
+                : "Localização definida para {$newLoc}.";
+        }
+
+        if (array_key_exists('power_kwp', $validated) && abs((float) $original['power_kwp'] - (float) $project->power_kwp) > 0.001) {
+            $oldFormatted = number_format((float) $original['power_kwp'], 1, ',', '.').' kWp';
+            $newFormatted = number_format((float) $project->power_kwp, 1, ',', '.').' kWp';
+            $changes[] = (float) $original['power_kwp'] > 0
+                ? "Potência alterada de {$oldFormatted} para {$newFormatted}."
+                : "Potência definida para {$newFormatted}.";
+        }
+
+        if (array_key_exists('responsible_engineer_name', $validated)) {
+            $oldEng = trim((string) ($original['responsible_engineer_name'] ?? ''));
+            $newEng = trim((string) ($project->responsible_engineer_name ?? ''));
+            if ($oldEng !== $newEng) {
+                if ($oldEng === '' && $newEng !== '') {
+                    $changes[] = "Engenheiro responsável definido como \"{$newEng}\".";
+                } elseif ($oldEng !== '' && $newEng === '') {
+                    $changes[] = "Engenheiro responsável removido (era \"{$oldEng}\").";
+                } else {
+                    $changes[] = "Engenheiro responsável alterado de \"{$oldEng}\" para \"{$newEng}\".";
+                }
+            }
+        }
+
+        $textFieldLabels = [
+            'client_name' => ['Nome da usina', false],
+            'code' => ['Código da usina', false],
+            'consumer_unit_code' => ['Unidade consumidora (UC)', true],
+            'address' => ['Endereço', false],
+            'distributor' => ['Distribuidora', true],
+            'installation_type' => ['Tipo de instalação', false],
+            'inverter_spec' => ['Inversor', false],
+            'module_spec' => ['Módulos', false],
+            'homologation_protocol' => ['Protocolo de homologação', false],
+            'homologation_stage' => ['Etapa de homologação', true],
+            'field_team' => ['Equipe de campo', true],
+        ];
+
+        foreach ($textFieldLabels as $field => [$label, $isFeminine]) {
+            if (! array_key_exists($field, $validated)) {
+                continue;
+            }
+
+            $oldVal = trim((string) ($original[$field] ?? ''));
+            $newVal = trim((string) ($project->{$field} ?? ''));
+
+            if ($oldVal === $newVal) {
+                continue;
+            }
+
+            $definedVerb = $isFeminine ? 'definida' : 'definido';
+            $removedVerb = $isFeminine ? 'removida' : 'removido';
+            $changedVerb = $isFeminine ? 'alterada' : 'alterado';
+
+            if ($oldVal === '' && $newVal !== '') {
+                $changes[] = "{$label} {$definedVerb} como \"{$newVal}\".";
+            } elseif ($oldVal !== '' && $newVal === '') {
+                $changes[] = "{$label} {$removedVerb} (era \"{$oldVal}\").";
+            } else {
+                $changes[] = "{$label} {$changedVerb} de \"{$oldVal}\" para \"{$newVal}\".";
+            }
+        }
+
+        $dateFieldLabels = [
+            'scheduled_start' => 'Início previsto',
+            'expected_delivery' => 'Entrega prevista',
+        ];
+
+        foreach ($dateFieldLabels as $field => $label) {
+            if (! array_key_exists($field, $validated)) {
+                continue;
+            }
+
+            $oldDate = (string) ($original[$field] ?? '');
+            $newDate = $project->{$field}?->format('Y-m-d') ?? '';
+
+            if ($oldDate === $newDate) {
+                continue;
+            }
+
+            $formatDate = static fn (string $iso): string => $iso !== ''
+                ? date('d/m/Y', strtotime($iso))
+                : '';
+
+            if ($oldDate === '' && $newDate !== '') {
+                $changes[] = "{$label} definido para {$formatDate($newDate)}.";
+            } elseif ($oldDate !== '' && $newDate === '') {
+                $changes[] = "{$label} removido (era {$formatDate($oldDate)}).";
+            } else {
+                $changes[] = "{$label} alterado de {$formatDate($oldDate)} para {$formatDate($newDate)}.";
+            }
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $oldNotes = trim((string) ($original['notes'] ?? ''));
+            $newNotes = trim((string) ($project->notes ?? ''));
+
+            if ($oldNotes !== $newNotes) {
+                $changes[] = $newNotes === ''
+                    ? 'Notas técnicas removidas.'
+                    : ($oldNotes === ''
+                        ? 'Notas técnicas adicionadas.'
+                        : 'Notas técnicas atualizadas.');
+            }
+        }
+
+        if (array_key_exists('checklist', $validated) && is_array($project->checklist)) {
+            $oldMap = [];
+            foreach ($original['checklist'] as $item) {
+                if (is_array($item) && isset($item['id'])) {
+                    $oldMap[(string) $item['id']] = [
+                        'done' => (bool) ($item['done'] ?? false),
+                        'title' => trim((string) ($item['title'] ?? '')),
+                    ];
+                }
+            }
+
+            $newMap = [];
+            $addedTitles = [];
+            $removedTitles = [];
+            $completedTitles = [];
+            $reopenedTitles = [];
+
+            foreach ($project->checklist as $item) {
+                if (! is_array($item) || ! isset($item['id'])) {
+                    continue;
+                }
+                $key = (string) $item['id'];
+                $title = trim((string) ($item['title'] ?? "Marco #{$key}"));
+                $nowDone = (bool) ($item['done'] ?? false);
+                $newMap[$key] = true;
+
+                if (! isset($oldMap[$key])) {
+                    $addedTitles[] = "\"{$title}\"";
+
+                    continue;
+                }
+
+                if ($oldMap[$key]['done'] !== $nowDone) {
+                    if ($nowDone) {
+                        $completedTitles[] = "\"{$title}\"";
+                    } else {
+                        $reopenedTitles[] = "\"{$title}\"";
+                    }
+                }
+            }
+
+            foreach ($oldMap as $key => $oldItem) {
+                if (! isset($newMap[$key])) {
+                    $removedTitle = $oldItem['title'] !== '' ? $oldItem['title'] : "Marco #{$key}";
+                    $removedTitles[] = "\"{$removedTitle}\"";
+                }
+            }
+
+            if ($addedTitles !== []) {
+                $changes[] = 'Marco(s) adicionado(s): '.implode(', ', $addedTitles).'.';
+            }
+
+            if ($removedTitles !== []) {
+                $changes[] = 'Marco(s) removido(s): '.implode(', ', $removedTitles).'.';
+            }
+
+            if ($completedTitles !== []) {
+                $changes[] = 'Marco(s) concluído(s): '.implode(', ', $completedTitles).'.';
+            }
+
+            if ($reopenedTitles !== []) {
+                $changes[] = 'Marco(s) reaberto(s): '.implode(', ', $reopenedTitles).'.';
+            }
+        }
+
+        if ($changes !== []) {
+            ProjectActivity::create([
+                'project_id' => $project->id,
+                'user_id' => $userId,
+                'type' => 'edit',
+                'description' => implode(' ', $changes),
+            ]);
+        }
     }
 
     /**
@@ -399,6 +935,30 @@ class ProjectController extends Controller
      */
     protected function serializeProject(Project $project): array
     {
+        $engineerName = filled($project->responsible_engineer_name)
+            ? (string) $project->responsible_engineer_name
+            : ($project->responsibleEngineer?->name ?? null);
+
+        $activities = $project->activities
+            ->map(fn (ProjectActivity $activity): array => $this->serializeActivity($activity))
+            ->values()
+            ->all();
+
+        if ($activities === [] && $project->auditLogs->isNotEmpty()) {
+            $activities = $project->auditLogs
+                ->map(fn (ProjectAuditLog $log): array => [
+                    'id' => $log->id,
+                    'type' => 'stage_change',
+                    'description' => "Etapa alterada de {$log->previous_status} para {$log->new_status}."
+                        .(filled($log->notes) ? " {$log->notes}" : ''),
+                    'author' => $log->user?->name ?? 'Engenharia',
+                    'created_at' => $log->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
+                    'created_at_iso' => $log->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                ])
+                ->values()
+                ->all();
+        }
+
         return [
             'id' => $project->id,
             'code' => $project->code,
@@ -406,11 +966,12 @@ class ProjectController extends Controller
             'consumer_unit_code' => $project->consumer_unit_code ?? '',
             'power_kwp' => (float) $project->power_kwp,
             'status' => $project->status,
-            'responsible_engineer' => $project->responsibleEngineer ? [
-                'id' => $project->responsibleEngineer->id,
-                'name' => $project->responsibleEngineer->name,
+            'responsible_engineer' => $engineerName !== null ? [
+                'id' => $project->responsible_engineer_id ?? 0,
+                'name' => $engineerName,
             ] : null,
             'responsible_engineer_id' => $project->responsible_engineer_id,
+            'responsible_engineer_name' => $engineerName ?? '',
             'city' => $project->city ?? '',
             'state' => $project->state ?? '',
             'address' => $project->address ?? '',
@@ -429,7 +990,23 @@ class ProjectController extends Controller
                 ->map(fn (ProjectAttachment $att): array => $this->serializeAttachment($att))
                 ->values()
                 ->all(),
+            'activities' => $activities,
             'created_at' => $project->created_at?->format('Y-m-d') ?? now()->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function serializeActivity(ProjectActivity $activity, string $defaultAuthor = 'Engenharia'): array
+    {
+        return [
+            'id' => $activity->id,
+            'type' => $activity->type,
+            'description' => $activity->description,
+            'author' => $activity->user?->name ?? $defaultAuthor,
+            'created_at' => $activity->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
+            'created_at_iso' => $activity->created_at?->toIso8601String() ?? now()->toIso8601String(),
         ];
     }
 

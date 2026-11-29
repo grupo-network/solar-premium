@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
 import { ProjectFolderCard } from './ProjectFolderCard';
 import { ProjectDetailSheet } from './ProjectDetailSheet';
+import { ProjectSettingsSheet } from './ProjectSettingsSheet';
 import {
     Table,
     TableBody,
@@ -17,8 +18,11 @@ import {
 } from '@/components/ui/table';
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -33,66 +37,35 @@ import {
     Zap,
     Search,
     ChevronDown,
+    Filter,
     HardHat,
     Plus,
     FileCheck,
     ArrowRight,
+    Settings,
 } from 'lucide-react';
 import { SolarPanel } from '@/components/icons/solar-panel';
+import {
+    DEFAULT_PROJECT_SETTINGS,
+    getKanbanColorVisual,
+    type ProjectActivityItem,
+    type ProjectAttachment,
+    type ProjectItem,
+    type ProjectMilestoneItem,
+    type ProjectModuleSettings,
+} from '@/types/projects';
 
-export interface ProjectAttachment {
-    id: number;
-    name: string;
-    size: number;
-    type: string;
-    category: 'Projeto / ART' | 'Memorial / Parecer' | 'Foto de Obra / RDO' | 'NF / Equipamento' | 'Outro';
-    uploaded_at: string;
-    uploaded_by: string;
-    url?: string;
-}
-
-export interface ProjectMilestoneItem {
-    id: number;
-    title: string;
-    stage: string;
-    done: boolean;
-}
-
-export interface ProjectItem {
-    id: number;
-    code: string;
-    client_name: string;
-    consumer_unit_code?: string;
-    power_kwp: number;
-    status: string;
-    responsible_engineer?: { id: number; name: string };
-    responsible_engineer_id?: number;
-    city?: string;
-    state?: string;
-    address?: string;
-    distributor?: string;
-    installation_type?: 'Solo' | 'Telhado Cerâmico' | 'Telhado Metálico' | 'Fibrocimento' | 'Carport' | '';
-    inverter_spec?: string;
-    module_spec?: string;
-    homologation_protocol?: string;
-    homologation_stage?:
-        | 'Não Iniciada'
-        | 'ART & Memorial'
-        | 'Aguardando Parecer'
-        | 'Parecer Aprovado'
-        | 'Vistoria Solicitada'
-        | 'Conectado ao Grid';
-    field_team?: string;
-    scheduled_start?: string;
-    expected_delivery?: string;
-    notes?: string;
-    checklist?: ProjectMilestoneItem[];
-    attachments?: ProjectAttachment[];
-    created_at?: string;
-}
+export type {
+    ProjectActivityItem,
+    ProjectAttachment,
+    ProjectItem,
+    ProjectMilestoneItem,
+    ProjectModuleSettings,
+};
 
 interface ProjectDataGridProps {
     projects?: ProjectItem[];
+    projectSettings?: ProjectModuleSettings;
     currentUserId?: number;
     currentUserRole?: string;
     onStatusChange?: (projectId: number, newStatus: string) => void;
@@ -198,102 +171,89 @@ const DEFAULT_PROJECTS: ProjectItem[] = [
     },
 ];
 
-const MACRO_STATUSES = [
-    'Engenharia',
-    'Em Obra',
-    'Concluído',
-    'Pós-Venda',
-];
+const BRAZIL_STATES = [
+    'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO',
+    'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+    'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+] as const;
 
-function normalizeProjectStatus(status: string): string {
+function normalizeProjectStatus(status: string, validStatuses: string[]): string {
+    if (validStatuses.includes(status)) {
+        return status;
+    }
+
     switch (status) {
         case 'Engenharia':
         case 'Em Engenharia':
         case 'Em Homologacao':
         case 'Em Suprimentos':
-            return 'Engenharia';
+            return validStatuses.includes('Engenharia') ? 'Engenharia' : (validStatuses[0] ?? 'Engenharia');
         case 'Em Obra':
         case 'Comissionamento':
-            return 'Em Obra';
+            return validStatuses.includes('Em Obra') ? 'Em Obra' : (validStatuses[0] ?? 'Em Obra');
         case 'Concluído':
         case 'Concluido':
-            return 'Concluído';
+            return validStatuses.includes('Concluído') ? 'Concluído' : (validStatuses[0] ?? 'Concluído');
         case 'Pós-Venda':
         case 'Pos-Venda':
-            return 'Pós-Venda';
+            return validStatuses.includes('Pós-Venda') ? 'Pós-Venda' : (validStatuses[0] ?? 'Pós-Venda');
         default:
-            return 'Engenharia';
+            return validStatuses[0] ?? status;
     }
 }
 
-interface KanbanColumnConfig {
-    id: string;
-    title: string;
-    subtitle: string;
-    dotColor: string;
-    glowClass?: string;
-    progressPercentage: number;
-}
-
-const KANBAN_COLUMNS: KanbanColumnConfig[] = [
-    {
-        id: 'Engenharia',
-        title: 'Engenharia',
-        subtitle: 'Projetos & Homologação',
-        dotColor: 'bg-secondary',
-        progressPercentage: 25,
-    },
-    {
-        id: 'Em Obra',
-        title: 'Em Obra',
-        subtitle: 'Montagem & Canteiro',
-        dotColor: 'bg-primary-container',
-        glowClass: 'shadow-[0_0_8px_#ff6400]',
-        progressPercentage: 65,
-    },
-    {
-        id: 'Concluído',
-        title: 'Concluído',
-        subtitle: 'Operando no Grid',
-        dotColor: 'bg-emerald-400',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
-        progressPercentage: 100,
-    },
-    {
-        id: 'Pós-Venda',
-        title: 'Pós-Venda',
-        subtitle: 'O&M & Garantia',
-        dotColor: 'bg-tertiary',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
-        progressPercentage: 100,
-    },
-];
-
 export function ProjectDataGrid({
     projects = DEFAULT_PROJECTS,
+    projectSettings,
     currentUserId,
     currentUserRole = 'engineer',
     onStatusChange,
     onSelectProject,
 }: ProjectDataGridProps) {
+    const [moduleSettings, setModuleSettings] = useState<ProjectModuleSettings>(
+        () => projectSettings ?? DEFAULT_PROJECT_SETTINGS,
+    );
+    const kanbanColumns = moduleSettings.kanban_columns;
+    const macroStatuses = useMemo(
+        () => kanbanColumns.map((col) => col.title),
+        [kanbanColumns],
+    );
+
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('todos');
+    const [selectedListFilters, setSelectedListFilters] = useState<string[]>([]);
     const [viewMode, setViewMode] = useState<ViewMode>('kanban');
     const [localProjects, setLocalProjects] = useState<ProjectItem[]>(() =>
-        projects.map((p) => ({ ...p, status: normalizeProjectStatus(p.status) }))
+        projects.map((p) => ({
+            ...p,
+            status: normalizeProjectStatus(
+                p.status,
+                (projectSettings ?? DEFAULT_PROJECT_SETTINGS).kanban_columns.map((c) => c.title),
+            ),
+        })),
     );
     const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
     const [draggedProjectId, setDraggedProjectId] = useState<number | null>(null);
     const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<ProjectItem | null>(null);
     const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+    const [isSettingsSheetOpen, setIsSettingsSheetOpen] = useState(false);
 
     // Form para novo projeto
     const [newCode, setNewCode] = useState('');
     const [newClient, setNewClient] = useState('');
+    const [newEngineer, setNewEngineer] = useState('');
     const [newPower, setNewPower] = useState('');
     const [newUc, setNewUc] = useState('');
     const [newCity, setNewCity] = useState('');
-    const [newStatus, setNewStatus] = useState('Engenharia');
+    const [newState, setNewState] = useState('MG');
+    const [newStatus, setNewStatus] = useState(
+        () => (projectSettings ?? DEFAULT_PROJECT_SETTINGS).kanban_columns[0]?.title ?? 'Engenharia',
+    );
+
+    useEffect(() => {
+        if (!macroStatuses.includes(newStatus) && macroStatuses[0]) {
+            setNewStatus(macroStatuses[0]);
+        }
+    }, [macroStatuses, newStatus]);
 
     // Sincronização da barra de rolagem horizontal superior das colunas Kanban
     const topScrollRef = useRef<HTMLDivElement>(null);
@@ -327,7 +287,7 @@ export function ProjectDataGrid({
             resizeObserver.disconnect();
             window.removeEventListener('resize', updateScrollWidth);
         };
-    }, [viewMode, localProjects]);
+    }, [viewMode, localProjects, kanbanColumns]);
 
     const handleTopScroll = () => {
         if (isSyncingTopScroll.current) return;
@@ -359,7 +319,17 @@ export function ProjectDataGrid({
         return localProjects.filter((p) => p.responsible_engineer_id === currentUserId);
     }, [localProjects, currentUserId, currentUserRole]);
 
-    // Filtragem por busca e status
+    const toggleListFilter = (filterKey: string, checked: boolean) => {
+        setSelectedListFilters((prev) =>
+            checked
+                ? prev.includes(filterKey)
+                    ? prev
+                    : [...prev, filterKey]
+                : prev.filter((item) => item !== filterKey)
+        );
+    };
+
+    // Filtragem por busca (Kanban e Lista) e filtro suspenso multisseleção (apenas na Lista)
     const filteredProjects = useMemo(() => {
         return scopedProjects.filter((p) => {
             const matchesSearch =
@@ -369,12 +339,17 @@ export function ProjectDataGrid({
                 (p.consumer_unit_code && p.consumer_unit_code.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (p.responsible_engineer?.name && p.responsible_engineer.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
-            const matchesStatus =
-                selectedStatusFilter === 'todos' || p.status === selectedStatusFilter;
+            if (viewMode === 'kanban') {
+                return matchesSearch;
+            }
 
-            return matchesSearch && matchesStatus;
+            if (selectedListFilters.length === 0) {
+                return matchesSearch;
+            }
+
+            return matchesSearch && selectedListFilters.includes(p.status);
         });
-    }, [scopedProjects, searchTerm, selectedStatusFilter]);
+    }, [scopedProjects, searchTerm, viewMode, selectedListFilters]);
 
     // Métricas KPI
     const metrics = useMemo(() => {
@@ -408,12 +383,15 @@ export function ProjectDataGrid({
             if (res.ok) {
                 const json = await res.json();
                 if (json.project) {
+                    const normalized: ProjectItem = {
+                        ...json.project,
+                        status: normalizeProjectStatus(json.project.status, macroStatuses),
+                    };
                     setLocalProjects((prev) =>
-                        prev.map((p) =>
-                            p.id === projectId
-                                ? { ...json.project, status: normalizeProjectStatus(json.project.status) }
-                                : p
-                        )
+                        prev.map((p) => (p.id === projectId ? normalized : p))
+                    );
+                    setSelectedProjectForDetail((prev) =>
+                        prev && prev.id === projectId ? normalized : prev
                     );
                 }
             }
@@ -423,9 +401,9 @@ export function ProjectDataGrid({
     };
 
     const handleAdvanceStage = (project: ProjectItem) => {
-        const currentIndex = MACRO_STATUSES.indexOf(project.status);
-        if (currentIndex >= 0 && currentIndex < MACRO_STATUSES.length - 1) {
-            handleStatusTransition(project.id, MACRO_STATUSES[currentIndex + 1]);
+        const currentIndex = macroStatuses.indexOf(project.status);
+        if (currentIndex >= 0 && currentIndex < macroStatuses.length - 1) {
+            handleStatusTransition(project.id, macroStatuses[currentIndex + 1]);
         }
     };
 
@@ -435,27 +413,37 @@ export function ProjectDataGrid({
         const nextId = Math.max(...localProjects.map((p) => p.id), 0) + 1;
         const generatedCode = newCode || `USI-${String(nextId).padStart(4, '0')}`;
 
+        const typedEngineer = newEngineer.trim();
         const payload = {
             code: newCode.trim() || undefined,
             client_name: newClient.trim(),
+            responsible_engineer_name: typedEngineer || undefined,
             consumer_unit_code: newUc.trim() || undefined,
             power_kwp: parseFloat(newPower) || 45.0,
             status: newStatus,
-            city: newCity.trim() || 'São Paulo',
-            state: 'SP',
+            city: newCity.trim() || undefined,
+            state: newState || 'MG',
         };
 
         let createdItem: ProjectItem = {
             id: nextId,
             code: generatedCode,
-            client_name: newClient,
-            consumer_unit_code: newUc || undefined,
+            client_name: newClient.trim(),
+            consumer_unit_code: newUc.trim() || undefined,
             power_kwp: parseFloat(newPower) || 45.0,
             status: newStatus,
-            responsible_engineer: { id: 12, name: 'Engenharia' },
-            responsible_engineer_id: 12,
-            city: newCity || 'São Paulo',
-            state: 'SP',
+            responsible_engineer: { id: currentUserId ?? 0, name: typedEngineer || 'Engenharia' },
+            responsible_engineer_id: currentUserId ?? null,
+            responsible_engineer_name: typedEngineer,
+            city: newCity.trim() || '',
+            state: newState || 'MG',
+            checklist: moduleSettings.default_checklist.map((item, idx) => ({
+                id: idx + 1,
+                title: item.title,
+                stage: item.stage,
+                done: false,
+            })),
+            activities: [],
         };
 
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
@@ -474,7 +462,7 @@ export function ProjectDataGrid({
                 if (json.project) {
                     createdItem = {
                         ...json.project,
-                        status: normalizeProjectStatus(json.project.status),
+                        status: normalizeProjectStatus(json.project.status, macroStatuses),
                     };
                 }
             }
@@ -486,27 +474,25 @@ export function ProjectDataGrid({
         setIsNewProjectModalOpen(false);
         setNewCode('');
         setNewClient('');
+        setNewEngineer('');
         setNewPower('');
         setNewUc('');
         setNewCity('');
+        setNewState('MG');
     };
 
     const getStatusPill = (status: string) => {
-        switch (status) {
-            case 'Engenharia':
-            case 'Em Engenharia':
-                return <StatusPill status="review" label="Engenharia" />;
-            case 'Em Obra':
-                return <StatusPill status="progress" label="Em Obra" />;
-            case 'Concluído':
-            case 'Concluido':
-                return <StatusPill status="completed" label="Concluído" />;
-            case 'Pós-Venda':
-            case 'Pos-Venda':
-                return <StatusPill status="live" label="Pós-Venda" />;
-            default:
-                return <StatusPill status="neutral" label={status} />;
+        const col = kanbanColumns.find((c) => c.title === status);
+        if (col) {
+            return (
+                <StatusPill
+                    status={getKanbanColorVisual(col.color).pillStatus}
+                    label={col.title}
+                />
+            );
         }
+
+        return <StatusPill status="neutral" label={status} />;
     };
 
     const getEngineerInitials = (name?: string) => {
@@ -592,39 +578,103 @@ export function ProjectDataGrid({
                     </span>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                    {/* Quick Status Pills */}
-                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0 scrollbar-none">
-                        <button
-                            type="button"
-                            onClick={() => setSelectedStatusFilter('todos')}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                                selectedStatusFilter === 'todos'
-                                    ? 'bg-surface-container-high text-primary shadow-xs border border-primary/30'
-                                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-                            }`}
-                        >
-                            Todos ({scopedProjects.length})
-                        </button>
-                        {MACRO_STATUSES.map((status) => {
-                            const count = scopedProjects.filter((p) => p.status === status).length;
-                            const isSelected = selectedStatusFilter === status;
-                            return (
-                                <button
-                                    key={status}
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end shrink-0">
+                    {/* Filtro Suspenso Multisseleção com Checkboxes (exibido exclusivamente no modo lista) */}
+                    {viewMode === 'list' && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
                                     type="button"
-                                    onClick={() => setSelectedStatusFilter(status)}
-                                    className={`px-2 py-1 rounded-full text-[11px] font-medium transition-all whitespace-nowrap cursor-pointer ${
-                                        isSelected
-                                            ? 'bg-surface-container-high text-primary font-semibold shadow-xs border border-primary/30'
-                                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+                                    variant="outline"
+                                    size="sm"
+                                    className={`h-8 px-3 text-xs gap-2 border-border-subtle bg-surface-container hover:bg-surface-container-high ${
+                                        selectedListFilters.length > 0
+                                            ? 'border-primary/40 text-primary'
+                                            : 'text-on-surface'
                                     }`}
                                 >
-                                    {status} ({count})
-                                </button>
-                            );
-                        })}
-                    </div>
+                                    <Filter className="size-3.5 shrink-0" />
+                                    <span className="truncate max-w-[180px]">
+                                        {selectedListFilters.length === 0
+                                            ? 'Filtrar etapas'
+                                            : selectedListFilters.length === 1
+                                              ? selectedListFilters[0]
+                                              : `${selectedListFilters.length} filtros`}
+                                    </span>
+                                    <span className="px-1.5 py-0.2 rounded-full bg-surface-container-high font-mono text-[10px] text-on-surface-variant">
+                                        {filteredProjects.length}
+                                    </span>
+                                    <ChevronDown className="size-3.5 opacity-70 shrink-0" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-60">
+                                <DropdownMenuLabel className="flex items-center justify-between text-xs">
+                                    <span>Etapas da Usina</span>
+                                    {selectedListFilters.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedListFilters([])}
+                                            className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                                        >
+                                            Limpar
+                                        </button>
+                                    )}
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {kanbanColumns.map((col) => {
+                                    const count = scopedProjects.filter((p) => p.status === col.title).length;
+                                    const isChecked = selectedListFilters.includes(col.title);
+                                    const visual = getKanbanColorVisual(col.color);
+
+                                    return (
+                                        <DropdownMenuCheckboxItem
+                                            key={col.title}
+                                            checked={isChecked}
+                                            onSelect={(e) => e.preventDefault()}
+                                            onCheckedChange={(checked) =>
+                                                toggleListFilter(col.title, checked === true)
+                                            }
+                                            className="text-xs cursor-pointer"
+                                        >
+                                            <span className="flex items-center justify-between gap-2 w-full">
+                                                <span className="flex items-center gap-2 min-w-0">
+                                                    <span className={`size-2 rounded-full shrink-0 ${visual.dotClass}`} />
+                                                    <span className="truncate">{col.title}</span>
+                                                </span>
+                                                <span className="font-mono text-[11px] text-muted-foreground">
+                                                    {count}
+                                                </span>
+                                            </span>
+                                        </DropdownMenuCheckboxItem>
+                                    );
+                                })}
+                                {selectedListFilters.length > 0 && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            onSelect={() => setSelectedListFilters([])}
+                                            className="justify-center text-xs font-medium text-primary cursor-pointer"
+                                        >
+                                            Limpar seleção (mostrar todos)
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+
+                    {/* Botão de Engrenagem: Configurações do Módulo */}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setIsSettingsSheetOpen(true)}
+                        title="Configurações de Usinas & Projetos"
+                        aria-label="Configurações de Usinas e Projetos"
+                        className="size-8 border-border-subtle bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary shrink-0 cursor-pointer"
+                    >
+                        <Settings className="size-4" />
+                    </Button>
 
                     {/* View Switcher (Kanban como padrão inicial) */}
                     <ViewSwitcher
@@ -655,19 +705,20 @@ export function ProjectDataGrid({
                         className="overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
                         <div className="flex gap-3.5 min-w-[1220px] xl:min-w-0 items-start">
-                            {KANBAN_COLUMNS.map((col) => {
-                            const stageProjects = filteredProjects.filter((p) => p.status === col.id);
+                            {kanbanColumns.map((col) => {
+                            const stageProjects = filteredProjects.filter((p) => p.status === col.title);
                             const stagePower = stageProjects
                                 .reduce((acc, p) => acc + (p.power_kwp || 0), 0)
                                 .toFixed(1);
-                            const isDropTarget = dragOverColumn === col.id;
+                            const isDropTarget = dragOverColumn === col.title;
+                            const visual = getKanbanColorVisual(col.color);
 
                             return (
                                 <div
-                                    key={col.id}
+                                    key={col.title}
                                     onDragOver={(e) => {
                                         e.preventDefault();
-                                        setDragOverColumn(col.id);
+                                        setDragOverColumn(col.title);
                                     }}
                                     onDragLeave={() => setDragOverColumn(null)}
                                     onDrop={(e) => {
@@ -675,7 +726,7 @@ export function ProjectDataGrid({
                                         setDragOverColumn(null);
                                         const pId = Number(e.dataTransfer.getData('text/plain')) || draggedProjectId;
                                         if (pId) {
-                                            handleStatusTransition(pId, col.id);
+                                            handleStatusTransition(pId, col.title);
                                         }
                                     }}
                                     className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] shadow-xs transition-all duration-150 overflow-hidden ${
@@ -689,8 +740,8 @@ export function ProjectDataGrid({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-1.5 truncate">
                                                 <span
-                                                    className={`size-2 rounded-full shrink-0 ${col.dotColor} ${col.glowClass || ''} ${
-                                                        col.id === 'Em Obra' || col.id === 'Pós-Venda'
+                                                    className={`size-2 rounded-full shrink-0 ${visual.dotClass} ${visual.glowClass || ''} ${
+                                                        col.color === 'primary' || col.color === 'tertiary'
                                                             ? 'animate-pulse'
                                                             : ''
                                                     }`}
@@ -705,7 +756,9 @@ export function ProjectDataGrid({
                                         </div>
 
                                         <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
-                                            <span className="truncate text-[10px] text-on-surface-variant/70">{col.subtitle}</span>
+                                            <span className="truncate text-[10px] text-on-surface-variant/70">
+                                                {col.subtitle || 'Etapa do fluxo'}
+                                            </span>
                                             <span className="font-mono text-[10px] text-on-surface/70 font-semibold shrink-0">
                                                 {stagePower} kWp
                                             </span>
@@ -720,10 +773,10 @@ export function ProjectDataGrid({
                                             </div>
                                         ) : (
                                             stageProjects.map((project) => {
-                                                const currentIndex = MACRO_STATUSES.indexOf(project.status);
+                                                const currentIndex = macroStatuses.indexOf(project.status);
                                                 const nextStage =
-                                                    currentIndex >= 0 && currentIndex < MACRO_STATUSES.length - 1
-                                                        ? MACRO_STATUSES[currentIndex + 1]
+                                                    currentIndex >= 0 && currentIndex < macroStatuses.length - 1
+                                                        ? macroStatuses[currentIndex + 1]
                                                         : null;
 
                                                 return (
@@ -746,10 +799,11 @@ export function ProjectDataGrid({
                                                                           project.checklist.length) *
                                                                           100,
                                                                   )
-                                                                : col.progressPercentage
+                                                                : 0
                                                         }
                                                         nextStage={nextStage}
-                                                        allStatuses={MACRO_STATUSES}
+                                                        allStatuses={macroStatuses}
+                                                        cardDisplay={moduleSettings.card_display}
                                                         onOpenDetails={() => {
                                                             setSelectedProjectForDetail(project);
                                                             if (onSelectProject) onSelectProject(project);
@@ -854,7 +908,7 @@ export function ProjectDataGrid({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="bg-surface-container-high border-border-glass">
-                                                    {MACRO_STATUSES.map((status) => (
+                                                    {macroStatuses.map((status) => (
                                                         <DropdownMenuItem
                                                             key={status}
                                                             disabled={project.status === status}
@@ -882,11 +936,20 @@ export function ProjectDataGrid({
                 onOpenChange={(open) => {
                     if (!open) setSelectedProjectForDetail(null);
                 }}
-                macroStatuses={MACRO_STATUSES}
+                macroStatuses={macroStatuses}
+                settings={moduleSettings}
                 onStatusChange={(projectId, newStatus) => {
                     handleStatusTransition(projectId, newStatus);
                     setSelectedProjectForDetail((prev) =>
                         prev && prev.id === projectId ? { ...prev, status: newStatus } : prev,
+                    );
+                }}
+                onSyncProject={(synced) => {
+                    setLocalProjects((prev) =>
+                        prev.map((item) => (item.id === synced.id ? synced : item)),
+                    );
+                    setSelectedProjectForDetail((prev) =>
+                        prev && prev.id === synced.id ? synced : prev,
                     );
                 }}
                 onSaveProject={async (updated) => {
@@ -908,6 +971,10 @@ export function ProjectDataGrid({
                                 code: updated.code,
                                 client_name: updated.client_name,
                                 consumer_unit_code: updated.consumer_unit_code,
+                                responsible_engineer_name:
+                                    updated.responsible_engineer_name ??
+                                    updated.responsible_engineer?.name ??
+                                    '',
                                 power_kwp: updated.power_kwp,
                                 status: updated.status,
                                 city: updated.city,
@@ -920,8 +987,8 @@ export function ProjectDataGrid({
                                 homologation_protocol: updated.homologation_protocol,
                                 homologation_stage: updated.homologation_stage,
                                 field_team: updated.field_team,
-                                scheduled_start: updated.scheduled_start,
-                                expected_delivery: updated.expected_delivery,
+                                scheduled_start: updated.scheduled_start || null,
+                                expected_delivery: updated.expected_delivery || null,
                                 notes: updated.notes,
                                 checklist: updated.checklist,
                             }),
@@ -931,7 +998,7 @@ export function ProjectDataGrid({
                             if (json.project) {
                                 const normalized = {
                                     ...json.project,
-                                    status: normalizeProjectStatus(json.project.status),
+                                    status: normalizeProjectStatus(json.project.status, macroStatuses),
                                 };
                                 setLocalProjects((prev) =>
                                     prev.map((item) => (item.id === updated.id ? normalized : item)),
@@ -972,6 +1039,17 @@ export function ProjectDataGrid({
                             />
                         </div>
 
+                        <div>
+                            <label className="text-xs font-medium text-on-surface-variant block mb-1">
+                                Engenheiro Responsável
+                            </label>
+                            <Input
+                                placeholder="Ex: Eng. Carlos Eduardo"
+                                value={newEngineer}
+                                onChange={(e) => setNewEngineer(e.target.value)}
+                            />
+                        </div>
+
                         <div className="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label className="text-xs font-medium text-on-surface-variant block mb-1">
@@ -996,26 +1074,43 @@ export function ProjectDataGrid({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                    Unidade Consumidora (UC)
-                                </label>
-                                <Input
-                                    placeholder="Ex: UC-99112233"
-                                    value={newUc}
-                                    onChange={(e) => setNewUc(e.target.value)}
-                                />
-                            </div>
-                            <div>
+                        <div>
+                            <label className="text-xs font-medium text-on-surface-variant block mb-1">
+                                Unidade Consumidora (UC)
+                            </label>
+                            <Input
+                                placeholder="Ex: UC-99112233"
+                                value={newUc}
+                                onChange={(e) => setNewUc(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-12 gap-2.5">
+                            <div className="col-span-8">
                                 <label className="text-xs font-medium text-on-surface-variant block mb-1">
                                     Cidade
                                 </label>
                                 <Input
-                                    placeholder="Ex: Ribeirão Preto"
+                                    placeholder="Ex: Montes Claros"
                                     value={newCity}
                                     onChange={(e) => setNewCity(e.target.value)}
                                 />
+                            </div>
+                            <div className="col-span-4">
+                                <label className="text-xs font-medium text-on-surface-variant block mb-1">
+                                    UF
+                                </label>
+                                <select
+                                    value={newState}
+                                    onChange={(e) => setNewState(e.target.value)}
+                                    className="w-full h-9 bg-surface-container rounded-md px-2.5 text-xs font-mono font-semibold text-on-surface border border-border-subtle focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                >
+                                    {BRAZIL_STATES.map((uf) => (
+                                        <option key={uf} value={uf}>
+                                            {uf}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
@@ -1028,7 +1123,7 @@ export function ProjectDataGrid({
                                 onChange={(e) => setNewStatus(e.target.value)}
                                 className="w-full bg-surface-container rounded-xl px-3 py-1.5 text-xs text-on-surface border border-border-subtle focus:outline-none focus:ring-1 focus:ring-primary-container"
                             >
-                                {MACRO_STATUSES.map((status) => (
+                                {macroStatuses.map((status) => (
                                     <option key={status} value={status}>
                                         {status}
                                     </option>
@@ -1056,6 +1151,31 @@ export function ProjectDataGrid({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* DRAWER DE CONFIGURAÇÕES DO MÓDULO (ENGRENAGEM) */}
+            <ProjectSettingsSheet
+                open={isSettingsSheetOpen}
+                onOpenChange={setIsSettingsSheetOpen}
+                settings={moduleSettings}
+                projects={localProjects}
+                onSaved={(nextSettings, refreshedProjects) => {
+                    setModuleSettings(nextSettings);
+                    const nextTitles = nextSettings.kanban_columns.map((c) => c.title);
+                    setSelectedListFilters((prev) =>
+                        prev.filter((item) => nextTitles.includes(item)),
+                    );
+                    if (refreshedProjects) {
+                        const normalizedList = refreshedProjects.map((p) => ({
+                            ...p,
+                            status: normalizeProjectStatus(p.status, nextTitles),
+                        }));
+                        setLocalProjects(normalizedList);
+                        setSelectedProjectForDetail((prev) =>
+                            prev ? (normalizedList.find((item) => item.id === prev.id) ?? prev) : null,
+                        );
+                    }
+                }}
+            />
         </div>
     );
 }

@@ -558,19 +558,20 @@ export function InventoryDataGrid({
                 )}
             </div>
 
-            {/* Lightbox de Pré-visualização da Thumbnail */}
+            {/* Lightbox de Pré-visualização do Insumo */}
             <Dialog open={Boolean(previewItem)} onOpenChange={(open) => !open && setPreviewItem(null)}>
-                <DialogContent className="sm:max-w-md bg-surface-container-low border-border-subtle text-on-surface">
+                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto bg-surface-container-low border-border-subtle text-on-surface">
                     <DialogHeader>
                         <DialogTitle className="font-headline text-base text-on-surface pr-6">
                             {previewItem?.description}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant">
-                            {previewItem?.category} · WebP 600×600 px
+                            {previewItem?.category}
                         </DialogDescription>
                     </DialogHeader>
+
                     {previewItem?.thumbnail_url && (
-                        <div className="aspect-square w-full max-w-[380px] mx-auto rounded-xl overflow-hidden border border-border-subtle bg-surface-container-lowest">
+                        <div className="aspect-square w-full max-w-[280px] mx-auto rounded-xl overflow-hidden border border-border-subtle bg-surface-container-lowest">
                             <img
                                 src={previewItem.thumbnail_url}
                                 alt={previewItem.description}
@@ -578,6 +579,121 @@ export function InventoryDataGrid({
                             />
                         </div>
                     )}
+
+                    {previewItem && (() => {
+                        const isPreviewCritical =
+                            previewItem.minimum_quantity > 0 &&
+                            previewItem.current_quantity <= previewItem.minimum_quantity;
+                        const totalValue =
+                            previewItem.current_quantity * previewItem.average_unit_cost;
+
+                        return (
+                            <div className="rounded-xl border border-border-subtle bg-surface-container-lowest overflow-hidden">
+                                <table className="w-full text-xs">
+                                    <tbody className="divide-y divide-border-subtle/60">
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant w-44">
+                                                Código
+                                            </th>
+                                            <td className="py-2 px-3 text-right font-mono text-on-surface">
+                                                #{previewItem.id}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Categoria
+                                            </th>
+                                            <td className="py-2 px-3 text-right text-on-surface">
+                                                {previewItem.category}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Saldo em Estoque
+                                            </th>
+                                            <td
+                                                className={`py-2 px-3 text-right font-mono font-bold ${
+                                                    isPreviewCritical
+                                                        ? 'text-destructive'
+                                                        : 'text-emerald-400'
+                                                }`}
+                                            >
+                                                {previewItem.current_quantity.toLocaleString('pt-BR', {
+                                                    maximumFractionDigits: 2,
+                                                })}{' '}
+                                                {previewItem.unit}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Estoque Mínimo
+                                            </th>
+                                            <td className="py-2 px-3 text-right font-mono text-on-surface">
+                                                {previewItem.minimum_quantity > 0
+                                                    ? `${previewItem.minimum_quantity.toLocaleString('pt-BR', {
+                                                          maximumFractionDigits: 2,
+                                                      })} ${previewItem.unit}`
+                                                    : 'Isento (0)'}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Custo Médio Unitário
+                                            </th>
+                                            <td className="py-2 px-3 text-right font-mono text-on-surface">
+                                                R${' '}
+                                                {previewItem.average_unit_cost.toLocaleString('pt-BR', {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2,
+                                                })}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Valor Total em Estoque
+                                            </th>
+                                            <td className="py-2 px-3 text-right font-mono font-semibold text-on-surface">
+                                                R${' '}
+                                                {totalValue.toLocaleString('pt-BR', {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2,
+                                                })}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Situação
+                                            </th>
+                                            <td className="py-2 px-3 text-right">
+                                                {isPreviewCritical ? (
+                                                    <StatusPill
+                                                        status="critical"
+                                                        label="Estoque Crítico"
+                                                        dot
+                                                    />
+                                                ) : (
+                                                    <StatusPill
+                                                        status="online"
+                                                        label="Normal"
+                                                    />
+                                                )}
+                                            </td>
+                                        </tr>
+                                        {previewItem.notes && previewItem.notes.trim() !== '' && (
+                                            <tr>
+                                                <th className="py-2 px-3 text-left font-medium text-on-surface-variant align-top">
+                                                    Observações
+                                                </th>
+                                                <td className="py-2 px-3 text-right text-on-surface whitespace-pre-wrap">
+                                                    {previewItem.notes}
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        );
+                    })()}
                 </DialogContent>
             </Dialog>
         </div>

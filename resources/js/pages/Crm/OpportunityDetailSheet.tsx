@@ -1614,7 +1614,7 @@ export function OpportunityDetailSheet({
                                             <div
                                                 onDoubleClick={() => setEditingField('notes')}
                                                 title="Duplo clique para editar as anotações"
-                                                className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border-l-2 border-tertiary border-y border-r border-border-subtle hover:bg-surface-container/60 transition-colors relative"
+                                                className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border border-border-subtle hover:bg-surface-container/60 transition-colors relative"
                                             >
                                                 {!isRichTextEmpty(formData.notes) ? (
                                                     <div
@@ -1644,7 +1644,7 @@ export function OpportunityDetailSheet({
                                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
                                             <div className="flex items-center gap-2 text-warning font-semibold text-sm">
                                                 <Zap className="size-4 shrink-0" />
-                                                <h2>Dados Elétricos da Unidade Consumidora (RF1.3)</h2>
+                                                <h2>Dados Elétricos da Unidade Consumidora</h2>
                                             </div>
                                             <span className="text-[10px] font-mono bg-warning-container text-on-warning-container border border-warning-border px-2.5 py-0.5 rounded">
                                                 Regulatória ANEEL 14.300

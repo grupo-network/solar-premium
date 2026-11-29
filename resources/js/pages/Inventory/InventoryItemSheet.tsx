@@ -368,7 +368,7 @@ export function InventoryItemSheet({
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Imagem do Insumo (Thumbnail)
+                                    Foto do Insumo
                                 </Label>
                                 <button
                                     type="button"
@@ -511,13 +511,13 @@ export function InventoryItemSheet({
                                             )}
                                         </div>
 
-                                        <p className="text-[11px] text-on-surface-variant/80 leading-snug">
-                                            {optimizingImage
-                                                ? 'Otimizando foto para envio rápido...'
-                                                : imageFile
-                                                  ? `Foto pronta: ${imageFile.name} (${Math.max(1, Math.round(imageFile.size / 1024))} KB)`
-                                                  : 'Tire uma foto direto pela câmera ou escolha da galeria. Otimizada automaticamente em WebP 600×600 px.'}
-                                        </p>
+                                        {(optimizingImage || imageFile) && (
+                                            <p className="text-[11px] text-on-surface-variant/80 leading-snug">
+                                                {optimizingImage
+                                                    ? 'Preparando foto...'
+                                                    : `Foto selecionada: ${imageFile?.name}`}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -541,9 +541,6 @@ export function InventoryItemSheet({
                                         placeholder="https://exemplo.com/imagem-do-insumo.jpg"
                                         className="bg-surface-container-low border-border-subtle text-on-surface text-xs"
                                     />
-                                    <p className="text-[11px] text-on-surface-variant/75">
-                                        A imagem será baixada, recortada em 600×600 px e comprimida em WebP ao salvar.
-                                    </p>
                                 </div>
                             )}
                         </div>

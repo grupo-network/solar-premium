@@ -265,7 +265,7 @@ export function InventoryImportModal({
                                 Importação de Insumos em Lote
                             </DialogTitle>
                             <DialogDescription className="text-xs text-on-surface-variant">
-                                Carregue planilha CSV com link de imagem opcional (coluna <code className="font-mono text-primary-container">image_url</code>) — as fotos são convertidas automaticamente em WebP 600×600 px
+                                Carregue uma planilha CSV com os insumos (opcionalmente incluindo a coluna <code className="font-mono text-primary-container">image_url</code> com o link da foto).
                             </DialogDescription>
                         </div>
                     </div>

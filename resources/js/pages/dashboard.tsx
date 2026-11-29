@@ -15,7 +15,6 @@ import {
     ShieldCheck,
     ArrowRight,
     PlusCircle,
-    Radio,
     Sparkles,
 } from 'lucide-react';
 import { SolarPanel } from '@/components/icons/solar-panel';
@@ -52,10 +51,10 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
     const modules = [
         {
             title: 'Usinas & Projetos',
-            description: 'Listagem mestre e governança de usinas com código sequencial, isolamento por engenheiro e transição de status macro.',
+            description: 'Acompanhe usinas, etapas de engenharia, obras e entregas em um só lugar.',
             href: `${basePrefix}/projects`,
             icon: SolarPanel,
-            badge: 'Núcleo ERP',
+            badge: 'Operações',
             status: 'active' as const,
             kpi: `${projectsCount} usinas ativas`,
             iconColor: 'bg-primary-container/15 text-primary border-primary/20',
@@ -72,12 +71,12 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
         },
         {
             title: 'Diário de Obra (RDO Móvel)',
-            description: 'Editor mobile-first para o canteiro com clima tátil, contingente, upload de fotos R2, retenção offline e aprovação formal.',
+            description: 'Registre clima, equipe em campo, fotos da obra e aprovações diárias.',
             href: `${basePrefix}/construction/rdo`,
             icon: HardHat,
             badge: 'Campo & Obras',
             status: 'live' as const,
-            kpi: 'Submissão assíncrona ativa',
+            kpi: 'Registro diário de obra',
             iconColor: 'bg-tertiary/15 text-tertiary border-tertiary/20',
         },
     ];
@@ -181,11 +180,6 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
                             <span className="text-on-surface font-medium">Grid Solar Online:</span>
                             <span className="font-mono text-secondary">99.98% uptime</span>
                         </div>
-                        <div className="hidden md:flex items-center gap-2">
-                            <Radio className="size-3.5 text-primary" />
-                            <span>RDO Conexão de Campo:</span>
-                            <span className="font-mono text-on-surface">Cloudflare R2 Ativo</span>
-                        </div>
                         <div className="hidden lg:flex items-center gap-2">
                             <Sparkles className="size-3.5 text-warning" />
                             <span>Simulador Solar:</span>
@@ -195,7 +189,6 @@ export default function Dashboard({ pendingInvitations = [], stats }: Props) {
 
                     <div className="flex items-center gap-2">
                         <span className="text-[11px] font-mono text-on-surface-variant">Ambiente Seguro</span>
-                        <StatusPill status="online" label="PostgreSQL Supabase" size="sm" />
                     </div>
                 </div>
 

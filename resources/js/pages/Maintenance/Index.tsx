@@ -366,8 +366,6 @@ export default function MaintenanceIndex({
             <PageHeader
                 title="Operação e Manutenção (O&M)"
                 eyebrow="Engenharia Técnica & Pós-Obra"
-                badge="Módulo 7"
-                badgeVariant="sunrise"
                 actions={
                     <div className="flex items-center gap-2">
                         <Button

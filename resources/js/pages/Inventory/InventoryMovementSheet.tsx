@@ -626,9 +626,6 @@ export function InventoryMovementSheet({
                                         placeholder="0.00"
                                         className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
                                     />
-                                    <p className="text-[11px] text-on-surface-variant/80">
-                                        O sistema recalculará o custo médio ponderado do estoque automaticamente.
-                                    </p>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -846,10 +843,6 @@ export function InventoryMovementSheet({
                                                 </div>
                                             )}
                                         </div>
-
-                                        <p className="text-[11px] text-on-surface-variant/80">
-                                            O custo de material será alocado diretamente no balanço da obra.
-                                        </p>
                                     </div>
                                 )}
 

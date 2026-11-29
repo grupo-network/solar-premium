@@ -284,7 +284,7 @@ export function ResponsibilityTermSheet({
                                     </Label>
                                     {projects.length === 0 ? (
                                         <p className="text-xs text-on-warning-container bg-warning-container border border-warning-border rounded-md px-3 py-2">
-                                            Nenhuma usina cadastrada no banco. Selecione &ldquo;Galpão Interno&rdquo; ou &ldquo;Outro Fim&rdquo;.
+                                            Nenhuma usina cadastrada. Selecione &ldquo;Galpão Interno&rdquo; ou &ldquo;Outro Fim&rdquo;.
                                         </p>
                                     ) : (
                                         <select

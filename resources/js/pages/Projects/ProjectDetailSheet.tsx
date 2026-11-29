@@ -8,6 +8,12 @@ import {
 } from 'react';
 import { uploadAttachmentToR2 } from '@/lib/r2-upload';
 import {
+    RICH_TEXT_PROSE_CLASSES,
+    isRichTextEmpty,
+    sanitizeRichTextHtml,
+} from '@/lib/rich-text';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
+import {
     Sheet,
     SheetContent,
     SheetHeader,
@@ -16,6 +22,8 @@ import {
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
@@ -43,27 +51,37 @@ import {
     MessageSquare,
     Paperclip,
     Pencil,
+    Plus,
+    RotateCcw,
     Send,
     ShieldCheck,
+    Sparkles,
+    TrendingUp,
     Upload,
     Wrench,
     X,
     Zap,
     Trash2,
 } from 'lucide-react';
-import type {
-    ProjectAttachment,
-    ProjectItem,
-    ProjectMilestoneItem,
-} from './ProjectDataGrid';
+import {
+    DEFAULT_PROJECT_SETTINGS,
+    getKanbanColorVisual,
+    type ProjectActivityItem,
+    type ProjectAttachment,
+    type ProjectItem,
+    type ProjectMilestoneItem,
+    type ProjectModuleSettings,
+} from '@/types/projects';
 
 interface ProjectDetailSheetProps {
     project: ProjectItem | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     macroStatuses: string[];
+    settings?: ProjectModuleSettings;
     onStatusChange?: (projectId: number, newStatus: string) => void;
     onSaveProject?: (updated: ProjectItem) => void;
+    onSyncProject?: (updated: ProjectItem) => void;
 }
 
 type ProjectSheetTab = 'visao_geral' | 'engenharia' | 'obra' | 'anexos';
@@ -78,11 +96,11 @@ interface ProjectFormData {
     address: string;
     responsible_engineer_name: string;
     distributor: string;
-    installation_type: NonNullable<ProjectItem['installation_type']>;
+    installation_type: string;
     inverter_spec: string;
     module_spec: string;
     homologation_protocol: string;
-    homologation_stage: NonNullable<ProjectItem['homologation_stage']>;
+    homologation_stage: string;
     field_team: string;
     scheduled_start: string;
     expected_delivery: string;
@@ -103,82 +121,7 @@ const TAB_ITEMS: Array<{ id: ProjectSheetTab; label: string }> = [
     { id: 'anexos', label: 'Anexos' },
 ];
 
-const HOMOLOGATION_STAGES: Array<NonNullable<ProjectItem['homologation_stage']>> = [
-    'Não Iniciada',
-    'ART & Memorial',
-    'Aguardando Parecer',
-    'Parecer Aprovado',
-    'Vistoria Solicitada',
-    'Conectado ao Grid',
-];
-
-const ATTACHMENT_CATEGORIES: Array<ProjectAttachment['category']> = [
-    'Projeto / ART',
-    'Memorial / Parecer',
-    'Foto de Obra / RDO',
-    'NF / Equipamento',
-    'Outro',
-];
-
-function defaultHomologationStage(status: string): NonNullable<ProjectItem['homologation_stage']> {
-    switch (status) {
-        case 'Engenharia':
-            return 'Aguardando Parecer';
-        case 'Em Obra':
-            return 'Parecer Aprovado';
-        case 'Concluído':
-        case 'Pós-Venda':
-            return 'Conectado ao Grid';
-        default:
-            return 'ART & Memorial';
-    }
-}
-
-function buildDefaultChecklist(status: string): ProjectMilestoneItem[] {
-    const isPastEng = status === 'Em Obra' || status === 'Concluído' || status === 'Pós-Venda';
-    const isCompleted = status === 'Concluído' || status === 'Pós-Venda';
-
-    return [
-        {
-            id: 1,
-            title: 'Vistoria técnica e levantamento fotográfico em campo',
-            stage: 'Engenharia',
-            done: true,
-        },
-        {
-            id: 2,
-            title: 'Projeto executivo, diagrama unifilar e emissão de ART',
-            stage: 'Engenharia',
-            done: isPastEng || status === 'Engenharia',
-        },
-        {
-            id: 3,
-            title: 'Parecer de acesso aprovado pela distribuidora',
-            stage: 'Homologação',
-            done: isPastEng,
-        },
-        {
-            id: 4,
-            title: 'Recebimento de módulos, inversores e estruturas no canteiro',
-            stage: 'Suprimentos',
-            done: isPastEng,
-        },
-        {
-            id: 5,
-            title: 'Montagem mecânica, string box, aterramento e cabeamento CA/CC',
-            stage: 'Obra',
-            done: isCompleted,
-        },
-        {
-            id: 6,
-            title: 'Comissionamento, testes de isolação e troca do medidor bidirecional',
-            stage: 'Grid',
-            done: isCompleted,
-        },
-    ];
-}
-
-function buildFormData(project: ProjectItem | null): ProjectFormData {
+function buildFormData(project: ProjectItem | null, defaultHomologationStage = 'Não Iniciada'): ProjectFormData {
     if (!project) {
         return {
             code: '',
@@ -186,18 +129,18 @@ function buildFormData(project: ProjectItem | null): ProjectFormData {
             consumer_unit_code: '',
             power_kwp: 0,
             city: '',
-            state: 'SP',
+            state: 'MG',
             address: '',
             responsible_engineer_name: '',
-            distributor: 'CPFL Paulista',
-            installation_type: 'Telhado Metálico',
-            inverter_spec: 'String Trifásico 50kW',
-            module_spec: '585W Monocristalino Tier 1',
+            distributor: '',
+            installation_type: '',
+            inverter_spec: '',
+            module_spec: '',
             homologation_protocol: '',
-            homologation_stage: 'ART & Memorial',
-            field_team: 'Equipe Alfa (Campo)',
-            scheduled_start: '2026-10-05',
-            expected_delivery: '2026-10-28',
+            homologation_stage: defaultHomologationStage,
+            field_team: '',
+            scheduled_start: '',
+            expected_delivery: '',
             notes: '',
         };
     }
@@ -205,39 +148,57 @@ function buildFormData(project: ProjectItem | null): ProjectFormData {
     return {
         code: project.code,
         client_name: project.client_name,
-        consumer_unit_code: project.consumer_unit_code ?? `UC-${project.id}84021`,
+        consumer_unit_code: project.consumer_unit_code ?? '',
         power_kwp: project.power_kwp,
-        city: project.city ?? 'Ribeirão Preto',
-        state: project.state ?? 'SP',
-        address: project.address ?? `Av. Industrial, ${120 + project.id * 15} — Distrito Empresarial`,
-        responsible_engineer_name: project.responsible_engineer?.name ?? 'Eng. Carlos Eduardo',
-        distributor:
-            project.distributor ??
-            (project.state === 'MG' ? 'CEMIG Distribuição' : 'CPFL Paulista'),
-        installation_type:
-            project.installation_type ??
-            (project.power_kwp >= 80 ? 'Solo' : 'Telhado Metálico'),
-        inverter_spec:
-            project.inverter_spec ??
-            (project.power_kwp >= 100
-                ? '2x Inversor String 50kW Trifásico 380V'
-                : 'Inversor String Trifásico 220/380V'),
-        module_spec: project.module_spec ?? 'Módulos 585W N-Type TOPCon Tier 1',
-        homologation_protocol:
-            project.homologation_protocol ?? `PROT-2026-${1040 + project.id}`,
-        homologation_stage:
-            project.homologation_stage ?? defaultHomologationStage(project.status),
-        field_team:
-            project.field_team ??
-            (project.power_kwp >= 100
-                ? 'Equipe Bravo (Alta Potência)'
-                : 'Equipe Alfa (Telhado & String)'),
-        scheduled_start: project.scheduled_start ?? '2026-10-05',
-        expected_delivery: project.expected_delivery ?? '2026-10-28',
-        notes:
-            project.notes ??
-            'Estrutura avaliada em vistoria inicial com acesso liberado para caminhão munck. Ponto de conexão no QGBT principal junto à subestação existente; necessário agendar desligamento programado para interligação final.',
+        city: project.city ?? '',
+        state: project.state ?? 'MG',
+        address: project.address ?? '',
+        responsible_engineer_name:
+            project.responsible_engineer_name || project.responsible_engineer?.name || '',
+        distributor: project.distributor ?? '',
+        installation_type: project.installation_type ?? '',
+        inverter_spec: project.inverter_spec ?? '',
+        module_spec: project.module_spec ?? '',
+        homologation_protocol: project.homologation_protocol ?? '',
+        homologation_stage: project.homologation_stage || defaultHomologationStage,
+        field_team: project.field_team ?? '',
+        scheduled_start: project.scheduled_start ?? '',
+        expected_delivery: project.expected_delivery ?? '',
+        notes: project.notes ?? '',
     };
+}
+
+function formatActivityTimestamp(activity: ProjectActivityItem): string {
+    if (activity.created_at_iso) {
+        const parsed = new Date(activity.created_at_iso);
+        if (!Number.isNaN(parsed.getTime())) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(parsed);
+        }
+    }
+
+    return activity.created_at || '';
+}
+
+function renderActivityIcon(type: string) {
+    switch (type) {
+        case 'system':
+            return <Sparkles className="size-3 text-primary" />;
+        case 'stage_change':
+            return <TrendingUp className="size-3 text-tertiary" />;
+        case 'edit':
+            return <Pencil className="size-3 text-warning" />;
+        case 'attachment':
+            return <Paperclip className="size-3 text-sky-400" />;
+        case 'note':
+        default:
+            return <MessageSquare className="size-3 text-on-surface-variant" />;
+    }
 }
 
 function formatFileSize(bytes: number): string {
@@ -335,49 +296,60 @@ export function ProjectDetailSheet({
     open,
     onOpenChange,
     macroStatuses,
+    settings = DEFAULT_PROJECT_SETTINGS,
     onStatusChange,
     onSaveProject,
+    onSyncProject,
 }: ProjectDetailSheetProps) {
+    const defaultHomologationStage = settings.homologation_stages[0] || 'Não Iniciada';
     const [activeTab, setActiveTab] = useState<ProjectSheetTab>('visao_geral');
     const [editingField, setEditingField] = useState<string | null>(null);
     const [savedNotice, setSavedNotice] = useState(false);
-    const [formData, setFormData] = useState<ProjectFormData>(() => buildFormData(project));
+    const [formData, setFormData] = useState<ProjectFormData>(() =>
+        buildFormData(project, defaultHomologationStage),
+    );
     const [checklist, setChecklist] = useState<ProjectMilestoneItem[]>([]);
+    const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
+    const [newMilestoneStage, setNewMilestoneStage] = useState('');
+    const [milestoneToDelete, setMilestoneToDelete] = useState<ProjectMilestoneItem | null>(null);
+    const [confirmRestoreDefaults, setConfirmRestoreDefaults] = useState(false);
     const [newLogNote, setNewLogNote] = useState('');
-    const [timelineEntries, setTimelineEntries] = useState<
-        Array<{ id: number; author: string; text: string; time: string }>
-    >([]);
-    const [attachments, setAttachments] = useState<ProjectAttachment[]>([]);
+    const [isSubmittingLog, setIsSubmittingLog] = useState(false);
+    const [activities, setActivities] = useState<ProjectActivityItem[]>(() => project?.activities ?? []);
+    const [attachments, setAttachments] = useState<ProjectAttachment[]>(() => project?.attachments ?? []);
     const [isDraggingFiles, setIsDraggingFiles] = useState(false);
-    const [selectedCategory, setSelectedCategory] = useState<'auto' | ProjectAttachment['category']>('auto');
+    const [selectedCategory, setSelectedCategory] = useState<'auto' | string>('auto');
     const [previewAttachment, setPreviewAttachment] = useState<ProjectAttachment | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const tabRefs = useRef<Partial<Record<ProjectSheetTab, HTMLButtonElement | null>>>({});
 
+    const projectId = project?.id ?? null;
+
+    // Reseta navegação/UI somente ao abrir o drawer ou trocar para outra usina
+    useEffect(() => {
+        if (!open || projectId === null) {
+            return;
+        }
+        setActiveTab('visao_geral');
+        setEditingField(null);
+        setPreviewAttachment(null);
+        setNewLogNote('');
+        setNewMilestoneTitle('');
+        setNewMilestoneStage('');
+        setMilestoneToDelete(null);
+        setConfirmRestoreDefaults(false);
+    }, [projectId, open]);
+
+    // Sincroniza dados reais (formulário, checklist, anexos e histórico) sem interromper a aba atual
     useEffect(() => {
         if (!project) {
             return;
         }
-        setFormData(buildFormData(project));
-        setEditingField(null);
-        setChecklist(project.checklist ?? buildDefaultChecklist(project.status));
+        setFormData(buildFormData(project, defaultHomologationStage));
+        setChecklist(Array.isArray(project.checklist) ? project.checklist : []);
         setAttachments(project.attachments ?? []);
-        setPreviewAttachment(null);
-        setTimelineEntries([
-            {
-                id: 1,
-                author: project.responsible_engineer?.name ?? 'Engenharia',
-                text: `Projeto ${project.code} iniciado com potência nominal de ${project.power_kwp.toFixed(1)} kWp (${project.consumer_unit_code || 'UC pendente'}).`,
-                time: '3 dias atrás',
-            },
-            {
-                id: 2,
-                author: 'Homologação & Grid',
-                text: `Acompanhamento na etapa "${project.status}" — protocolo ${project.homologation_protocol ?? `PROT-2026-${1040 + project.id}`}.`,
-                time: 'Ontem',
-            },
-        ]);
-    }, [project]);
+        setActivities(project.activities ?? []);
+    }, [project, defaultHomologationStage]);
 
     if (!project) {
         return null;
@@ -402,6 +374,7 @@ export function ProjectDetailSheet({
             : null;
 
     const persistProject = (overrides?: Partial<ProjectItem>) => {
+        const engineerName = formData.responsible_engineer_name.trim();
         const updated: ProjectItem = {
             ...project,
             client_name: formData.client_name.trim() || project.client_name,
@@ -410,10 +383,13 @@ export function ProjectDetailSheet({
             city: formData.city.trim(),
             state: formData.state.trim().toUpperCase(),
             address: formData.address.trim(),
-            responsible_engineer: {
-                id: project.responsible_engineer?.id ?? 12,
-                name: formData.responsible_engineer_name.trim() || 'Eng. Responsável',
-            },
+            responsible_engineer_name: engineerName,
+            responsible_engineer: engineerName
+                ? {
+                      id: project.responsible_engineer?.id ?? project.responsible_engineer_id ?? 0,
+                      name: engineerName,
+                  }
+                : project.responsible_engineer,
             distributor: formData.distributor.trim(),
             installation_type: formData.installation_type,
             inverter_spec: formData.inverter_spec.trim(),
@@ -421,11 +397,12 @@ export function ProjectDetailSheet({
             homologation_protocol: formData.homologation_protocol.trim(),
             homologation_stage: formData.homologation_stage,
             field_team: formData.field_team.trim(),
-            scheduled_start: formData.scheduled_start,
-            expected_delivery: formData.expected_delivery,
-            notes: formData.notes.trim(),
+            scheduled_start: formData.scheduled_start || null,
+            expected_delivery: formData.expected_delivery || null,
+            notes: isRichTextEmpty(formData.notes) ? '' : sanitizeRichTextHtml(formData.notes),
             checklist,
             attachments,
+            activities,
             ...overrides,
         };
 
@@ -441,7 +418,7 @@ export function ProjectDetailSheet({
     };
 
     const handleCancelEdits = () => {
-        setFormData(buildFormData(project));
+        setFormData(buildFormData(project, defaultHomologationStage));
         setEditingField(null);
     };
 
@@ -461,18 +438,119 @@ export function ProjectDetailSheet({
         persistProject({ checklist: nextChecklist });
     };
 
-    const handleAddLogNote = () => {
-        if (!newLogNote.trim()) {
+    const handleAddMilestone = () => {
+        const title = newMilestoneTitle.trim();
+        if (!title) {
             return;
         }
-        const entry = {
+        const nextId = Math.max(0, ...checklist.map((item) => item.id)) + 1;
+        const stage = newMilestoneStage.trim() || project.status || 'Geral';
+        const nextChecklist: ProjectMilestoneItem[] = [
+            ...checklist,
+            { id: nextId, title, stage, done: false },
+        ];
+        setChecklist(nextChecklist);
+        setNewMilestoneTitle('');
+        setNewMilestoneStage('');
+        persistProject({ checklist: nextChecklist });
+    };
+
+    const handleRemoveMilestone = (milestoneId: number) => {
+        const nextChecklist = checklist.filter((item) => item.id !== milestoneId);
+        setChecklist(nextChecklist);
+        persistProject({ checklist: nextChecklist });
+    };
+
+    const handleApplyDefaultMilestones = () => {
+        if (settings.default_checklist.length === 0) {
+            return;
+        }
+        const nextChecklist: ProjectMilestoneItem[] = settings.default_checklist.map((item, idx) => ({
+            id: idx + 1,
+            title: item.title,
+            stage: item.stage || 'Geral',
+            done: false,
+        }));
+        setChecklist(nextChecklist);
+        persistProject({ checklist: nextChecklist });
+    };
+
+    const currentColumnConfig = settings.kanban_columns.find((col) => col.title === project.status);
+    const headerStatusPillVariant: NonNullable<StatusPillProps['status']> = currentColumnConfig
+        ? getKanbanColorVisual(currentColumnConfig.color).pillStatus
+        : (STATUS_PILL_MAP[project.status] ?? 'neutral');
+
+    const homologationOptions = settings.homologation_stages.includes(formData.homologation_stage)
+        ? settings.homologation_stages
+        : formData.homologation_stage
+          ? [formData.homologation_stage, ...settings.homologation_stages]
+          : settings.homologation_stages;
+
+    const installationTypeOptions =
+        formData.installation_type && !settings.installation_types.includes(formData.installation_type)
+            ? [formData.installation_type, ...settings.installation_types]
+            : settings.installation_types;
+
+    const handleAddLogNote = async () => {
+        const text = newLogNote.trim();
+        if (!text || isSubmittingLog) {
+            return;
+        }
+
+        setIsSubmittingLog(true);
+        setNewLogNote('');
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+
+        try {
+            const res = await fetch(`/api/projects/${project.id}/activities`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ description: text, type: 'note' }),
+            });
+
+            if (res.ok) {
+                const json = await res.json();
+                if (json.activity) {
+                    const nextActivities = [json.activity as ProjectActivityItem, ...activities];
+                    setActivities(nextActivities);
+                    onSyncProject?.({
+                        ...project,
+                        activities: nextActivities,
+                    });
+                    return;
+                }
+            }
+        } catch {
+            // fallback local caso offline
+        } finally {
+            setIsSubmittingLog(false);
+        }
+
+        const fallbackEntry: ProjectActivityItem = {
             id: Date.now(),
             author: formData.responsible_engineer_name || 'Engenharia',
-            text: newLogNote.trim(),
-            time: 'Agora mesmo',
+            description: text,
+            created_at: new Intl.DateTimeFormat('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            }).format(new Date()),
+            created_at_iso: new Date().toISOString(),
+            type: 'note',
         };
-        setTimelineEntries([entry, ...timelineEntries]);
-        setNewLogNote('');
+        const nextActivities = [fallbackEntry, ...activities];
+        setActivities(nextActivities);
+        onSyncProject?.({
+            ...project,
+            activities: nextActivities,
+        });
     };
 
     const handleFilesAdded = async (fileList: FileList | File[]) => {
@@ -488,6 +566,7 @@ export function ProjectDetailSheet({
         });
 
         const uploadedItems: ProjectAttachment[] = [];
+        const newActivities: ProjectActivityItem[] = [];
 
         for (let index = 0; index < files.length; index++) {
             const file = files[index];
@@ -504,6 +583,11 @@ export function ProjectDetailSheet({
                     file,
                     category,
                     csrfToken,
+                    onResponse: (json) => {
+                        if (json.activity) {
+                            newActivities.unshift(json.activity as ProjectActivityItem);
+                        }
+                    },
                 });
 
                 if (uploaded) {
@@ -527,8 +611,14 @@ export function ProjectDetailSheet({
         }
 
         const nextAttachments = [...uploadedItems, ...attachments];
+        const nextActivities = [...newActivities, ...activities];
         setAttachments(nextAttachments);
-        persistProject({ attachments: nextAttachments });
+        setActivities(nextActivities);
+        onSyncProject?.({
+            ...project,
+            attachments: nextAttachments,
+            activities: nextActivities,
+        });
     };
 
     const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -556,16 +646,35 @@ export function ProjectDetailSheet({
         }
         const nextAttachments = attachments.filter((item) => item.id !== attachmentId);
         setAttachments(nextAttachments);
-        persistProject({ attachments: nextAttachments });
+        onSyncProject?.({
+            ...project,
+            attachments: nextAttachments,
+        });
 
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
-        fetch(`/api/projects/${project.id}/attachments/${attachmentId}`, {
-            method: 'DELETE',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-        }).catch(() => {});
+        try {
+            const res = await fetch(`/api/projects/${project.id}/attachments/${attachmentId}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.activity) {
+                    const nextActivities = [json.activity as ProjectActivityItem, ...activities];
+                    setActivities(nextActivities);
+                    onSyncProject?.({
+                        ...project,
+                        attachments: nextAttachments,
+                        activities: nextActivities,
+                    });
+                }
+            }
+        } catch {
+            // mantém remoção otimista
+        }
     };
 
     const handleTabListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -617,7 +726,7 @@ export function ProjectDetailSheet({
                             </span>
 
                             <StatusPill
-                                status={STATUS_PILL_MAP[project.status] ?? 'neutral'}
+                                status={headerStatusPillVariant}
                                 size="sm"
                                 label={project.status}
                                 dotPulse={project.status === 'Em Obra' || project.status === 'Engenharia'}
@@ -681,9 +790,10 @@ export function ProjectDetailSheet({
                 {/* CORPO COCKPIT DIVIDIDO */}
                 <main className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-6 sm:px-7 py-5 bg-surface-container-lowest">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        {/* COLUNA ESQUERDA (5 cols): KPI FIXO, STATUS DE HOMOLOGAÇÃO & DIÁRIO */}
-                        <aside className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col gap-3.5 min-w-0">
-                            {/* Hero Card KPI: Potência & Avanço Físico */}
+                        {/* COLUNA ESQUERDA (5 cols no desktop; no mobile fica dividida para o Histórico ir para o fim) */}
+                        <aside className="contents lg:col-span-5 lg:sticky lg:top-0 lg:flex lg:flex-col lg:gap-3.5 min-w-0">
+                            <div className="order-1 lg:order-none flex flex-col gap-3.5 min-w-0">
+                                {/* Hero Card KPI: Potência & Avanço Físico */}
                             <article className="bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl p-5 border border-border-glass/60 shadow-top-rim relative overflow-hidden">
                                 <div className="absolute -right-4 -bottom-4 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
                                 <div>
@@ -787,9 +897,10 @@ export function ProjectDetailSheet({
                                     </span>
                                 </div>
                             </article>
+                            </div>
 
-                            {/* Card Fixo: Histórico / Diário de Engenharia & Obra */}
-                            <article className="bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3">
+                            {/* Card Fixo: Histórico / Diário de Engenharia & Obra (última posição em coluna única) */}
+                            <article className="order-3 lg:order-none bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
                                         <History className="size-3.5 text-primary shrink-0" />
@@ -797,7 +908,7 @@ export function ProjectDetailSheet({
                                             HISTÓRICO DA USINA
                                         </span>
                                         <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
-                                            {timelineEntries.length}
+                                            {activities.length}
                                         </span>
                                     </div>
                                     <span className="text-[10px] text-on-surface-variant">
@@ -813,54 +924,64 @@ export function ProjectDetailSheet({
                                         onChange={(e) => setNewLogNote(e.target.value)}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') {
+                                                e.preventDefault();
                                                 handleAddLogNote();
                                             }
                                         }}
+                                        disabled={isSubmittingLog}
                                         className="h-8 text-xs bg-surface-container-lowest"
                                         aria-label="Registrar ocorrência ou avanço da usina"
                                     />
                                     <Button
+                                        type="button"
                                         variant="sunrise"
                                         size="sm"
                                         onClick={handleAddLogNote}
-                                        disabled={!newLogNote.trim()}
+                                        disabled={!newLogNote.trim() || isSubmittingLog}
                                         className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                        title="Salvar ocorrência no histórico"
                                     >
                                         <Send className="size-3" />
                                         <span>Salvar</span>
                                     </Button>
                                 </div>
 
-                                <div className="space-y-2.5 max-h-60 overflow-y-auto overscroll-contain pr-1">
-                                    {timelineEntries.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
-                                        >
-                                            <div className="size-6 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
-                                                <MessageSquare className="size-3" />
-                                            </div>
-                                            <div className="space-y-1 flex-1 min-w-0">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="font-semibold text-on-surface text-[11px] truncate">
-                                                        {item.author}
-                                                    </span>
-                                                    <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
-                                                        {item.time}
-                                                    </span>
+                                {activities.length === 0 ? (
+                                    <div className="rounded-lg border border-dashed border-border-subtle bg-surface-container-lowest/60 px-3 py-5 text-center text-[11px] text-on-surface-variant/75">
+                                        Nenhuma movimentação registrada ainda. Edições e ocorrências aparecerão aqui automaticamente.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
+                                        {activities.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                            >
+                                                <div className="size-6 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
+                                                    {renderActivityIcon(item.type)}
                                                 </div>
-                                                <p className="text-on-surface-variant text-[11px] leading-relaxed break-words">
-                                                    {item.text}
-                                                </p>
+                                                <div className="space-y-1 flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                            {item.author}
+                                                        </span>
+                                                        <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                            {formatActivityTimestamp(item)}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-on-surface-variant text-[11px] leading-relaxed break-words whitespace-pre-line">
+                                                        {item.description}
+                                                    </p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </article>
                         </aside>
 
                         {/* COLUNA DIREITA (7 cols): ABAS DE GESTÃO TÉCNICA */}
-                        <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+                        <div className="order-2 lg:order-none lg:col-span-7 flex flex-col gap-4 min-w-0">
                             <div
                                 role="tablist"
                                 aria-label="Seções de gestão da usina"
@@ -991,7 +1112,7 @@ export function ProjectDetailSheet({
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
                                                         <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
-                                                            {formData.responsible_engineer_name}
+                                                            {formData.responsible_engineer_name || 'Não informado'}
                                                         </p>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1024,8 +1145,8 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar o inversor"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className="font-medium text-on-surface truncate">
-                                                            {formData.inverter_spec}
+                                                        <span className={`font-medium truncate ${formData.inverter_spec ? 'text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.inverter_spec || 'Não especificado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1055,8 +1176,10 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar os módulos"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className="text-on-surface/85 truncate">
-                                                            ~{estimatedModulesCount}x {formData.module_spec}
+                                                        <span className={`truncate ${formData.module_spec ? 'text-on-surface/85' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.module_spec
+                                                                ? `~${estimatedModulesCount}x ${formData.module_spec}`
+                                                                : 'Não especificado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1066,7 +1189,7 @@ export function ProjectDetailSheet({
                                             <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
                                                 <span className="text-on-surface-variant shrink-0">Equipe de Campo:</span>
                                                 <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded border border-border-subtle truncate">
-                                                    {formData.field_team}
+                                                    {formData.field_team || 'Não definida'}
                                                 </span>
                                             </div>
                                         </div>
@@ -1147,11 +1270,12 @@ export function ProjectDetailSheet({
                                                             onKeyDown={handleFieldKeyDown}
                                                             className="h-8 w-full text-xs bg-surface-container-high border border-border-subtle rounded-md px-2 text-on-surface"
                                                         >
-                                                            <option value="Telhado Metálico">Telhado Metálico</option>
-                                                            <option value="Telhado Cerâmico">Telhado Cerâmico</option>
-                                                            <option value="Fibrocimento">Fibrocimento</option>
-                                                            <option value="Solo">Solo</option>
-                                                            <option value="Carport">Carport</option>
+                                                            <option value="">Selecione...</option>
+                                                            {installationTypeOptions.map((typeOpt) => (
+                                                                <option key={typeOpt} value={typeOpt}>
+                                                                    {typeOpt}
+                                                                </option>
+                                                            ))}
                                                         </select>
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1162,7 +1286,7 @@ export function ProjectDetailSheet({
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
                                                         <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-medium border border-border-subtle text-xs">
-                                                            {formData.installation_type}
+                                                            {formData.installation_type || 'Não definido'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1199,67 +1323,74 @@ export function ProjectDetailSheet({
 
                                     {/* Notas Técnicas & Memorial da Obra */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
-                                        <div className="flex items-center pb-3 mb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
+                                        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
                                                 <FileText className="size-4 text-primary shrink-0" />
                                                 <h2>Notas Técnicas & Diretrizes de Canteiro</h2>
                                             </div>
+                                            {editingField !== 'notes' && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setEditingField('notes')}
+                                                    className="h-7 px-2 text-xs text-on-surface-variant hover:text-primary gap-1 shrink-0"
+                                                >
+                                                    <Pencil className="size-3" />
+                                                    <span>Editar</span>
+                                                </Button>
+                                            )}
                                         </div>
 
                                         {editingField === 'notes' ? (
-                                            <div className="space-y-2 animate-in fade-in">
-                                                <textarea
+                                            <div className="space-y-2.5 animate-in fade-in">
+                                                <RichTextEditor
                                                     autoFocus
-                                                    rows={3}
                                                     value={formData.notes}
-                                                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                            e.preventDefault();
-                                                            handleSaveEdits();
-                                                        } else if (e.key === 'Escape') {
-                                                            handleCancelEdits();
-                                                        }
-                                                    }}
-                                                    className="w-full rounded-lg bg-surface-container-high border border-border-subtle p-3 text-xs text-on-surface leading-relaxed focus:outline-none focus:border-primary"
+                                                    onChange={(html) => setFormData({ ...formData, notes: html })}
+                                                    onSubmitShortcut={handleSaveEdits}
+                                                    onCancelShortcut={handleCancelEdits}
+                                                    ariaLabel="Notas técnicas e diretrizes de canteiro"
+                                                    placeholder="Escreva diretrizes técnicas, observações do canteiro ou digite '1. ' / '- ' para listas automáticas..."
                                                 />
-                                                <div className="flex justify-end gap-2">
-                                                    <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={handleCancelEdits}>
-                                                        Cancelar
-                                                    </Button>
-                                                    <Button type="button" variant="sunrise" size="sm" className="h-7 text-xs" onClick={handleSaveEdits}>
-                                                        Salvar Notas
-                                                    </Button>
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="text-[10px] text-on-surface-variant">
+                                                        Dica: digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para listas automáticas • Ctrl+Enter salva • Esc cancela
+                                                    </span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
+                                                            Cancelar
+                                                        </Button>
+                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
+                                                            <Check className="size-3" />
+                                                            <span>Salvar Nota</span>
+                                                        </Button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         ) : (
                                             <div
                                                 onDoubleClick={() => setEditingField('notes')}
                                                 title="Duplo clique para editar as diretrizes técnicas"
-                                                className="group cursor-pointer rounded-lg p-2.5 -m-1 hover:bg-surface-container/60 transition-colors"
+                                                className="group cursor-pointer bg-surface-container-lowest p-4 rounded-lg border border-border-subtle hover:bg-surface-container/60 transition-colors relative"
                                             >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <p className="text-xs text-on-surface/90 leading-relaxed">
-                                                        {formData.notes || 'Sem diretrizes técnicas registradas (duplo clique para adicionar).'}
+                                                {!isRichTextEmpty(formData.notes) ? (
+                                                    <div
+                                                        className={`${RICH_TEXT_PROSE_CLASSES} pr-5`}
+                                                        dangerouslySetInnerHTML={{
+                                                            __html: sanitizeRichTextHtml(formData.notes),
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 italic pr-5">
+                                                        Nenhuma diretriz técnica registrada. Clique em Editar ou dê um duplo clique para adicionar.
                                                     </p>
-                                                    <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0 mt-0.5" />
-                                                </div>
+                                                )}
+                                                <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-3 right-3 p-1 text-on-surface-variant hover:text-primary">
+                                                    <Pencil className="size-3" />
+                                                </span>
                                             </div>
                                         )}
-
-                                        <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-border-subtle">
-                                            <span className="px-2.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/30 text-[11px] font-medium">
-                                                #{project.status}
-                                            </span>
-                                            <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant border border-border-subtle text-[11px]">
-                                                #{formData.distributor}
-                                            </span>
-                                            {formData.installation_type && (
-                                                <span className="px-2.5 py-0.5 rounded-md bg-surface-container text-on-surface-variant border border-border-subtle text-[11px]">
-                                                    #{formData.installation_type}
-                                                </span>
-                                            )}
-                                        </div>
                                     </article>
                                 </div>
                             )}
@@ -1288,11 +1419,17 @@ export function ProjectDetailSheet({
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
                                                         <Input
                                                             autoFocus
+                                                            list="project-distributors-list"
                                                             value={formData.distributor}
                                                             onChange={(e) => setFormData({ ...formData, distributor: e.target.value })}
                                                             onKeyDown={handleFieldKeyDown}
                                                             className="h-8 text-xs bg-surface-container-high"
                                                         />
+                                                        <datalist id="project-distributors-list">
+                                                            {settings.distributors.map((dist) => (
+                                                                <option key={dist} value={dist} />
+                                                            ))}
+                                                        </datalist>
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
                                                 ) : (
@@ -1300,8 +1437,8 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('distributor')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-semibold text-on-surface text-sm truncate">
-                                                            {formData.distributor}
+                                                        <span className={`font-semibold text-sm truncate ${formData.distributor ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-normal'}`}>
+                                                            {formData.distributor || 'Não informada'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1331,8 +1468,8 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('homologation_protocol')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-semibold text-on-surface text-sm truncate">
-                                                            {formData.homologation_protocol}
+                                                        <span className={`font-mono font-semibold text-sm truncate ${formData.homologation_protocol ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-sans font-normal'}`}>
+                                                            {formData.homologation_protocol || 'Pendente'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1384,7 +1521,7 @@ export function ProjectDetailSheet({
                                                     }}
                                                     className="h-8 w-full text-xs bg-surface-container-high border border-border-subtle rounded-md px-2 text-on-surface mt-0.5"
                                                 >
-                                                    {HOMOLOGATION_STAGES.map((stage) => (
+                                                    {homologationOptions.map((stage) => (
                                                         <option key={stage} value={stage}>
                                                             {stage}
                                                         </option>
@@ -1396,48 +1533,143 @@ export function ProjectDetailSheet({
 
                                     {/* Checklist de Marcos Técnicos */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-3 shadow-xs">
-                                        <div className="flex items-center justify-between pb-2.5 border-b border-border-subtle">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
                                             <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
                                                 <FileCheck2 className="size-4 text-primary shrink-0" />
                                                 <h2>Checklist de Marcos Técnicos</h2>
                                             </div>
-                                            <span className="text-xs font-mono text-on-surface-variant">
-                                                {completedMilestones}/{checklist.length} concluídos ({computedProgress}%)
-                                            </span>
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="text-xs font-mono text-on-surface-variant">
+                                                    {completedMilestones}/{checklist.length} concluídos ({computedProgress}%)
+                                                </span>
+                                                {settings.default_checklist.length > 0 && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            if (checklist.length === 0) {
+                                                                handleApplyDefaultMilestones();
+                                                            } else {
+                                                                setConfirmRestoreDefaults(true);
+                                                            }
+                                                        }}
+                                                        title="Restaurar os marcos padrão configurados na engrenagem"
+                                                        className="h-7 px-2 text-[11px] text-on-surface-variant hover:text-primary gap-1"
+                                                    >
+                                                        <RotateCcw className="size-3" />
+                                                        <span>Restaurar padrão</span>
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </div>
 
-                                        <div className="space-y-2">
-                                            {checklist.map((item) => (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    onClick={() => handleToggleMilestone(item.id)}
-                                                    className={`w-full text-left flex items-center justify-between gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
-                                                        item.done
-                                                            ? 'bg-surface-container-lowest border-primary/30 text-on-surface'
-                                                            : 'bg-surface-container-lowest/60 border-border-subtle text-on-surface-variant hover:text-on-surface hover:border-border-glass'
-                                                    }`}
-                                                >
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        <span
-                                                            className={`size-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
-                                                                item.done
-                                                                    ? 'bg-primary border-primary text-primary-foreground'
-                                                                    : 'border-border-glass bg-surface-container'
-                                                            }`}
-                                                        >
-                                                            {item.done && <Check className="size-3" />}
-                                                        </span>
-                                                        <span className={`text-xs ${item.done ? 'font-medium' : ''}`}>
-                                                            {item.title}
-                                                        </span>
-                                                    </div>
-                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle shrink-0">
-                                                        {item.stage}
-                                                    </span>
-                                                </button>
-                                            ))}
+                                        {/* Adicionar marco personalizado neste projeto */}
+                                        <div className="flex flex-col sm:flex-row gap-1.5">
+                                            <Input
+                                                value={newMilestoneTitle}
+                                                onChange={(e) => setNewMilestoneTitle(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        handleAddMilestone();
+                                                    }
+                                                }}
+                                                placeholder="Adicionar marco técnico nesta usina..."
+                                                className="flex-1 h-8 text-xs bg-surface-container-lowest"
+                                                aria-label="Título do novo marco técnico"
+                                            />
+                                            <Input
+                                                value={newMilestoneStage}
+                                                onChange={(e) => setNewMilestoneStage(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        handleAddMilestone();
+                                                    }
+                                                }}
+                                                placeholder="Etapa (opcional)"
+                                                className="sm:w-32 h-8 text-xs bg-surface-container-lowest"
+                                                aria-label="Etapa do novo marco técnico"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="glass"
+                                                size="sm"
+                                                onClick={handleAddMilestone}
+                                                disabled={!newMilestoneTitle.trim()}
+                                                className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                            >
+                                                <Plus className="size-3.5" />
+                                                <span>Adicionar</span>
+                                            </Button>
                                         </div>
+
+                                        {checklist.length === 0 ? (
+                                            <div className="rounded-lg border border-dashed border-border-subtle bg-surface-container-lowest/60 px-4 py-5 text-center space-y-2">
+                                                <p className="text-xs text-on-surface-variant/80">
+                                                    Nenhum marco técnico cadastrado nesta usina.
+                                                </p>
+                                                {settings.default_checklist.length > 0 && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="glass"
+                                                        size="sm"
+                                                        onClick={handleApplyDefaultMilestones}
+                                                        className="h-7 px-3 text-[11px] gap-1"
+                                                    >
+                                                        <Plus className="size-3" />
+                                                        <span>Carregar marcos padrão ({settings.default_checklist.length})</span>
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                {checklist.map((item) => (
+                                                    <div
+                                                        key={item.id}
+                                                        className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-lg border transition-colors ${
+                                                            item.done
+                                                                ? 'bg-surface-container-lowest border-primary/30 text-on-surface'
+                                                                : 'bg-surface-container-lowest/60 border-border-subtle text-on-surface-variant hover:text-on-surface hover:border-border-glass'
+                                                        }`}
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleMilestone(item.id)}
+                                                            className="flex-1 text-left flex items-center gap-3 min-w-0 cursor-pointer"
+                                                        >
+                                                            <span
+                                                                className={`size-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
+                                                                    item.done
+                                                                        ? 'bg-primary border-primary text-primary-foreground'
+                                                                        : 'border-border-glass bg-surface-container'
+                                                                }`}
+                                                            >
+                                                                {item.done && <Check className="size-3" />}
+                                                            </span>
+                                                            <span className={`text-xs ${item.done ? 'font-medium' : ''}`}>
+                                                                {item.title}
+                                                            </span>
+                                                        </button>
+                                                        <div className="flex items-center gap-1.5 shrink-0">
+                                                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
+                                                                {item.stage}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setMilestoneToDelete(item)}
+                                                                title="Remover marco desta usina"
+                                                                aria-label={`Remover marco ${item.title}`}
+                                                                className="p-1 rounded text-on-surface-variant/50 hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                                                            >
+                                                                <Trash2 className="size-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
                                     </article>
                                 </div>
                             )}
@@ -1497,11 +1729,17 @@ export function ProjectDetailSheet({
                                                     <div className="flex items-center gap-1 animate-in fade-in">
                                                         <Input
                                                             autoFocus
+                                                            list="project-field-teams-list"
                                                             value={formData.field_team}
                                                             onChange={(e) => setFormData({ ...formData, field_team: e.target.value })}
                                                             onKeyDown={handleFieldKeyDown}
                                                             className="h-8 text-xs bg-surface-container-high"
                                                         />
+                                                        <datalist id="project-field-teams-list">
+                                                            {settings.field_teams.map((team) => (
+                                                                <option key={team} value={team} />
+                                                            ))}
+                                                        </datalist>
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
                                                 ) : (
@@ -1509,8 +1747,8 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('field_team')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-medium text-on-surface text-xs truncate">
-                                                            {formData.field_team}
+                                                        <span className={`font-medium text-xs truncate ${formData.field_team ? 'text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                            {formData.field_team || 'Não definida'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
@@ -1582,7 +1820,7 @@ export function ProjectDetailSheet({
                                         >
                                             Automático
                                         </button>
-                                        {ATTACHMENT_CATEGORIES.map((category) => (
+                                        {settings.attachment_categories.map((category) => (
                                             <button
                                                 key={category}
                                                 type="button"
@@ -1822,6 +2060,89 @@ export function ProjectDetailSheet({
                             )}
                         </div>
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Confirmação de Exclusão de Marco Técnico */}
+            <Dialog
+                open={Boolean(milestoneToDelete)}
+                onOpenChange={(isOpen) => !isOpen && setMilestoneToDelete(null)}
+            >
+                <DialogContent className="sm:max-w-md bg-surface-container-low border border-border-glass text-on-surface">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-headline font-semibold text-on-surface">
+                            Remover marco técnico?
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-on-surface-variant leading-relaxed">
+                            Tem certeza que deseja remover o marco{' '}
+                            <strong className="text-on-surface">
+                                &ldquo;{milestoneToDelete?.title}&rdquo;
+                            </strong>{' '}
+                            do checklist desta usina?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="sm"
+                            onClick={() => setMilestoneToDelete(null)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => {
+                                if (milestoneToDelete) {
+                                    handleRemoveMilestone(milestoneToDelete.id);
+                                    setMilestoneToDelete(null);
+                                }
+                            }}
+                        >
+                            Remover marco
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Confirmação de Restauração dos Marcos Padrão */}
+            <Dialog open={confirmRestoreDefaults} onOpenChange={setConfirmRestoreDefaults}>
+                <DialogContent className="sm:max-w-md bg-surface-container-low border border-border-glass text-on-surface">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-headline font-semibold text-on-surface">
+                            Restaurar marcos padrão?
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-on-surface-variant leading-relaxed">
+                            Isso substituirá o checklist atual desta usina pelos{' '}
+                            <strong className="text-on-surface">
+                                {settings.default_checklist.length} marcos padrão
+                            </strong>{' '}
+                            configurados na engrenagem (todos desmarcados).
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="gap-2 sm:gap-2">
+                        <Button
+                            type="button"
+                            variant="glass"
+                            size="sm"
+                            onClick={() => setConfirmRestoreDefaults(false)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="sunrise"
+                            size="sm"
+                            onClick={() => {
+                                handleApplyDefaultMilestones();
+                                setConfirmRestoreDefaults(false);
+                            }}
+                        >
+                            Restaurar padrão
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </Sheet>

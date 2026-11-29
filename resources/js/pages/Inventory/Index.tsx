@@ -17,14 +17,12 @@ import {
     type InventoryImportBatchRow,
 } from './InventoryImportModal';
 import {
-    Package,
     Boxes,
     AlertTriangle,
     Coins,
     Plus,
     ArrowUpRight,
     FileSpreadsheet,
-    Camera,
     X,
 } from 'lucide-react';
 
@@ -114,7 +112,6 @@ export default function InventoryIndex({
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);
     const [itemToEdit, setItemToEdit] = useState<InventoryItemData | null>(null);
-    const [capturedItemPhoto, setCapturedItemPhoto] = useState<File | null>(null);
 
     const [isMovementSheetOpen, setIsMovementSheetOpen] = useState(false);
     const [preselectedItemId, setPreselectedItemId] = useState<number | null>(null);
@@ -287,13 +284,13 @@ export default function InventoryIndex({
         if (warnings.length > 0) {
             setImportNotice({
                 tone: 'warning',
-                message: `${importedCount} insumo(s) importado(s) (${imagesCount} foto(s) convertida(s) em WebP). ${warnings.length} link(s) de imagem não puderam ser processados.`,
+                message: `${importedCount} insumo(s) importado(s) (${imagesCount} foto(s) importada(s)). ${warnings.length} link(s) de imagem não puderam ser processados.`,
                 details: warnings.slice(0, 5).map((w) => `${w.description}: ${w.reason}`),
             });
         } else if (imagesCount > 0) {
             setImportNotice({
                 tone: 'success',
-                message: `${importedCount} insumo(s) importado(s) com ${imagesCount} thumbnail(s) otimizada(s) em WebP 600×600 px.`,
+                message: `${importedCount} insumo(s) importado(s) com ${imagesCount} foto(s).`,
             });
         } else {
             setImportNotice(null);
@@ -309,8 +306,6 @@ export default function InventoryIndex({
             <PageHeader
                 title="Almoxarifado de Insumos"
                 eyebrow="Operações & Logística"
-                badge="Módulo 5"
-                badgeVariant="sunrise"
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <Button
@@ -336,34 +331,11 @@ export default function InventoryIndex({
                             <span className="hidden sm:inline">Registrar Movimentação</span>
                         </Button>
 
-                        <label
-                            title="Abrir câmera e cadastrar novo insumo com foto"
-                            className="cursor-pointer inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                        >
-                            <Camera className="w-4 h-4 shrink-0" />
-                            <span>Novo com Foto</span>
-                            <input
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                onChange={(e) => {
-                                    const file = e.target.files?.[0] ?? null;
-                                    e.target.value = '';
-                                    if (!file) return;
-                                    setItemToEdit(null);
-                                    setCapturedItemPhoto(file);
-                                    setIsItemSheetOpen(true);
-                                }}
-                                className="sr-only"
-                            />
-                        </label>
-
                         <Button
                             variant="sunrise"
                             size="sm"
                             onClick={() => {
                                 setItemToEdit(null);
-                                setCapturedItemPhoto(null);
                                 setIsItemSheetOpen(true);
                             }}
                             className="gap-1.5"
@@ -412,9 +384,7 @@ export default function InventoryIndex({
                     label="CATÁLOGO DE INSUMOS"
                     tag="ITENS"
                     value={kpis.totalItems}
-                    footerLabel="Itens cadastrados:"
-                    badgeText="ERP ativo"
-                    badgeIcon={Package}
+                    footerLabel="Itens cadastrados"
                 />
 
                 <InsightCard
@@ -465,7 +435,6 @@ export default function InventoryIndex({
                     setIsMovementSheetOpen(true);
                 }}
                 onEditItem={(item) => {
-                    setCapturedItemPhoto(null);
                     setItemToEdit(item);
                     setIsItemSheetOpen(true);
                 }}
@@ -474,14 +443,8 @@ export default function InventoryIndex({
             {/* Painel Lateral de Cadastro/Edição de Insumo */}
             <InventoryItemSheet
                 open={isItemSheetOpen}
-                onOpenChange={(nextOpen) => {
-                    setIsItemSheetOpen(nextOpen);
-                    if (!nextOpen) {
-                        setCapturedItemPhoto(null);
-                    }
-                }}
+                onOpenChange={setIsItemSheetOpen}
                 itemToEdit={itemToEdit}
-                initialImageFile={capturedItemPhoto}
                 onSave={handleSaveItem}
             />
 

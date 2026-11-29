@@ -292,7 +292,6 @@ export default function ToolingIndex({
                 <PageHeader
                     title="Ferramentaria & Custódia"
                     description="Controle de ferramentas técnicas, emissão de termos com impressão de PDF e devoluções."
-                    badge="Módulo 5"
                     actions={
                         <div className="flex items-center gap-2.5">
                             <Button

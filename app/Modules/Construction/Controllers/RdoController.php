@@ -217,7 +217,7 @@ class RdoController extends Controller
         $report->load(['photoRecords', 'submitter', 'reviewer']);
 
         return response()->json([
-            'message' => 'RDO sincronizado com sucesso e anexos gravados no Cloudflare R2.',
+            'message' => 'RDO enviado com sucesso.',
             'report' => $this->serializeReport($report),
         ], 201);
     }

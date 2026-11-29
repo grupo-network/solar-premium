@@ -5,6 +5,7 @@ namespace App\Modules\Projects\Services;
 use App\Models\User;
 use App\Modules\Projects\Models\Project;
 use App\Modules\Projects\Models\ProjectAuditLog;
+use App\Modules\Projects\Models\ProjectModuleSetting;
 use InvalidArgumentException;
 
 class ProjectStatusTransitionService
@@ -20,7 +21,7 @@ class ProjectStatusTransitionService
         User $user,
         string $notes = ''
     ): array {
-        if (! in_array($newStatus, Project::MACRO_STATUSES, true)) {
+        if (! in_array($newStatus, ProjectModuleSetting::allowedStatuses(), true)) {
             throw new InvalidArgumentException("Status macro inválido: [{$newStatus}].");
         }
 

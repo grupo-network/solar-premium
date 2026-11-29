@@ -103,11 +103,14 @@ Route::prefix('api')->group(function () {
     Route::get('crm/opportunities/{opportunity}/attachments/{attachment}', [CrmController::class, 'downloadAttachment'])->name('api.crm.opportunities.attachments.show');
     Route::delete('crm/opportunities/{opportunity}/attachments/{attachment}', [CrmController::class, 'deleteAttachment'])->name('api.crm.opportunities.attachments.destroy');
 
-    // Usinas & Projetos + Anexos Cloudflare R2
+    // Usinas & Projetos + Configurações + Anexos Cloudflare R2
     Route::get('projects', [ProjectController::class, 'index'])->name('api.projects.index');
+    Route::get('projects/settings', [ProjectController::class, 'getSettings'])->name('api.projects.settings.show');
+    Route::put('projects/settings', [ProjectController::class, 'updateSettings'])->name('api.projects.settings.update');
     Route::post('projects', [ProjectController::class, 'store'])->name('api.projects.store');
     Route::put('projects/{project}', [ProjectController::class, 'update'])->name('api.projects.update');
     Route::patch('projects/{project}/status', [ProjectController::class, 'transition'])->name('api.projects.status');
+    Route::post('projects/{project}/activities', [ProjectController::class, 'storeActivity'])->name('api.projects.activities.store');
     Route::post('projects/{project}/attachments/presign', [ProjectController::class, 'presignAttachment'])->name('api.projects.attachments.presign');
     Route::post('projects/{project}/attachments/confirm', [ProjectController::class, 'confirmAttachment'])->name('api.projects.attachments.confirm');
     Route::post('projects/{project}/attachments', [ProjectController::class, 'uploadAttachment'])->name('api.projects.attachments.store');
