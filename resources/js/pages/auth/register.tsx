@@ -6,15 +6,15 @@ import { login } from '@/routes';
 export default function Register() {
     return (
         <div className="flex flex-col items-center justify-center text-center space-y-6 py-8">
-            <Head title="Cadastro Restrito" />
+            <Head title="Cadastro restrito" />
 
-            <div className="size-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary shadow-[0_0_20px_rgba(255,100,0,0.15)]">
+            <div className="size-16 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary ">
                 <ShieldAlert className="size-8" />
             </div>
 
             <div className="space-y-2 max-w-sm">
-                <h1 className="text-xl font-headline font-semibold text-on-surface">
-                    Auto-cadastro Desativado
+                <h1 className="text-xl font-headline font-medium text-on-surface">
+                    Auto-cadastro desativado
                 </h1>
                 <p className="text-xs text-on-surface-variant leading-relaxed">
                     Por razões de governança e segurança corporativa da Solar Premium, novos acessos à plataforma são provisionados exclusivamente pelo Super Administrador.
@@ -25,10 +25,10 @@ export default function Register() {
                 Entre em contato com o gestor de TI ou com a administração da sua unidade para solicitar a criação de suas credenciais de acesso.
             </div>
 
-            <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+            <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium">
                 <Link href={login()} className="flex items-center gap-2">
                     <ArrowLeft className="size-4" />
-                    Voltar para o Login
+                    Voltar para o login
                 </Link>
             </Button>
         </div>
@@ -36,6 +36,6 @@ export default function Register() {
 }
 
 Register.layout = {
-    title: 'Cadastro Restrito',
+    title: 'Cadastro restrito',
     description: 'Acesso corporativo controlado por administradores',
 };
