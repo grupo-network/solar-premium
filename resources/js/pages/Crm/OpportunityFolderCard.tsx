@@ -75,7 +75,7 @@ export function OpportunityFolderCard({
                 <svg
                     viewBox="0 0 28 29"
                     aria-hidden="true"
-                    className="w-7 h-7 -mb-px shrink-0 overflow-visible pointer-events-none"
+                    className="relative -ml-px w-7 h-7 -mb-px shrink-0 overflow-visible pointer-events-none"
                 >
                     <path
                         d="M 0 0 C 12 0, 16 28, 28 28 L 28 29 L 0 29 Z"
