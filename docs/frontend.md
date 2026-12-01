@@ -172,3 +172,13 @@ Duas rodadas de revisão aplicadas a todo o app, com capturas de cada tela, draw
 - **Diário de Obra**: card de avanço neutro, botões de clima sem âmbar, aprovação sem verde cru; o campo de serviços começa vazio com exemplo no placeholder (antes vinha preenchido com texto fictício).
 - **Usuários**: badges de papel neutros (antes verde, laranja, violeta e âmbar).
 - **`ThemeSwitch`** (`resources/js/components/theme-switch.tsx`): seletor segmentado *Claro / Escuro / Sistema* no rodapé da sidebar, no padrão de Configurações > Aparência; recolhida, vira um botão de ícone que alterna claro/escuro.
+
+### Proposta comercial impressa (`resources/views/crm/proposal-print.blade.php`)
+Revisão de dezembro de 2026, mantendo as 7 páginas, a ordem das seções, todos os dados e as fontes Inter + Plus Jakarta Sans (decisão da pessoa responsável).
+
+- **Tipografia**: rótulos, cabeçalhos de tabela, pílulas e títulos em caixa de frase (sem `text-transform: uppercase`); pesos máximos em 600; nome do cliente sem caixa alta forçada; meses do gráfico como `Jan`, `Fev`…
+- **Cor**: laranja do logo (`#F26522`) como acento único; texto laranja em `#B94A12` para contraste em papel; fios com gradiente, faixas laranja nos cards e bordas coloridas removidos; cartão de payback é o único bloco laranja (texto escuro); gráfico de payback sem o azul fora da marca (saldo negativo em cinza, retorno em verde-pinho, marcador do payback em laranja); cronograma com uma cor para o trabalho da Solar Premium e um tom neutro para a etapa da concessionária.
+- **Capa**: título *Proposta comercial* com a potência do sistema; desenho genérico de prédios substituído por espaço neutro onde entra `public/proposal-assets/hero-solar.jpg`.
+- **Imagens**: os desenhos de substituição dos projetos foram trocados por espaços neutros; fotos e logos reais entram por `public/proposal-assets/` (pasta ainda não criada no repositório).
+- **Afirmações confirmadas como reais**: os 4 projetos, as 8 instituições financeiras, os fabricantes homologados e o selo *Qualidade garantida*.
+- **Paginação**: o template original estourava a altura A4 nas páginas 3 (10px) e 5 (79px, cortando o rodapé); espaçamentos de tabela e dos cards de bancos foram ajustados para todas as páginas caberem em 297 mm.

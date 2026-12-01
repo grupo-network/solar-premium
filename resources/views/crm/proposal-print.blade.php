@@ -13,15 +13,17 @@
     :root {
       --brand-dark: #0C2E2D;
       --brand-dark-2: #123D3B;
-      --brand-orange: #FF740D;
-      --brand-orange-soft: #FFF4EB;
-      --brand-slate: #44536A;
-      --brand-blue: #4E81BD;
-      --brand-blue-soft: #5B9AD5;
+      --brand-orange: #F26522;
+      --brand-orange-ink: #B94A12;
+      --brand-orange-soft: #FDF1EA;
+      --brand-slate: #5D6B69;
+      --bar-positive: #3E6B67;
+      --bar-negative: #C5CFCD;
       --ink-main: #152120;
       --ink-muted: #52615F;
       --ink-light: #7E8B89;
       --surface-bg: #F4F6F5;
+      --surface-note: #F7F5F0;
       --surface-card: #FFFFFF;
       --border-hairline: #DCE3E1;
       --page-w: 210mm;
@@ -49,7 +51,7 @@
 
     h1, h2, h3, h4, .display {
       font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-      letter-spacing: -0.02em;
+      letter-spacing: 0;
     }
 
     .tabular {
@@ -61,15 +63,13 @@
       position: sticky;
       top: 0;
       z-index: 100;
-      background: rgba(12, 46, 45, 0.96);
-      backdrop-filter: blur(8px);
+      background: var(--brand-dark);
       color: #FFFFFF;
       padding: 10px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 2px solid var(--brand-orange);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .toolbar-info {
@@ -81,15 +81,13 @@
     }
 
     .toolbar-badge {
-      background: rgba(255, 116, 13, 0.18);
-      border: 1px solid rgba(255, 116, 13, 0.5);
-      color: #FFB070;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 11px;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.82);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 12px;
     }
 
     .btn-print {
@@ -98,19 +96,19 @@
       border: none;
       padding: 9px 18px;
       border-radius: 6px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
       font-size: 13px;
+      color: #1A0E06;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      transition: transform 0.12s ease, background 0.15s ease;
+      transition: background-color 0.15s ease;
     }
 
     .btn-print:hover {
-      background: #E86505;
-      transform: translateY(-1px);
+      background: #E05A1A;
     }
 
     .toolbar-actions {
@@ -126,10 +124,10 @@
       padding: 8px 13px;
       border-radius: 6px;
       font-family: 'Inter', sans-serif;
-      font-weight: 600;
+      font-weight: 500;
       font-size: 12px;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
     .btn-toggle-dynamic:hover {
@@ -137,14 +135,14 @@
     }
 
     .btn-toggle-dynamic.active {
-      background: rgba(255, 116, 13, 0.22);
-      border-color: var(--brand-orange);
-      color: #FFD0A8;
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
     }
 
     @media screen {
       body.show-dynamic-hints [data-dynamic] {
-        outline: 1.5px dashed #FF740D;
+        outline: 1.5px dashed #F26522;
         outline-offset: 2px;
         background-color: rgba(255, 116, 13, 0.08);
         border-radius: 3px;
@@ -177,21 +175,18 @@
 
     .brand-wordmark {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 8.5pt;
       color: var(--brand-dark);
-      letter-spacing: -0.01em;
       text-align: center;
-      line-height: 1.15;
+      line-height: 1.2;
     }
 
     .brand-wordmark small {
       display: block;
-      font-size: 6pt;
-      font-weight: 600;
+      font-size: 6.5pt;
+      font-weight: 500;
       color: var(--ink-light);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
       margin-top: 1px;
     }
 
@@ -210,7 +205,7 @@
       background: #FFFFFF;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 18px 45px rgba(12, 46, 45, 0.16);
+      box-shadow: 0 8px 24px rgba(12, 46, 45, 0.10);
       display: flex;
       flex-direction: column;
     }
@@ -240,20 +235,17 @@
     }
 
     .page-header-tag {
-      font-size: 7.5pt;
-      font-weight: 600;
-      color: var(--brand-slate);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-size: 8pt;
+      font-weight: 500;
+      color: var(--ink-muted);
       padding-left: 10px;
-      border-left: 1.5px solid var(--border-hairline);
+      border-left: 1px solid var(--border-hairline);
     }
 
     .page-header-right {
-      font-size: 7.5pt;
-      font-weight: 600;
+      font-size: 8pt;
+      font-weight: 500;
       color: var(--ink-light);
-      letter-spacing: 0.04em;
     }
 
     .page-header-right strong {
@@ -282,7 +274,7 @@
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: var(--brand-orange);
+      background: var(--brand-dark);
       margin-right: 6px;
       vertical-align: middle;
     }
@@ -297,27 +289,25 @@
     }
 
     .sec-kicker {
-      font-size: 7pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--brand-orange);
+      font-size: 8pt;
+      font-weight: 500;
+      color: var(--brand-orange-ink);
       margin-bottom: 2px;
       display: block;
     }
 
     .sec-title {
       font-size: 13.5pt;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--brand-dark);
       line-height: 1.15;
     }
 
     .sec-line {
-      height: 2px;
+      height: 1px;
       flex: 1;
-      background: linear-gradient(90deg, var(--brand-orange) 0%, var(--border-hairline) 45%, transparent 100%);
-      margin-bottom: 5px;
+      background: var(--border-hairline);
+      margin-bottom: 6px;
     }
 
     /* =========================================
@@ -392,10 +382,8 @@
     }
 
     .cover-brand-tagline {
-      font-size: 7.4pt;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-size: 8pt;
+      font-weight: 500;
       color: var(--ink-muted);
       padding-left: 1px;
     }
@@ -414,39 +402,36 @@
     }
 
     .cover-accent-dash {
-      width: 11mm;
-      height: 1.3mm;
-      background: var(--brand-orange);
-      border-radius: 1px;
-      margin-bottom: 3.5mm;
+      display: none;
     }
 
     .cover-title-main {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-size: 28pt;
-      font-weight: 800;
-      line-height: 1.02;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
+      font-size: 30pt;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
       color: #FFFFFF;
     }
 
     .cover-title-sub {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-size: 16.5pt;
+      font-size: 13pt;
+      font-weight: 500;
+      line-height: 1.3;
+      color: rgba(255, 255, 255, 0.86);
+      margin-top: 2.5mm;
+    }
+
+    .cover-title-sub strong {
+      color: #FFFFFF;
       font-weight: 600;
-      line-height: 1.18;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--brand-orange);
-      margin-top: 1mm;
     }
 
     .cover-banner-meta {
-      font-size: 7.8pt;
-      font-weight: 500;
-      letter-spacing: 0.05em;
-      color: rgba(255, 255, 255, 0.78);
+      font-size: 8pt;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.7);
       margin-top: 3mm;
     }
 
@@ -465,24 +450,21 @@
 
     .cover-recipient-block {
       max-width: 128mm;
-      border-left: 3.5px solid var(--brand-orange);
-      padding-left: 4mm;
     }
 
     .cover-recipient-name {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-size: 16pt;
-      font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: 0.01em;
+      font-size: 18pt;
+      font-weight: 600;
+      line-height: 1.15;
       color: var(--brand-dark);
     }
 
     .cover-recipient-city {
-      font-size: 9.2pt;
-      font-weight: 600;
+      font-size: 9.5pt;
+      font-weight: 400;
       color: var(--ink-muted);
-      margin-top: 1.2mm;
+      margin-top: 1mm;
     }
 
     .cover-footer-divider {
@@ -500,19 +482,18 @@
     }
 
     .client-field-label {
-      font-size: 6.6pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
+      font-size: 7.5pt;
+      font-weight: 500;
       color: var(--ink-light);
-      margin-bottom: 1.5px;
+      margin-bottom: 1px;
     }
 
     .client-field-value {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 9.8pt;
-      font-weight: 800;
+      font-size: 10pt;
+      font-weight: 600;
       color: var(--brand-dark);
+      font-variant-numeric: tabular-nums;
     }
 
     /* =========================================
@@ -537,7 +518,7 @@
       position: relative;
       height: 46mm;
       overflow: hidden;
-      background: linear-gradient(135deg, #0C2E2D 0%, #1B4F4C 60%, #245E5A 100%);
+      background: #E9EEED;
     }
 
     .proj-img-wrap > img {
@@ -554,15 +535,13 @@
       top: 3mm;
       left: 3mm;
       z-index: 3;
-      background: rgba(12, 46, 45, 0.92);
+      background: rgba(12, 46, 45, 0.9);
       color: #FFFFFF;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 5px;
-      border-left: 3px solid var(--brand-orange);
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 800;
+      font-weight: 600;
       font-size: 9.5pt;
-      letter-spacing: 0.01em;
     }
 
     .proj-meta {
@@ -576,7 +555,7 @@
 
     .proj-type {
       font-size: 8pt;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -588,11 +567,8 @@
     .trust-pill {
       display: flex;
       align-items: center;
-      gap: 7px;
-      background: var(--surface-bg);
-      border: 1px solid var(--border-hairline);
-      padding: 3px 10px 3px 5px;
-      border-radius: 999px;
+      gap: 6px;
+      padding: 2px 0;
     }
 
     .trust-pill-icon {
@@ -610,8 +586,8 @@
     }
 
     .trust-pill span {
-      font-size: 7.5pt;
-      font-weight: 700;
+      font-size: 8pt;
+      font-weight: 500;
       color: var(--brand-dark);
     }
 
@@ -672,7 +648,7 @@
       background: var(--brand-dark);
       color: #FFFFFF;
       font-size: 7pt;
-      font-weight: 700;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -714,17 +690,11 @@
     .kpi-card.orange {
       background: var(--brand-orange);
       border-color: var(--brand-orange);
-      color: #FFFFFF;
+      color: #1A0E06;
     }
 
     .kpi-card::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 3.5px;
-      background: var(--brand-orange);
+      display: none;
     }
 
     .kpi-card.accent::before,
@@ -733,30 +703,35 @@
     }
 
     .kpi-label {
-      font-size: 7pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-size: 7.5pt;
+      font-weight: 500;
       color: var(--ink-light);
       margin-bottom: 2px;
     }
 
-    .kpi-card.accent .kpi-label,
+    .kpi-card.accent .kpi-label {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
     .kpi-card.orange .kpi-label {
-      color: rgba(255, 255, 255, 0.78);
+      color: rgba(26, 14, 6, 0.72);
     }
 
     .kpi-value {
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 16pt;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--brand-dark);
       line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
 
-    .kpi-card.accent .kpi-value,
-    .kpi-card.orange .kpi-value {
+    .kpi-card.accent .kpi-value {
       color: #FFFFFF;
+    }
+
+    .kpi-card.orange .kpi-value {
+      color: #1A0E06;
     }
 
     .kpi-sub {
@@ -765,9 +740,12 @@
       margin-top: 2px;
     }
 
-    .kpi-card.accent .kpi-sub,
+    .kpi-card.accent .kpi-sub {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
     .kpi-card.orange .kpi-sub {
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(26, 14, 6, 0.78);
     }
 
     .chart-card {
@@ -788,7 +766,7 @@
     .chart-title {
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 9pt;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -811,14 +789,18 @@
     }
 
     .alert-strip {
-      background: var(--brand-orange-soft);
-      border: 1px solid rgba(255, 116, 13, 0.35);
-      border-left: 3.5px solid var(--brand-orange);
+      background: var(--surface-note);
+      border: 1px solid var(--border-hairline);
       border-radius: 6px;
-      padding: 2.6mm 3.8mm;
+      padding: 2.2mm 4mm;
       font-size: 7.7pt;
-      color: #5C320E;
+      color: var(--ink-muted);
       line-height: 1.4;
+    }
+
+    .alert-strip strong {
+      color: var(--brand-dark);
+      font-weight: 600;
     }
 
     /* Equipment Table */
@@ -832,15 +814,14 @@
     }
 
     .eq-table th {
-      background: var(--brand-dark);
-      color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--surface-bg);
+      color: var(--ink-muted);
+      font-family: 'Inter', sans-serif;
       font-size: 7.5pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-weight: 500;
       padding: 2.4mm 3.5mm;
       text-align: left;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .eq-table th:nth-child(2),
@@ -849,7 +830,7 @@
     }
 
     .eq-table td {
-      padding: 1.9mm 3.5mm;
+      padding: 1.6mm 3.5mm;
       border-top: 1px solid var(--border-hairline);
       vertical-align: middle;
       font-size: 8.2pt;
@@ -860,7 +841,7 @@
     }
 
     .eq-name {
-      font-weight: 700;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -890,25 +871,21 @@
       display: inline-block;
       min-width: 58px;
       text-align: center;
-      padding: 2.5px 9px;
-      border-radius: 999px;
-      font-size: 7.5pt;
-      font-weight: 700;
+      font-size: 8.2pt;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
 
     .qty-num {
-      background: var(--brand-dark);
-      color: #FFFFFF;
+      color: var(--brand-dark);
+      font-weight: 600;
     }
 
     .qty-inc {
-      background: #E6F2F0;
-      color: var(--brand-dark);
-      border: 1px solid #C0D8D4;
+      color: var(--ink-muted);
     }
 
     .qty-na {
-      background: #F1F3F2;
       color: var(--ink-light);
     }
 
@@ -929,24 +906,23 @@
     }
 
     .sim-card-head {
-      background: var(--brand-slate);
-      color: #FFFFFF;
+      background: var(--surface-bg);
+      color: var(--brand-dark);
       padding: 2.6mm 4mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .sim-card-head h4 {
-      font-size: 8.5pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-size: 9pt;
+      font-weight: 600;
     }
 
     .sim-card-head span {
-      font-size: 7pt;
-      opacity: 0.85;
+      font-size: 7.5pt;
+      color: var(--ink-muted);
     }
 
     .sim-rows {
@@ -974,15 +950,17 @@
     }
 
     .sim-row-val {
-      font-weight: 700;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--ink-main);
     }
 
     .sim-total-val {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 11.5pt;
-      font-weight: 800;
+      font-size: 12pt;
+      font-weight: 600;
       color: var(--brand-dark);
+      font-variant-numeric: tabular-nums;
     }
 
     .payback-highlights {
@@ -1000,8 +978,8 @@
 
     .pb-stat-val {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 10pt;
-      font-weight: 800;
+      font-size: 11pt;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -1024,15 +1002,14 @@
     }
 
     .infl-table th {
-      background: var(--brand-dark);
-      color: #FFFFFF;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 7pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      background: var(--surface-bg);
+      color: var(--ink-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 7.5pt;
+      font-weight: 500;
       padding: 2.2mm 3mm;
       text-align: right;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .infl-table th:first-child,
@@ -1043,10 +1020,11 @@
     }
 
     .infl-table td {
-      padding: 1.55mm 3mm;
+      padding: 1.2mm 3mm;
       border-top: 1px solid #EAEFEF;
       text-align: right;
       color: var(--ink-main);
+      font-variant-numeric: tabular-nums;
     }
 
     .infl-table tr:nth-child(even) td {
@@ -1054,23 +1032,24 @@
     }
 
     .infl-table tr.highlight-row td {
-      background: var(--brand-orange-soft);
-      font-weight: 700;
+      background: var(--surface-bg);
+      font-weight: 600;
       color: var(--brand-dark);
+      border-top: 1px solid var(--border-hairline);
     }
 
     .banks-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 3.5mm;
+      gap: 3mm;
     }
 
     .bank-card {
       border: 1px solid var(--border-hairline);
       border-radius: 7px;
       background: #FFFFFF;
-      height: 20.5mm;
-      padding: 2.8mm 3.8mm;
+      height: 15mm;
+      padding: 2.2mm 3.4mm;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1099,12 +1078,14 @@
     }
 
     .gantt-table th {
-      background: var(--brand-dark);
-      color: #FFFFFF;
+      background: var(--surface-bg);
+      color: var(--ink-muted);
       padding: 2.2mm 2mm;
-      font-weight: 700;
+      font-weight: 500;
       text-align: center;
-      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      border-left: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      font-variant-numeric: tabular-nums;
     }
 
     .gantt-table th:first-child {
@@ -1123,7 +1104,7 @@
 
     .gantt-table td:first-child {
       padding: 2.3mm 3.5mm;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--brand-dark);
       border-left: none;
       background: #FAFBFB;
@@ -1134,26 +1115,21 @@
     }
 
     .gantt-fill {
-      height: 11px;
+      height: 10px;
       background: var(--brand-dark);
       margin: 0 2px;
       border-radius: 3px;
     }
 
-    .gantt-fill.orange {
-      background: var(--brand-orange);
-    }
-
+    /* Etapa que depende da concessionária: tom neutro para separar do trabalho da Solar Premium */
     .gantt-fill.slate {
-      background: var(--brand-slate);
+      background: var(--bar-negative);
     }
 
     .suppliers-group-label {
-      font-size: 7.5pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--brand-slate);
+      font-size: 8pt;
+      font-weight: 500;
+      color: var(--ink-muted);
       margin-bottom: 2mm;
     }
 
@@ -1201,33 +1177,32 @@
 
     .w-card {
       border: 1px solid var(--border-hairline);
-      border-top: 3px solid var(--brand-dark);
       border-radius: 7px;
-      padding: 3mm 2.8mm;
-      background: #FAFBFB;
+      padding: 3.5mm 2.8mm;
+      background: #FFFFFF;
       text-align: center;
     }
 
     .w-card.accent {
-      border-top-color: var(--brand-orange);
       background: #FFFFFF;
     }
 
     .w-time {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 13pt;
-      font-weight: 800;
+      font-size: 14pt;
+      font-weight: 600;
       color: var(--brand-dark);
       line-height: 1.1;
+      font-variant-numeric: tabular-nums;
     }
 
     .w-card.accent .w-time {
-      color: var(--brand-orange);
+      color: var(--brand-dark);
     }
 
     .w-item {
-      font-size: 7.3pt;
-      font-weight: 700;
+      font-size: 7.5pt;
+      font-weight: 500;
       color: var(--ink-main);
       margin-top: 3px;
     }
@@ -1279,8 +1254,8 @@
 
     .reg-title {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 8.5pt;
-      font-weight: 800;
+      font-size: 9pt;
+      font-weight: 600;
       color: var(--brand-dark);
       margin-bottom: 2px;
     }
@@ -1305,17 +1280,16 @@
     }
 
     .scope-box.included {
-      border-top: 3.5px solid var(--brand-dark);
       background: #FAFBFB;
     }
 
     .scope-box.excluded {
-      border-top: 3.5px solid var(--brand-slate);
+      background: #FFFFFF;
     }
 
     .scope-box h4 {
-      font-size: 8.8pt;
-      font-weight: 800;
+      font-size: 9pt;
+      font-weight: 600;
       color: var(--brand-dark);
       margin-bottom: 3mm;
       display: flex;
@@ -1343,8 +1317,8 @@
       position: absolute;
       left: 0;
       top: 0;
-      color: var(--brand-orange);
-      font-weight: 800;
+      color: var(--brand-dark);
+      font-weight: 600;
     }
 
     .scope-box.excluded li::before {
@@ -1352,8 +1326,8 @@
       position: absolute;
       left: 0;
       top: 0;
-      color: var(--brand-slate);
-      font-weight: 700;
+      color: var(--ink-light);
+      font-weight: 500;
     }
 
     .sign-card {
@@ -1368,13 +1342,7 @@
     }
 
     .sign-card::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 4.5px;
-      background: var(--brand-orange);
+      display: none;
     }
 
     .sign-top {
@@ -1388,8 +1356,8 @@
 
     .sign-top-title {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 10.8pt;
-      font-weight: 800;
+      font-size: 11pt;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -1400,17 +1368,16 @@
     }
 
     .sign-total-label {
-      font-size: 6.8pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-size: 7.5pt;
+      font-weight: 500;
       color: var(--ink-light);
     }
 
     .sign-total-val {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 13.5pt;
-      font-weight: 800;
+      font-size: 15pt;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--brand-dark);
     }
 
@@ -1428,8 +1395,8 @@
 
     .sign-name {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 8.8pt;
-      font-weight: 800;
+      font-size: 9pt;
+      font-weight: 600;
       color: var(--brand-dark);
     }
 
@@ -1495,7 +1462,7 @@
   <div class="screen-toolbar no-print">
     <div class="toolbar-info">
       <strong>Solar Premium</strong>
-      <span class="toolbar-badge">Formato A4 · 7 Páginas · {{ $proposalPayload['codigoProposta'] }}</span>
+      <span class="toolbar-badge">Formato A4 · 7 páginas · {{ $proposalPayload['codigoProposta'] }}</span>
       <span style="opacity:0.82" data-dynamic="resumoToolbar">Cliente: {{ $proposalPayload['clienteNome'] }} · {{ $proposalPayload['cidade'] }} · {{ number_format((float) $proposalPayload['potenciaKwp'], 2, ',', '.') }} kWp</span>
     </div>
     <div class="toolbar-actions">
@@ -1508,7 +1475,7 @@
           <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
           <rect x="6" y="14" width="12" height="8"></rect>
         </svg>
-        Imprimir / Salvar PDF (A4)
+        Imprimir / salvar PDF (A4)
       </button>
     </div>
   </div>
@@ -1521,60 +1488,7 @@
     <section class="page cover-page">
       <div class="cover-photo-zone">
         <!-- Fallback vetorial arquitetônico caso /proposal-assets/hero-solar.jpg não esteja presente -->
-        <svg class="cover-photo-fallback" viewBox="0 0 210 297" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="skyMono" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#F1F4F3"/>
-              <stop offset="55%" stop-color="#D7DFDD"/>
-              <stop offset="100%" stop-color="#B9C4C2"/>
-            </linearGradient>
-            <linearGradient id="panelFace" x1="0" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stop-color="#53605F"/>
-              <stop offset="55%" stop-color="#2E3A39"/>
-              <stop offset="100%" stop-color="#1E2827"/>
-            </linearGradient>
-            <linearGradient id="panelSheen" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
-              <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
-              <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
-            </linearGradient>
-          </defs>
-          <rect width="210" height="297" fill="url(#skyMono)"/>
-          <ellipse cx="95" cy="72" rx="58" ry="20" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 95 72)"/>
-          <ellipse cx="62" cy="112" rx="46" ry="15" fill="#FFFFFF" opacity="0.45" transform="rotate(-12 62 112)"/>
-          <g>
-            <polygon points="122,42 138,24 138,186 122,186" fill="#8C9997"/>
-            <polygon points="138,24 208,58 208,162 138,186" fill="url(#panelFace)"/>
-            <polygon points="138,24 208,58 208,162 138,186" fill="url(#panelSheen)"/>
-            <g stroke="#DCE4E2" stroke-opacity="0.55" stroke-width="0.7">
-              <line x1="152" y1="31" x2="152" y2="181"/>
-              <line x1="166" y1="38" x2="166" y2="176"/>
-              <line x1="180" y1="44" x2="180" y2="172"/>
-              <line x1="194" y1="51" x2="194" y2="167"/>
-            </g>
-            <g stroke="#DCE4E2" stroke-opacity="0.48" stroke-width="0.65">
-              <line x1="138" y1="42" x2="208" y2="71"/>
-              <line x1="138" y1="60" x2="208" y2="85"/>
-              <line x1="138" y1="78" x2="208" y2="99"/>
-              <line x1="138" y1="96" x2="208" y2="112"/>
-              <line x1="138" y1="114" x2="208" y2="125"/>
-              <line x1="138" y1="132" x2="208" y2="138"/>
-              <line x1="138" y1="150" x2="208" y2="150"/>
-              <line x1="138" y1="168" x2="208" y2="162"/>
-            </g>
-            <polygon points="74,148 104,122 124,138 124,186 74,186" fill="#6F7D7B"/>
-            <polygon points="104,122 124,138 124,186 104,186" fill="#475453"/>
-            <g stroke="#E2E8E7" stroke-opacity="0.42" stroke-width="0.55">
-              <line x1="84" y1="140" x2="84" y2="186"/>
-              <line x1="94" y1="131" x2="94" y2="186"/>
-              <line x1="114" y1="130" x2="114" y2="186"/>
-              <line x1="74" y1="158" x2="124" y2="158"/>
-              <line x1="74" y1="170" x2="124" y2="170"/>
-            </g>
-            <polygon points="24,166 46,150 64,162 64,186 24,186" fill="#8C9997"/>
-            <polygon points="46,150 64,162 64,186 46,186" fill="#5D6B6A"/>
-          </g>
-        </svg>
+        <div class="cover-photo-fallback" style="background:#E3E9E8"></div>
 
         <img class="cover-photo" src="/proposal-assets/hero-solar.jpg" alt="Usina Solar Fotovoltaica" onerror="this.style.display='none'" />
         <div class="cover-photo-wash"></div>
@@ -1582,10 +1496,7 @@
 
       <svg class="cover-geometry" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <polygon points="0,0 118,0 0,132.2" fill="#FFFFFF"/>
-        <polygon points="114,0 124.5,0 82,47.6 82,35.9" fill="#FF740D"/>
-        <polygon points="210,108 210,112.5 149.7,180 145.7,180" fill="#FFFFFF"/>
-        <polygon points="210,112.5 210,119.5 156.0,180 149.7,180" fill="#FFE5CE"/>
-        <polygon points="210,119.5 210,238 96,238 156.0,180" fill="#FF740D"/>
+        <polygon points="210,112 210,238 96,238 156.0,180" fill="#F26522"/>
         <polygon points="0,180 159,180 107.2,238 0,238" fill="#0C2E2D"/>
         <polygon points="107.2,238 111.2,233.5 128,233.5 132.5,238" fill="#FFFFFF"/>
         <polygon points="132.5,238 210,238 210,297 191.5,297" fill="#E9EEED"/>
@@ -1593,19 +1504,19 @@
 
       <div class="cover-brand-zone">
         <svg width="196" height="67" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-        <div class="cover-brand-tagline">Energia Fotovoltaica On-Grid</div>
+        <div class="cover-brand-tagline">Energia fotovoltaica on-grid</div>
       </div>
 
       <div class="cover-banner-content">
         <div class="cover-accent-dash"></div>
-        <h1 class="cover-title-main">Proposta</h1>
-        <div class="cover-title-sub">Comercial</div>
-        <div class="cover-banner-meta">Estudo de Viabilidade &amp; Engenharia Solar · <span data-dynamic="codigoProposta">{{ $proposalPayload['codigoProposta'] }}</span></div>
+        <h1 class="cover-title-main">Proposta comercial</h1>
+        <div class="cover-title-sub">Sistema fotovoltaico de <strong class="tabular" data-dynamic="potenciaKwpTexto">{{ number_format((float) $proposalPayload['potenciaKwp'], 2, ',', '.') }} kWp</strong></div>
+        <div class="cover-banner-meta">Estudo de viabilidade e engenharia solar · <span data-dynamic="codigoProposta">{{ $proposalPayload['codigoProposta'] }}</span></div>
       </div>
 
       <div class="cover-footer-zone">
         <div class="cover-recipient-block">
-          <div class="cover-recipient-name" data-dynamic="clienteNomeUpper">{{ mb_strtoupper($proposalPayload['clienteNome']) }}</div>
+          <div class="cover-recipient-name" data-dynamic="clienteNome">{{ $proposalPayload['clienteNome'] }}</div>
           <div class="cover-recipient-city" data-dynamic="cidade">{{ $proposalPayload['cidade'] }}</div>
         </div>
 
@@ -1613,7 +1524,7 @@
 
         <div class="cover-meta-row">
           <div>
-            <div class="client-field-label">Data da Proposta</div>
+            <div class="client-field-label">Data da proposta</div>
             <div class="client-field-value tabular" data-dynamic="dataProposta">{{ $proposalPayload['dataProposta'] }}</div>
           </div>
           <div>
@@ -1635,7 +1546,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Proposta de Investimento</span>
+          <span class="page-header-tag">Proposta de investimento</span>
         </div>
         <div class="page-header-right tabular">Página <strong>02</strong> de 07</div>
       </header>
@@ -1644,8 +1555,8 @@
         <div>
           <div class="sec-head">
             <div>
-              <span class="sec-kicker">Experiência Comprovada</span>
-              <h2 class="sec-title">Alguns dos Nossos Projetos</h2>
+              <span class="sec-kicker">Experiência comprovada</span>
+              <h2 class="sec-title">Alguns dos nossos projetos</h2>
             </div>
             <div class="sec-line"></div>
             <div class="trust-pill">
@@ -1654,11 +1565,11 @@
                 <div class="asset-fallback">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="12" cy="12" r="10" fill="#0C2E2D"/>
-                    <path d="M7.5 12.5L10.5 15.5L16.5 9" stroke="#FF740D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M7.5 12.5L10.5 15.5L16.5 9" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
               </div>
-              <span>Qualidade Garantida</span>
+              <span>Qualidade garantida</span>
             </div>
           </div>
 
@@ -1666,23 +1577,11 @@
             <article class="proj-card">
               <div class="proj-img-wrap">
                 <img src="/proposal-assets/proj-111kwp.jpg" alt="Projeto 111,4 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
-                <div class="asset-fallback">
-                  <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="320" height="140" fill="#0C2E2D"/>
-                    <polygon points="0,95 320,50 320,140 0,140" fill="#174846"/>
-                    <g stroke="#8BB3B0" stroke-opacity="0.35" stroke-width="1">
-                      <line x1="40" y1="89" x2="40" y2="140"/><line x1="80" y1="83" x2="80" y2="140"/>
-                      <line x1="120" y1="78" x2="120" y2="140"/><line x1="160" y1="72" x2="160" y2="140"/>
-                      <line x1="200" y1="67" x2="200" y2="140"/><line x1="240" y1="61" x2="240" y2="140"/>
-                      <line x1="280" y1="55" x2="280" y2="140"/><line x1="0" y1="112" x2="320" y2="78"/>
-                    </g>
-                    <circle cx="272" cy="30" r="14" fill="#FF740D" opacity="0.9"/>
-                  </svg>
-                </div>
+                <div class="asset-fallback"></div>
                 <span class="proj-badge tabular">111,4 kWp</span>
               </div>
               <div class="proj-meta">
-                <span class="proj-type">Planta Comercial / Industrial</span>
+                <span class="proj-type">Planta comercial / industrial</span>
                 <span class="proj-sub">Cobertura metálica</span>
               </div>
             </article>
@@ -1690,19 +1589,11 @@
             <article class="proj-card">
               <div class="proj-img-wrap">
                 <img src="/proposal-assets/proj-32kwp.jpg" alt="Projeto 32 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
-                <div class="asset-fallback">
-                  <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="320" height="140" fill="#123D3B"/>
-                    <rect x="0" y="102" width="320" height="38" fill="#0B2625"/>
-                    <polygon points="24,102 64,62 178,62 146,102" fill="#215B58" stroke="#8BB3B0" stroke-opacity="0.45"/>
-                    <polygon points="158,102 192,62 296,62 268,102" fill="#215B58" stroke="#8BB3B0" stroke-opacity="0.45"/>
-                    <circle cx="280" cy="28" r="12" fill="#FF740D" opacity="0.88"/>
-                  </svg>
-                </div>
+                <div class="asset-fallback"></div>
                 <span class="proj-badge tabular">32 kWp</span>
               </div>
               <div class="proj-meta">
-                <span class="proj-type">Usina em Solo</span>
+                <span class="proj-type">Usina em solo</span>
                 <span class="proj-sub">Estrutura dedicada</span>
               </div>
             </article>
@@ -1710,20 +1601,11 @@
             <article class="proj-card">
               <div class="proj-img-wrap">
                 <img src="/proposal-assets/proj-8kwp.jpg" alt="Projeto 8 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
-                <div class="asset-fallback">
-                  <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="320" height="140" fill="#0F3534"/>
-                    <polygon points="30,112 160,46 290,112" fill="#1D504D" stroke="#FF740D" stroke-opacity="0.5"/>
-                    <rect x="108" y="76" width="104" height="30" rx="2" fill="#0C2E2D" stroke="#A6CBC8" stroke-opacity="0.55"/>
-                    <line x1="134" y1="76" x2="134" y2="106" stroke="#A6CBC8" stroke-opacity="0.45"/>
-                    <line x1="160" y1="76" x2="160" y2="106" stroke="#A6CBC8" stroke-opacity="0.45"/>
-                    <line x1="186" y1="76" x2="186" y2="106" stroke="#A6CBC8" stroke-opacity="0.45"/>
-                  </svg>
-                </div>
+                <div class="asset-fallback"></div>
                 <span class="proj-badge tabular">8 kWp</span>
               </div>
               <div class="proj-meta">
-                <span class="proj-type">Sistema Residencial</span>
+                <span class="proj-type">Sistema residencial</span>
                 <span class="proj-sub">Telhado cerâmico</span>
               </div>
             </article>
@@ -1731,20 +1613,11 @@
             <article class="proj-card">
               <div class="proj-img-wrap">
                 <img src="/proposal-assets/proj-4kwp.jpg" alt="Projeto 4 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
-                <div class="asset-fallback">
-                  <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="320" height="140" fill="#143F3D"/>
-                    <polygon points="20,96 290,64 300,124 20,124" fill="#1D5350"/>
-                    <rect x="75" y="76" width="150" height="36" rx="2" fill="#0C2E2D" stroke="#A6CBC8" stroke-opacity="0.55"/>
-                    <line x1="112" y1="76" x2="112" y2="112" stroke="#A6CBC8" stroke-opacity="0.4"/>
-                    <line x1="150" y1="76" x2="150" y2="112" stroke="#A6CBC8" stroke-opacity="0.4"/>
-                    <line x1="188" y1="76" x2="188" y2="112" stroke="#A6CBC8" stroke-opacity="0.4"/>
-                  </svg>
-                </div>
+                <div class="asset-fallback"></div>
                 <span class="proj-badge tabular">4 kWp</span>
               </div>
               <div class="proj-meta">
-                <span class="proj-type">Sistema Residencial</span>
+                <span class="proj-type">Sistema residencial</span>
                 <span class="proj-sub">Telhado fibrocimento</span>
               </div>
             </article>
@@ -1754,8 +1627,8 @@
         <div>
           <div class="sec-head">
             <div>
-              <span class="sec-kicker">Tecnologia Limpa</span>
-              <h2 class="sec-title">Funcionamento do Sistema Fotovoltaico</h2>
+              <span class="sec-kicker">Tecnologia limpa</span>
+              <h2 class="sec-title">Funcionamento do sistema fotovoltaico</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -1766,8 +1639,8 @@
               <div class="asset-fallback">
                 <svg viewBox="0 0 340 160" width="100%" height="145" xmlns="http://www.w3.org/2000/svg">
                   <!-- Sol -->
-                  <circle cx="44" cy="30" r="14" fill="#FF740D"/>
-                  <g stroke="#FF740D" stroke-width="2" stroke-linecap="round">
+                  <circle cx="44" cy="30" r="14" fill="#F26522"/>
+                  <g stroke="#F26522" stroke-width="2" stroke-linecap="round">
                     <line x1="44" y1="8" x2="44" y2="12"/><line x1="44" y1="48" x2="44" y2="52"/>
                     <line x1="22" y1="30" x2="26" y2="30"/><line x1="62" y1="30" x2="66" y2="30"/>
                   </g>
@@ -1777,30 +1650,30 @@
                     <line x1="42" y1="70" x2="42" y2="110"/><line x1="64" y1="70" x2="64" y2="110"/>
                     <line x1="20" y1="90" x2="86" y2="90"/>
                   </g>
-                  <text x="53" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="700" fill="#0C2E2D" text-anchor="middle">1. Módulos</text>
+                  <text x="53" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="600" fill="#0C2E2D" text-anchor="middle">1. Módulos</text>
                   <!-- Seta CC -->
-                  <line x1="88" y1="90" x2="114" y2="90" stroke="#FF740D" stroke-width="2.2"/>
-                  <polygon points="114,86 122,90 114,94" fill="#FF740D"/>
-                  <text x="103" y="83" font-family="Inter, sans-serif" font-size="7" font-weight="700" fill="#FF740D" text-anchor="middle">CC</text>
+                  <line x1="88" y1="90" x2="114" y2="90" stroke="#0C2E2D" stroke-width="2.2"/>
+                  <polygon points="114,86 122,90 114,94" fill="#0C2E2D"/>
+                  <text x="103" y="83" font-family="Inter, sans-serif" font-size="7" font-weight="600" fill="#0C2E2D" text-anchor="middle">CC</text>
                   <!-- 2. Inversor -->
                   <rect x="124" y="72" width="54" height="36" rx="5" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.8"/>
                   <text x="151" y="93" font-family="Plus Jakarta Sans, sans-serif" font-size="8" font-weight="800" fill="#0C2E2D" text-anchor="middle">CC → CA</text>
-                  <text x="151" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="700" fill="#0C2E2D" text-anchor="middle">2. Inversor</text>
+                  <text x="151" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="600" fill="#0C2E2D" text-anchor="middle">2. Inversor</text>
                   <!-- Seta CA -->
                   <line x1="180" y1="90" x2="204" y2="90" stroke="#0C2E2D" stroke-width="2.2"/>
                   <polygon points="204,86 212,90 204,94" fill="#0C2E2D"/>
-                  <text x="193" y="83" font-family="Inter, sans-serif" font-size="7" font-weight="700" fill="#0C2E2D" text-anchor="middle">CA</text>
+                  <text x="193" y="83" font-family="Inter, sans-serif" font-size="7" font-weight="600" fill="#0C2E2D" text-anchor="middle">CA</text>
                   <!-- 3. Imóvel / Quadro -->
-                  <rect x="214" y="72" width="44" height="36" rx="5" fill="#FFF4EB" stroke="#FF740D" stroke-width="1.6"/>
-                  <path d="M225 89L236 80L247 89V101H225V89Z" fill="none" stroke="#FF740D" stroke-width="1.8"/>
-                  <text x="236" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="700" fill="#0C2E2D" text-anchor="middle">3. Imóvel</text>
+                  <rect x="214" y="72" width="44" height="36" rx="5" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.6"/>
+                  <path d="M225 89L236 80L247 89V101H225V89Z" fill="none" stroke="#0C2E2D" stroke-width="1.8"/>
+                  <text x="236" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="600" fill="#0C2E2D" text-anchor="middle">3. Imóvel</text>
                   <!-- Seta Bidirecional -->
-                  <line x1="260" y1="90" x2="282" y2="90" stroke="#4E81BD" stroke-width="2.2"/>
-                  <polygon points="282,86 289,90 282,94" fill="#4E81BD"/>
+                  <line x1="260" y1="90" x2="282" y2="90" stroke="#0C2E2D" stroke-width="2.2"/>
+                  <polygon points="282,86 289,90 282,94" fill="#0C2E2D"/>
                   <!-- 4. Rede -->
                   <rect x="291" y="72" width="38" height="36" rx="5" fill="#0C2E2D"/>
                   <path d="M310 78V102M303 84H317M305 92H315" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
-                  <text x="310" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="700" fill="#0C2E2D" text-anchor="middle">4. Rede</text>
+                  <text x="310" y="126" font-family="Plus Jakarta Sans, sans-serif" font-size="8.5" font-weight="600" fill="#0C2E2D" text-anchor="middle">4. Rede</text>
                 </svg>
               </div>
             </div>
@@ -1813,7 +1686,7 @@
               <div class="step-list">
                 <div class="step-item">
                   <span class="step-num">1</span>
-                  <span><strong>Módulos Fotovoltaicos:</strong> captam a radiação solar e geram energia em corrente contínua (CC).</span>
+                  <span><strong>Módulos fotovoltaicos:</strong> captam a radiação solar e geram energia em corrente contínua (CC).</span>
                 </div>
                 <div class="step-item">
                   <span class="step-num">2</span>
@@ -1821,11 +1694,11 @@
                 </div>
                 <div class="step-item">
                   <span class="step-num">3</span>
-                  <span><strong>Quadro Elétrico:</strong> distribui a energia gerada para o consumo imediato dos equipamentos.</span>
+                  <span><strong>Quadro elétrico:</strong> distribui a energia gerada para o consumo imediato dos equipamentos.</span>
                 </div>
                 <div class="step-item">
                   <span class="step-num">4</span>
-                  <span><strong>Medidor Bidirecional:</strong> injeta excedentes na distribuidora e gera créditos de energia.</span>
+                  <span><strong>Medidor bidirecional:</strong> injeta excedentes na distribuidora e gera créditos de energia.</span>
                 </div>
               </div>
             </div>
@@ -1846,7 +1719,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Dimensionamento Técnico</span>
+          <span class="page-header-tag">Dimensionamento técnico</span>
         </div>
         <div class="page-header-right tabular">Página <strong>03</strong> de 07</div>
       </header>
@@ -1855,8 +1728,8 @@
         <div>
           <div class="sec-head">
             <div>
-              <span class="sec-kicker">Engenharia Aplicada</span>
-              <h2 class="sec-title">Características do Seu Sistema</h2>
+              <span class="sec-kicker">Engenharia aplicada</span>
+              <h2 class="sec-title">Características do seu sistema</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -1872,12 +1745,12 @@
               <div class="kpi-sub" data-dynamic="qtdModulosTexto">{{ $proposalPayload['qtdModulos'] }} módulos fotovoltaicos</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Geração Média Estimada</div>
+              <div class="kpi-label">Geração média estimada</div>
               <div class="kpi-value tabular" data-dynamic="geracaoMediaTexto">{{ number_format((float) $proposalPayload['geracaoMediaKwhMes'], 0, ',', '.') }} kWh/mês</div>
               <div class="kpi-sub" data-dynamic="variacaoMensalTexto">Variação estimada de ±10%</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Área Ocupada Estimada</div>
+              <div class="kpi-label">Área ocupada estimada</div>
               <div class="kpi-value tabular" data-dynamic="areaOcupadaTexto">{{ number_format((float) $proposalPayload['areaOcupadaM2'], 1, ',', '.') }} m²</div>
               <div class="kpi-sub">Superfície útil requerida</div>
             </div>
@@ -1885,11 +1758,11 @@
 
           <div class="chart-card">
             <div class="chart-card-head">
-              <span class="chart-title">Geração Mensal Estimada de Energia (kWh/mês)</span>
+              <span class="chart-title">Geração mensal estimada de energia (kWh/mês)</span>
               <div class="chart-legend">
                 <span><span class="legend-swatch" style="background:#0C2E2D;"></span>Acima/na média</span>
                 <span><span class="legend-swatch" style="background:#4A6E6C;"></span>Abaixo da média</span>
-                <span><span class="legend-swatch" style="background:#FF740D;height:2.5px;border-radius:0;"></span><span data-dynamic="geracaoMediaLegenda">Média ({{ number_format((float) $proposalPayload['geracaoMediaKwhMes'], 0, ',', '.') }} kWh)</span></span>
+                <span><span class="legend-swatch" style="background:#F26522;height:2px;border-radius:0;"></span><span data-dynamic="geracaoMediaLegenda">Média ({{ number_format((float) $proposalPayload['geracaoMediaKwhMes'], 0, ',', '.') }} kWh)</span></span>
               </div>
             </div>
 
@@ -1900,8 +1773,8 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Escopo Técnico</span>
-              <h2 class="sec-title">Serviços e Equipamentos</h2>
+              <span class="sec-kicker">Escopo técnico</span>
+              <h2 class="sec-title">Serviços e equipamentos</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -1913,7 +1786,7 @@
           <table class="eq-table">
             <thead>
               <tr>
-                <th style="width:55%;">Produto / Serviço</th>
+                <th style="width:55%;">Produto / serviço</th>
                 <th style="width:23%;">Ilustração</th>
                 <th style="width:22%;">Quantidade</th>
               </tr>
@@ -1921,7 +1794,7 @@
             <tbody>
               <tr>
                 <td>
-                  <span class="eq-name">Módulo Fotovoltaico</span>
+                  <span class="eq-name">Módulo fotovoltaico</span>
                   <span class="eq-desc" data-dynamic="descModulo">Captação solar de alta eficiência</span>
                 </td>
                 <td>
@@ -1949,7 +1822,7 @@
                       <svg width="28" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="3" y="2" width="22" height="20" rx="3" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.6"/>
                         <rect x="7" y="6" width="14" height="6" rx="1" fill="#0C2E2D"/>
-                        <circle cx="14" cy="17" r="2" fill="#FF740D"/>
+                        <circle cx="14" cy="17" r="2" fill="#52615F"/>
                       </svg>
                     </div>
                   </div>
@@ -1958,7 +1831,7 @@
               </tr>
               <tr>
                 <td>
-                  <span class="eq-name">String Box</span>
+                  <span class="eq-name">String box</span>
                   <span class="eq-desc">Proteção contra surtos e seccionamento CC</span>
                 </td>
                 <td>
@@ -1966,7 +1839,7 @@
                     <img src="/proposal-assets/eq-stringbox.png" alt="String Box" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
                     <div class="asset-fallback">
                       <svg width="28" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="4" y="3" width="20" height="18" rx="2.5" fill="#FFF4EB" stroke="#FF740D" stroke-width="1.5"/>
+                        <rect x="4" y="3" width="20" height="18" rx="2.5" fill="#F4F6F5" stroke="#52615F" stroke-width="1.5"/>
                         <path d="M15 7L11 12H14L13 17L17 12H14L15 7Z" fill="#0C2E2D"/>
                       </svg>
                     </div>
@@ -1994,7 +1867,7 @@
               </tr>
               <tr>
                 <td>
-                  <span class="eq-name">Sistema de Monitoramento</span>
+                  <span class="eq-name">Sistema de monitoramento</span>
                   <span class="eq-desc">Acompanhamento de geração via aplicativo e web</span>
                 </td>
                 <td>
@@ -2003,16 +1876,16 @@
                     <div class="asset-fallback">
                       <svg width="26" height="24" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="6" y="2" width="14" height="20" rx="2.5" fill="#0C2E2D"/>
-                        <path d="M9 14L12 11L14 13L17 9" stroke="#FF740D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M9 14L12 11L14 13L17 9" stroke="#52615F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                       </svg>
                     </div>
                   </div>
                 </td>
-                <td style="text-align:center;"><span class="qty-pill qty-inc">INCLUSO</span></td>
+                <td style="text-align:center;"><span class="qty-pill qty-inc">Incluso</span></td>
               </tr>
               <tr>
                 <td>
-                  <span class="eq-name">Estruturas de Fixação e Materiais Elétricos</span>
+                  <span class="eq-name">Estruturas de fixação e materiais elétricos</span>
                   <span class="eq-desc">Perfis em alumínio, cabos solares e conectores</span>
                 </td>
                 <td>
@@ -2021,16 +1894,16 @@
                     <div class="asset-fallback">
                       <svg width="30" height="24" viewBox="0 0 30 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M3 18L15 6L27 18" stroke="#0C2E2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <line x1="7" y1="18" x2="23" y2="18" stroke="#FF740D" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="7" y1="18" x2="23" y2="18" stroke="#52615F" stroke-width="2" stroke-linecap="round"/>
                       </svg>
                     </div>
                   </div>
                 </td>
-                <td style="text-align:center;"><span class="qty-pill qty-inc">INCLUSO</span></td>
+                <td style="text-align:center;"><span class="qty-pill qty-inc">Incluso</span></td>
               </tr>
               <tr>
                 <td>
-                  <span class="eq-name">Serviços de Instalação</span>
+                  <span class="eq-name">Serviços de instalação</span>
                   <span class="eq-desc">Montagem eletromecânica e comissionamento</span>
                 </td>
                 <td>
@@ -2038,17 +1911,17 @@
                     <img src="/proposal-assets/eq-instalacao.png" alt="Serviços de Instalação" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
                     <div class="asset-fallback">
                       <svg width="26" height="24" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 15C6 10.6 9.1 7 13 7C16.9 7 20 10.6 20 15H6Z" fill="#FF740D"/>
+                        <path d="M6 15C6 10.6 9.1 7 13 7C16.9 7 20 10.6 20 15H6Z" fill="#52615F"/>
                         <rect x="4" y="15" width="18" height="3" rx="1.5" fill="#0C2E2D"/>
                       </svg>
                     </div>
                   </div>
                 </td>
-                <td style="text-align:center;"><span class="qty-pill qty-inc">INCLUSO</span></td>
+                <td style="text-align:center;"><span class="qty-pill qty-inc">Incluso</span></td>
               </tr>
               <tr>
                 <td>
-                  <span class="eq-name">Projeto de Engenharia e Conexão à Distribuidora</span>
+                  <span class="eq-name">Projeto de engenharia e conexão à distribuidora</span>
                   <span class="eq-desc">ART, homologação e trâmite junto à concessionária</span>
                 </td>
                 <td>
@@ -2057,12 +1930,12 @@
                     <div class="asset-fallback">
                       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="4" y="2" width="16" height="20" rx="2" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.5"/>
-                        <path d="M8 8H16M8 12H16M8 16H13" stroke="#FF740D" stroke-width="1.6" stroke-linecap="round"/>
+                        <path d="M8 8H16M8 12H16M8 16H13" stroke="#52615F" stroke-width="1.6" stroke-linecap="round"/>
                       </svg>
                     </div>
                   </div>
                 </td>
-                <td style="text-align:center;"><span class="qty-pill qty-inc">INCLUSO</span></td>
+                <td style="text-align:center;"><span class="qty-pill qty-inc">Incluso</span></td>
               </tr>
             </tbody>
           </table>
@@ -2082,7 +1955,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Viabilidade Financeira</span>
+          <span class="page-header-tag">Viabilidade financeira</span>
         </div>
         <div class="page-header-right tabular">Página <strong>04</strong> de 07</div>
       </header>
@@ -2091,25 +1964,25 @@
         <div>
           <div class="sec-head">
             <div>
-              <span class="sec-kicker">Retorno Financeiro</span>
-              <h2 class="sec-title">Análise do Investimento</h2>
+              <span class="sec-kicker">Retorno financeiro</span>
+              <h2 class="sec-title">Análise do investimento</h2>
             </div>
             <div class="sec-line"></div>
           </div>
 
           <div class="kpi-grid-3">
             <div class="kpi-card accent">
-              <div class="kpi-label">Valor do Investimento</div>
+              <div class="kpi-label">Valor do investimento</div>
               <div class="kpi-value tabular" data-dynamic="valorInvestimento">R$ {{ number_format((float) $proposalPayload['valorInvestimento'], 2, ',', '.') }}</div>
               <div class="kpi-sub">Sistema chave na mão (turnkey)</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-label">Economia Mensal Estimada</div>
+              <div class="kpi-label">Economia mensal estimada</div>
               <div class="kpi-value tabular" data-dynamic="economiaMensal">—</div>
               <div class="kpi-sub" data-dynamic="economiaBaseTexto">—</div>
             </div>
             <div class="kpi-card orange">
-              <div class="kpi-label">Payback Simples</div>
+              <div class="kpi-label">Payback simples</div>
               <div class="kpi-value tabular" data-dynamic="paybackMesesTexto">—</div>
               <div class="kpi-sub" data-dynamic="paybackAnosTexto">—</div>
             </div>
@@ -2118,57 +1991,57 @@
           <div class="sim-grid" style="margin-bottom:3.5mm;">
             <div class="sim-card">
               <div class="sim-card-head">
-                <h4>Simulação de Aplicação</h4>
-                <span>Após período do Payback</span>
+                <h4>Simulação de aplicação</h4>
+                <span>Após período do payback</span>
               </div>
               <div class="sim-rows">
                 <div class="sim-row">
-                  <span class="sim-row-label">Valor da Aplicação Mensal</span>
+                  <span class="sim-row-label">Valor da aplicação mensal</span>
                   <span class="sim-row-val tabular" data-dynamic="economiaMensal">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Prazo de Aplicação</span>
+                  <span class="sim-row-label">Prazo de aplicação</span>
                   <span class="sim-row-val tabular" data-dynamic="simPosPrazo">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Tipo de Aplicação</span>
+                  <span class="sim-row-label">Tipo de aplicação</span>
                   <span class="sim-row-val" data-dynamic="simTipoAplicacao">{{ $proposalPayload['tipoAplicacao'] }}</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Juros da Aplicação (a.m.)</span>
+                  <span class="sim-row-label">Juros da aplicação (a.m.)</span>
                   <span class="sim-row-val tabular" data-dynamic="simJurosAm">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label"><strong>Total Acumulado no Período</strong></span>
+                  <span class="sim-row-label"><strong>Total acumulado no período</strong></span>
                   <span class="sim-total-val tabular" data-dynamic="simPosTotal">—</span>
                 </div>
               </div>
             </div>
 
             <div class="sim-card">
-              <div class="sim-card-head" style="background:var(--brand-dark);">
-                <h4>Simulação de Aplicação</h4>
-                <span>Durante a Carência</span>
+              <div class="sim-card-head">
+                <h4>Simulação de aplicação</h4>
+                <span>Durante a carência</span>
               </div>
               <div class="sim-rows">
                 <div class="sim-row">
-                  <span class="sim-row-label">Valor da Aplicação Mensal</span>
+                  <span class="sim-row-label">Valor da aplicação mensal</span>
                   <span class="sim-row-val tabular" data-dynamic="economiaMensal">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Prazo de Aplicação</span>
+                  <span class="sim-row-label">Prazo de aplicação</span>
                   <span class="sim-row-val tabular" data-dynamic="simCarenciaPrazo">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Tipo de Aplicação</span>
+                  <span class="sim-row-label">Tipo de aplicação</span>
                   <span class="sim-row-val" data-dynamic="simTipoAplicacao">{{ $proposalPayload['tipoAplicacao'] }}</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label">Juros da Aplicação (a.m.)</span>
+                  <span class="sim-row-label">Juros da aplicação (a.m.)</span>
                   <span class="sim-row-val tabular" data-dynamic="simJurosAm">—</span>
                 </div>
                 <div class="sim-row">
-                  <span class="sim-row-label"><strong>Total Acumulado no Período</strong></span>
+                  <span class="sim-row-label"><strong>Total acumulado no período</strong></span>
                   <span class="sim-total-val tabular" data-dynamic="simCarenciaTotal">—</span>
                 </div>
               </div>
@@ -2182,10 +2055,10 @@
 
         <div class="chart-card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">
           <div class="chart-card-head">
-            <span class="chart-title">Gráfico de Payback &amp; Fluxo de Caixa Acumulado (20 Anos)</span>
+            <span class="chart-title">Payback e fluxo de caixa acumulado (20 anos)</span>
             <div class="chart-legend">
-              <span><span class="legend-swatch" style="background:#FF740D;"></span>Saldo em Amortização</span>
-              <span><span class="legend-swatch" style="background:#5B9AD5;"></span>Retorno Acumulado (R$)</span>
+              <span><span class="legend-swatch" style="background:#C5CFCD;"></span>Saldo em amortização</span>
+              <span><span class="legend-swatch" style="background:#3E6B67;"></span>Retorno acumulado (R$)</span>
             </div>
           </div>
 
@@ -2194,7 +2067,7 @@
           <div class="payback-highlights">
             <div class="pb-stat">
               <div class="pb-stat-val tabular" data-dynamic="paybackMesesTexto">—</div>
-              <div class="pb-stat-lbl">Ponto de equilíbrio (Payback)</div>
+              <div class="pb-stat-lbl">Ponto de equilíbrio (payback)</div>
             </div>
             <div class="pb-stat">
               <div class="pb-stat-val tabular" data-dynamic="economiaBruta20Anos">—</div>
@@ -2221,7 +2094,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Projeção Tarifária &amp; Crédito</span>
+          <span class="page-header-tag">Projeção tarifária e crédito</span>
         </div>
         <div class="page-header-right tabular">Página <strong>05</strong> de 07</div>
       </header>
@@ -2230,8 +2103,8 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Impacto da Inflação Energética</span>
-              <h2 class="sec-title">Custo Anual × Inflação (20 Anos)</h2>
+              <span class="sec-kicker">Impacto da inflação energética</span>
+              <h2 class="sec-title">Custo anual × inflação (20 anos)</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -2241,24 +2114,24 @@
               <tr>
                 <th style="width:10%;">Ano</th>
                 <th style="width:20%;">Custo do kWh (R$)*</th>
-                <th style="width:22%;">Geração / Consumo (kWh)*</th>
-                <th style="width:24%;">Custo Mensal (Sem Solar)*</th>
-                <th style="width:24%;">Custo Anual (Sem Solar)*</th>
+                <th style="width:22%;">Geração / consumo (kWh)*</th>
+                <th style="width:24%;">Custo mensal (sem solar)*</th>
+                <th style="width:24%;">Custo anual (sem solar)*</th>
               </tr>
             </thead>
             <tbody id="tabela-inflacao-body" data-dynamic="tabelaInflacao20Anos"></tbody>
           </table>
 
           <p style="font-size:7.6pt;color:var(--ink-muted);margin-top:2.5mm;">
-            <strong>*Memória de Cálculo:</strong> Análise de viabilidade considerando reajuste anual médio de <strong data-dynamic="reajusteAnualPctTexto">{{ $proposalPayload['reajusteAnualPct'] }}%</strong> nos custos com energia elétrica a partir do segundo ano após a instalação.
+            <strong>*Memória de cálculo:</strong> Análise de viabilidade considerando reajuste anual médio de <strong data-dynamic="reajusteAnualPctTexto">{{ $proposalPayload['reajusteAnualPct'] }}%</strong> nos custos com energia elétrica a partir do segundo ano após a instalação.
           </p>
         </div>
 
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Opções de Financiamento</span>
-              <h2 class="sec-title">Entidades Financeiras</h2>
+              <span class="sec-kicker">Opções de financiamento</span>
+              <h2 class="sec-title">Entidades financeiras</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -2305,7 +2178,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Execução &amp; Qualidade</span>
+          <span class="page-header-tag">Execução e qualidade</span>
         </div>
         <div class="page-header-right tabular">Página <strong>06</strong> de 07</div>
       </header>
@@ -2314,8 +2187,8 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Planejamento de Obra</span>
-              <h2 class="sec-title">Cronograma de Entrega</h2>
+              <span class="sec-kicker">Planejamento de obra</span>
+              <h2 class="sec-title">Cronograma de entrega</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -2324,7 +2197,7 @@
             <table class="gantt-table tabular">
               <thead>
                 <tr>
-                  <th>Etapas / Dias Úteis</th>
+                  <th>Etapas / dias úteis</th>
                   <th>0–15</th>
                   <th>15–30</th>
                   <th>30–45</th>
@@ -2337,29 +2210,29 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>Elaboração do Projeto</td>
+                  <td>Elaboração do projeto</td>
                   <td class="gantt-bar-cell"><div class="gantt-fill"></div></td>
                   <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                 </tr>
                 <tr>
-                  <td>Parecer de Acesso (Concessionária)</td>
+                  <td>Parecer de acesso (concessionária)</td>
                   <td></td>
                   <td colspan="7" class="gantt-bar-cell"><div class="gantt-fill slate"></div></td>
                 </tr>
                 <tr>
-                  <td>Aquisição e Entrega dos Materiais</td>
+                  <td>Aquisição e entrega dos materiais</td>
                   <td></td><td></td>
                   <td colspan="3" class="gantt-bar-cell"><div class="gantt-fill"></div></td>
                   <td></td><td></td><td></td>
                 </tr>
                 <tr>
-                  <td>Instalação do Sistema Fotovoltaico</td>
+                  <td>Instalação do sistema fotovoltaico</td>
                   <td></td><td></td><td></td><td></td>
-                  <td colspan="2" class="gantt-bar-cell"><div class="gantt-fill orange"></div></td>
+                  <td colspan="2" class="gantt-bar-cell"><div class="gantt-fill"></div></td>
                   <td></td><td></td>
                 </tr>
                 <tr>
-                  <td>Vistoria e Troca do Medidor</td>
+                  <td>Vistoria e troca do medidor</td>
                   <td></td><td></td><td></td><td></td><td></td><td></td>
                   <td colspan="2" class="gantt-bar-cell"><div class="gantt-fill"></div></td>
                 </tr>
@@ -2368,7 +2241,7 @@
           </div>
 
           <p style="font-size:8pt;color:var(--ink-muted);margin-top:2.5mm;">
-            O prazo global de entrega do projeto está estimado em <strong>120 dias úteis</strong>, <em>podendo ocorrer em prazo inferior</em> conforme agilidade da concessionária local.
+            O prazo global de entrega do projeto está estimado em <strong>120 dias úteis</strong>, podendo ocorrer em prazo inferior conforme agilidade da concessionária local.
           </p>
         </div>
 
@@ -2376,7 +2249,7 @@
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
               <span class="sec-kicker">Marcas Tier-1</span>
-              <h2 class="sec-title">Fornecedores Homologados</h2>
+              <h2 class="sec-title">Fornecedores homologados</h2>
             </div>
             <div class="sec-line"></div>
           </div>
@@ -2403,7 +2276,7 @@
             ];
           @endphp
 
-          <div class="suppliers-group-label">Módulos Fotovoltaicos</div>
+          <div class="suppliers-group-label">Módulos fotovoltaicos</div>
           <div class="logos-grid-6">
             @foreach($moduleSuppliers as $sup)
               <div class="logo-tile">
@@ -2415,7 +2288,7 @@
             @endforeach
           </div>
 
-          <div class="suppliers-group-label">Inversores de Frequência</div>
+          <div class="suppliers-group-label">Inversores de frequência</div>
           <div class="logos-grid-inv">
             @foreach($inverterSuppliers as $sup)
               <div class="logo-tile">
@@ -2431,7 +2304,7 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Segurança do Investimento</span>
+              <span class="sec-kicker">Segurança do investimento</span>
               <h2 class="sec-title">Garantias</h2>
             </div>
             <div class="sec-line"></div>
@@ -2440,28 +2313,28 @@
           <div class="warranty-grid">
             <div class="w-card accent">
               <div class="w-time tabular">25 anos</div>
-              <div class="w-item">Módulos Fotovoltaicos</div>
-              <div class="w-type">Perda de Eficiência</div>
+              <div class="w-item">Módulos fotovoltaicos</div>
+              <div class="w-type">Perda de eficiência</div>
             </div>
             <div class="w-card">
               <div class="w-time tabular">10 anos</div>
-              <div class="w-item">Módulos Fotovoltaicos</div>
-              <div class="w-type">Defeito de Fabricação</div>
+              <div class="w-item">Módulos fotovoltaicos</div>
+              <div class="w-type">Defeito de fabricação</div>
             </div>
             <div class="w-card">
               <div class="w-time tabular">5 anos</div>
-              <div class="w-item">Inversor de Frequência</div>
-              <div class="w-type">Defeito de Fabricação</div>
+              <div class="w-item">Inversor de frequência</div>
+              <div class="w-type">Defeito de fabricação</div>
             </div>
             <div class="w-card">
               <div class="w-time tabular">12 anos</div>
-              <div class="w-item">Estrutura de Fixação</div>
-              <div class="w-type">Integridade Estrutural</div>
+              <div class="w-item">Estrutura de fixação</div>
+              <div class="w-type">Integridade estrutural</div>
             </div>
             <div class="w-card accent">
               <div class="w-time tabular">12 meses</div>
-              <div class="w-item">Serviço de Instalação</div>
-              <div class="w-type">Garantia de Execução</div>
+              <div class="w-item">Serviço de instalação</div>
+              <div class="w-type">Garantia de execução</div>
             </div>
           </div>
         </div>
@@ -2480,7 +2353,7 @@
       <header class="page-header">
         <div class="page-header-left">
           <svg width="112" height="38" viewBox="0 0 874.6 299.7" xmlns="http://www.w3.org/2000/svg" aria-label="Solar Premium"><use href="#solar-premium-brand-logo" /></svg>
-          <span class="page-header-tag">Conformidade &amp; Fechamento</span>
+          <span class="page-header-tag">Conformidade e fechamento</span>
         </div>
         <div class="page-header-right tabular">Página <strong>07</strong> de 07</div>
       </header>
@@ -2489,7 +2362,7 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Normas &amp; Marco Legal</span>
+              <span class="sec-kicker">Normas e marco legal</span>
               <h2 class="sec-title">Regulamentações</h2>
             </div>
             <div class="sec-line"></div>
@@ -2563,15 +2436,15 @@
         <div>
           <div class="sec-head" style="margin-bottom:2.5mm;">
             <div>
-              <span class="sec-kicker">Condições Gerais</span>
-              <h2 class="sec-title">Observações de Escopo</h2>
+              <span class="sec-kicker">Condições gerais</span>
+              <h2 class="sec-title">Observações de escopo</h2>
             </div>
             <div class="sec-line"></div>
           </div>
 
           <div class="scope-grid">
             <div class="scope-box included">
-              <h4>Itens Inclusos na Proposta</h4>
+              <h4>Itens inclusos na proposta</h4>
               <ul class="scope-list">
                 <li>Elaboração de todo o projeto de engenharia elétrica;</li>
                 <li>Instalação da planta e conexão à rede;</li>
@@ -2584,7 +2457,7 @@
             </div>
 
             <div class="scope-box excluded">
-              <h4>Não Está Incluso no Valor</h4>
+              <h4>Não está incluso no valor</h4>
               <ul class="scope-list">
                 <li>Obras civis para adaptação do telhado e/ou rede elétrica;</li>
                 <li>Reforços e adaptações na rede elétrica interna (imóvel) e/ou externa (concessionária);</li>
@@ -2598,23 +2471,23 @@
         <div class="sign-card">
           <div class="sign-top">
             <div>
-              <div class="sign-top-title">Formalização da Proposta</div>
+              <div class="sign-top-title">Formalização da proposta</div>
               <div class="sign-top-sub" data-dynamic="formalizacaoSubtitulo">—</div>
             </div>
             <div style="text-align:right;">
-              <div class="sign-total-label">Investimento Total</div>
+              <div class="sign-total-label">Investimento total</div>
               <div class="sign-total-val tabular" data-dynamic="valorInvestimento">—</div>
             </div>
           </div>
 
           <div class="sign-grid">
             <div class="sign-line">
-              <div class="sign-name">SOLAR PREMIUM</div>
-              <div class="sign-role">Proponente · Engenharia &amp; Comercial</div>
+              <div class="sign-name">Solar Premium</div>
+              <div class="sign-role">Proponente · Engenharia e comercial</div>
             </div>
             <div class="sign-line">
-              <div class="sign-name" data-dynamic="clienteNomeUpper">{{ mb_strtoupper($proposalPayload['clienteNome']) }}</div>
-              <div class="sign-role" data-dynamic="aceiteDataTexto">Aceite do Cliente · Data: ____ / ____ / {{ now()->format('Y') }}</div>
+              <div class="sign-name" data-dynamic="clienteNome">{{ $proposalPayload['clienteNome'] }}</div>
+              <div class="sign-role" data-dynamic="aceiteDataTexto">Aceite do cliente · Data: ____ / ____ / {{ now()->format('Y') }}</div>
             </div>
           </div>
         </div>
@@ -2632,7 +2505,7 @@
     window.PROPOSTA_DATA = @json($proposalPayload);
 
     (function () {
-      const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+      const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
       const MESES_EXTENSO = [
         'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
         'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
@@ -2643,6 +2516,7 @@
       const fmtDec1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       const fmtDec2 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const fmtBrl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+      const fmtBrl0 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
       function svgEl(tag, attrs = {}, textContent = null) {
         const el = document.createElementNS(SVG_NS, tag);
@@ -2768,15 +2642,15 @@
         const valLabels = svgEl('g', {
           'font-family': 'Plus Jakarta Sans, sans-serif',
           'font-size': '7.4',
-          'font-weight': '700',
+          'font-weight': '500',
           'text-anchor': 'middle',
           style: 'paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round;'
         });
         const xLabels = svgEl('g', {
           'font-family': 'Plus Jakarta Sans, sans-serif',
-          'font-size': '8.5',
-          'font-weight': '700',
-          fill: '#44536A',
+          'font-size': '8',
+          'font-weight': '500',
+          fill: '#52615F',
           'text-anchor': 'middle'
         });
 
@@ -2813,7 +2687,7 @@
         const yMedia = toY(media);
         svg.appendChild(svgEl('line', {
           x1: plotLeft, y1: yMedia.toFixed(1), x2: plotRight, y2: yMedia.toFixed(1),
-          stroke: '#FF740D', 'stroke-width': '1.9', 'stroke-dasharray': '5,3'
+          stroke: '#F26522', 'stroke-width': '1.6', 'stroke-dasharray': '5,3'
         }));
 
         svg.appendChild(valLabels);
@@ -2872,12 +2746,12 @@
             gridGroup.appendChild(svgEl('line', { x1: plotLeft, y1: y.toFixed(1), x2: plotRight, y2: y.toFixed(1) }));
           }
           const lbl = tickVal < 0
-            ? `-${fmtBrl.format(Math.abs(tickVal))}`
-            : fmtBrl.format(tickVal);
+            ? `-${fmtBrl0.format(Math.abs(tickVal))}`
+            : fmtBrl0.format(tickVal);
           yLabels.appendChild(svgEl('text', {
             x: plotLeft - 6,
             y: (y + 3).toFixed(1),
-            ...(tickVal === 0 ? { 'font-weight': '700', fill: '#0C2E2D' } : {})
+            ...(tickVal === 0 ? { 'font-weight': '600', fill: '#0C2E2D' } : {})
           }, lbl));
         });
 
@@ -2894,8 +2768,8 @@
         const xLabels = svgEl('g', {
           'font-family': 'Inter, sans-serif',
           'font-size': '7.5',
-          'font-weight': '600',
-          fill: '#44536A',
+          'font-weight': '500',
+          fill: '#52615F',
           'text-anchor': 'middle'
         });
 
@@ -2905,7 +2779,7 @@
           const yVal = toY(val);
           const topY = val >= 0 ? yVal : yZero;
           const h = Math.max(1.5, Math.abs(yVal - yZero));
-          const fill = val < 0 ? '#FF740D' : (yearIdx === 20 ? '#0C2E2D' : '#5B9AD5');
+          const fill = val < 0 ? '#C5CFCD' : (yearIdx === 20 ? '#0C2E2D' : '#3E6B67');
 
           barsGroup.appendChild(svgEl('rect', {
             x: x.toFixed(1),
@@ -2936,7 +2810,7 @@
         svg.appendChild(svgEl('line', {
           x1: px.toFixed(1), y1: (badgeY + 19).toFixed(1),
           x2: px.toFixed(1), y2: (yZero + 4).toFixed(1),
-          stroke: '#FF740D', 'stroke-width': '1.5', 'stroke-dasharray': '3,2'
+          stroke: '#F26522', 'stroke-width': '1.5', 'stroke-dasharray': '3,2'
         }));
         svg.appendChild(svgEl('rect', {
           x: badgeX.toFixed(1), y: badgeY.toFixed(1),
@@ -2945,10 +2819,10 @@
         svg.appendChild(svgEl('text', {
           x: (badgeX + badgeW / 2).toFixed(1),
           y: (badgeY + 12.5).toFixed(1),
-          'font-family': 'Plus Jakarta Sans, sans-serif',
-          'font-size': '8', 'font-weight': '700',
+          'font-family': 'Inter, sans-serif',
+          'font-size': '8', 'font-weight': '600',
           fill: '#FFFFFF', 'text-anchor': 'middle'
-        }, `Payback: ${paybackMeses} meses`));
+        }, `Payback em ${paybackMeses} meses`));
       }
 
       window.renderProposta = function renderProposta(overrideData) {
@@ -3046,7 +2920,7 @@
         setField('dataProposta', dataProposta);
         setField('validadeTexto', validadeTexto);
         setField('formalizacaoSubtitulo', `${cidade} · ${dia} de ${mesNome} de ${ano} · Validade: ${validadeTexto}`);
-        setField('aceiteDataTexto', `Aceite do Cliente · Data: ____ / ____ / ${ano}`);
+        setField('aceiteDataTexto', `Aceite do cliente · Data: ____ / ____ / ${ano}`);
 
         setField('potenciaKwpTexto', `${fmtDec2.format(potenciaKwp)} kWp`);
         setField('qtdModulosTexto', `${fmtInt.format(qtdModulos)} ${qtdModulos === 1 ? 'módulo fotovoltaico' : 'módulos fotovoltaicos'}${d.potenciaModuloW ? ` (${d.potenciaModuloW}W)` : ''}`);
