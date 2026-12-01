@@ -14,6 +14,7 @@ import { SolarPanel } from '@/components/icons/solar-panel';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { ThemeSwitch } from '@/components/theme-switch';
 import {
     Sidebar,
     SidebarContent,
@@ -180,6 +181,9 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
+                {/* Alternância de tema claro / escuro */}
+                <ThemeSwitch />
+
                 {/* Botão de Recolher / Expandir na Sidebar */}
                 <SidebarMenu>
                     <SidebarMenuItem>
