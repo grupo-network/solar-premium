@@ -24,9 +24,9 @@ export function PageHeader({
     children,
 }: PageHeaderProps) {
     return (
-        <div className="flex items-center justify-between gap-4 border-b border-border-subtle/50 pb-3 pt-1">
+        <div className="flex items-center justify-between gap-4 border-b border-border-subtle pb-4 pt-1">
             <div className="flex items-center gap-3 truncate">
-                <h1 className="font-headline text-lg sm:text-xl font-semibold tracking-tight text-on-surface truncate">
+                <h1 className="font-headline text-xl sm:text-2xl font-normal text-on-surface truncate">
                     {title}
                 </h1>
 

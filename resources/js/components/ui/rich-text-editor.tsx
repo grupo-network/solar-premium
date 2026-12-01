@@ -440,7 +440,7 @@ export function RichTextEditor({
     return (
         <div
             className={cn(
-                'rounded-xl border border-border-subtle bg-surface-container-lowest focus-within:border-primary/70 focus-within:ring-1 focus-within:ring-primary/20 transition-all overflow-hidden',
+                'rounded-xl border border-border-subtle bg-surface-container-lowest focus-within:border-primary/70 focus-within:ring-1 focus-within:ring-primary/20 transition overflow-hidden',
                 className,
             )}
         >
@@ -450,7 +450,7 @@ export function RichTextEditor({
                 aria-label="Formatação de texto"
                 className={cn(
                     'flex flex-wrap items-center gap-0.5 bg-surface-container-low border-b border-border-subtle',
-                    compact ? 'px-2 py-1' : 'px-2.5 py-1.5',
+                    compact ? 'px-2 py-1' : 'px-3 py-1.5',
                 )}
             >
                 <button
@@ -580,7 +580,7 @@ export function RichTextEditor({
 
             {/* Mini barra inline para inserir URL sem usar window.prompt */}
             {isLinkBarOpen && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-surface-container border-b border-border-subtle animate-in fade-in">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border-b border-border-subtle animate-in fade-in">
                     <Link2 className="size-3.5 text-primary shrink-0" />
                     <input
                         ref={linkInputRef}
@@ -632,7 +632,7 @@ export function RichTextEditor({
                         aria-hidden="true"
                         className={cn(
                             'pointer-events-none select-none absolute top-0 left-0 text-on-surface-variant/55',
-                            compact ? 'px-3 py-2.5 text-xs' : 'px-3.5 py-3 text-xs sm:text-sm',
+                            compact ? 'px-3 py-3 text-xs' : 'px-4 py-3 text-xs sm:text-sm',
                         )}
                     >
                         {placeholder}
@@ -667,8 +667,8 @@ export function RichTextEditor({
                         RICH_TEXT_PROSE_CLASSES,
                         'outline-none w-full overflow-y-auto',
                         compact
-                            ? 'min-h-[96px] max-h-[220px] px-3 py-2.5 text-xs'
-                            : 'min-h-[140px] max-h-[340px] px-3.5 py-3',
+                            ? 'min-h-[96px] max-h-[220px] px-3 py-3 text-xs'
+                            : 'min-h-[140px] max-h-[340px] px-4 py-3',
                         editorClassName,
                     )}
                 />

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="relative w-full overflow-x-auto rounded-2xl bg-surface-container-low shadow-md border border-border-subtle">
+    <div className="relative w-full overflow-x-auto rounded-xl bg-surface-container-low border border-border-subtle">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm text-left border-collapse", className)}
@@ -19,7 +19,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
     <thead
       data-slot="table-header"
       className={cn(
-        "bg-surface-container-lowest text-on-surface-variant text-[11px] uppercase tracking-wider font-semibold border-b border-border-subtle",
+        "bg-surface-container-lowest text-on-surface-variant text-xs font-medium border-b border-border-subtle",
         className
       )}
       {...props}
@@ -68,7 +68,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-11 px-4 text-left align-middle font-semibold text-on-surface-variant [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "h-11 px-4 text-left align-middle font-medium text-on-surface-variant [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}

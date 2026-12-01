@@ -26,7 +26,7 @@ export function ViewSwitcher({
   return (
     <div
       className={cn(
-        "flex items-center bg-surface-container-low p-1 rounded-xl shadow-sm border border-border-subtle",
+        "flex items-center gap-0.5 bg-surface-container-low p-1 rounded-lg border border-border-subtle",
         className
       )}
     >
@@ -41,13 +41,13 @@ export function ViewSwitcher({
             type="button"
             onClick={() => onChange(mode)}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer select-none",
+              "h-7 px-3 rounded-md text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-ring",
               isActive
-                ? "bg-surface-container-high text-primary font-semibold shadow-xs"
+                ? "bg-surface-container-high text-on-surface"
                 : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50"
             )}
           >
-            <Icon className="size-3.5" />
+            <Icon className="size-4" strokeWidth={1.75} />
             <span>{item.label}</span>
           </button>
         )

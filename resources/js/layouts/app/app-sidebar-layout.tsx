@@ -13,7 +13,7 @@ export default function AppSidebarLayout({
             <AppContent variant="sidebar" className="relative overflow-x-hidden">
                 {/* Mobile floating trigger */}
                 <div className="md:hidden fixed top-3 left-3 z-40">
-                    <SidebarTrigger className="bg-surface-container-low/90 backdrop-blur-md border border-border-subtle shadow-lg text-on-surface hover:text-white rounded-xl size-9" />
+                    <SidebarTrigger className="bg-surface-container-low border border-border-subtle text-on-surface hover:bg-surface-container-high rounded-lg size-9" />
                 </div>
                 {children}
             </AppContent>

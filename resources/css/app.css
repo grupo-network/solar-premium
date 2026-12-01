@@ -108,18 +108,18 @@
     --surface-container-high: #e3dcd1;
     --surface-container-highest: #d8cfc3;
     --on-surface: #1c1917;
-    --on-surface-variant: #6b6357;
+    --on-surface-variant: #625b50;
 
     --card: #ffffff;
     --card-foreground: #1c1917;
     --popover: #ffffff;
     --popover-foreground: #1c1917;
 
-    --primary: #ff6400;
+    --primary: #b94a12;
     --primary-foreground: #ffffff;
-    --primary-container: #ff6400;
+    --primary-container: #f26522;
     --on-primary: #ffffff;
-    --on-primary-container: #ffffff;
+    --on-primary-container: #1a0e06;
 
     --secondary: #003223;
     --secondary-foreground: #ffffff;
@@ -127,15 +127,15 @@
     --on-secondary: #003223;
     --on-secondary-container: #003223;
 
-    --tertiary: #00ac57;
+    --tertiary: #15803d;
     --tertiary-container: #e6faf0;
     --on-tertiary: #ffffff;
 
     --muted: #f3efe7;
-    --muted-foreground: #78716c;
+    --muted-foreground: #6b6357;
     --accent: #ebe5dc;
     --accent-foreground: #1c1917;
-    --destructive: #dc2626;
+    --destructive: #b42318;
     --destructive-foreground: #ffffff;
 
     --warning: #a14d06;
@@ -147,104 +147,104 @@
     --border-subtle: rgba(28, 25, 23, 0.08);
     --border-glass: rgba(28, 25, 23, 0.14);
     --input: #e7e0d5;
-    --ring: #ff6400;
+    --ring: #f26522;
 
-    --chart-1: #ff6400;
-    --chart-2: #00ac57;
+    --chart-1: #f26522;
+    --chart-2: #15803d;
     --chart-3: #003223;
     --chart-4: #d97706;
-    --chart-5: #6366f1;
+    --chart-5: #78716c;
 
     --radius: 0.75rem;
 
     --sidebar: #f3efe7;
     --sidebar-foreground: #1c1917;
-    --sidebar-primary: #ff6400;
+    --sidebar-primary: #b94a12;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #ebe5dc;
-    --sidebar-accent-foreground: #ff6400;
+    --sidebar-accent-foreground: #1c1917;
     --sidebar-border: #e7e0d5;
-    --sidebar-ring: #ff6400;
+    --sidebar-ring: #f26522;
 }
 
 .dark {
-    /* Nocturnal Mineral Foundation */
-    --background: #040b08;
+    /* Fundação mineral: verde-floresta contido */
+    --background: #050a08;
     --foreground: #ebe1d7;
 
     /* Surface Hierarchy */
-    --surface: #040b08;
-    --surface-dim: #040b08;
-    --surface-bright: #2e2923;
-    --surface-container-lowest: #0b1510;
-    --surface-container-low: #0f1d16;
-    --surface-container: #15261e;
-    --surface-container-high: #1c3328;
-    --surface-container-highest: #284437;
+    --surface: #050a08;
+    --surface-dim: #050a08;
+    --surface-bright: #2b2a25;
+    --surface-container-lowest: #0d1411;
+    --surface-container-low: #131c17;
+    --surface-container: #19251f;
+    --surface-container-high: #22312a;
+    --surface-container-highest: #2f4239;
     --on-surface: #ebe1d7;
     --on-surface-variant: #b0a497;
 
     /* Card & Popover */
-    --card: #0f1d16;
+    --card: #131c17;
     --card-foreground: #ebe1d7;
-    --popover: #15261e;
+    --popover: #19251f;
     --popover-foreground: #ebe1d7;
 
-    /* Primary: Sunrise Pulse */
-    --primary: #ff6400;
-    --primary-foreground: #040b08;
-    --primary-container: #ff6400;
-    --on-primary: #040b08;
-    --on-primary-container: #ffffff;
+    /* Acento único: laranja do logo */
+    --primary: #f26522;
+    --primary-foreground: #1a0e06;
+    --primary-container: #f26522;
+    --on-primary: #1a0e06;
+    --on-primary-container: #1a0e06;
 
-    /* Secondary: Pine Forest */
-    --secondary: #a2d1bb;
-    --secondary-foreground: #040b08;
-    --secondary-container: #1b382b;
+    /* Secundário: pinho */
+    --secondary: #adcdbe;
+    --secondary-foreground: #050a08;
+    --secondary-container: #1f3229;
     --on-secondary: #073828;
     --on-secondary-container: #a2d1bb;
 
-    /* Tertiary: Neon Emerald Glow */
-    --tertiary: #00e475;
-    --tertiary-container: #00ac57;
-    --on-tertiary: #003918;
+    /* Terciário: verde semântico (sucesso, online) */
+    --tertiary: #5cc98a;
+    --tertiary-container: #2f7d52;
+    --on-tertiary: #062414;
 
     /* Muted & Accent */
-    --muted: #15261e;
+    --muted: #19251f;
     --muted-foreground: #8e877c;
-    --accent: #1c3328;
+    --accent: #22312a;
     --accent-foreground: #ebe1d7;
-    --destructive: #ff5449;
+    --destructive: #ef6a5f;
     --destructive-foreground: #ffffff;
 
-    --warning: #fbbf24;
+    --warning: #e8b341;
     --warning-container: rgba(245, 158, 11, 0.14);
     --on-warning-container: #fcd34d;
     --warning-border: rgba(251, 191, 36, 0.28);
 
-    /* Hairline Glass Borders */
+    /* Linhas capilares */
     --border: rgba(245, 235, 225, 0.10);
     --border-subtle: rgba(245, 235, 225, 0.08);
     --border-glass: rgba(245, 235, 225, 0.16);
     --input: rgba(245, 235, 225, 0.12);
-    --ring: #ff6400;
+    --ring: #f26522;
 
     /* Charts */
-    --chart-1: #ff6400;
-    --chart-2: #00e475;
+    --chart-1: #f26522;
+    --chart-2: #5cc98a;
     --chart-3: #a2d1bb;
     --chart-4: #ffb596;
-    --chart-5: #38bdf8;
+    --chart-5: #8e877c;
 
     /* Sidebar */
-    --sidebar: #0b1510;
+    --sidebar: #0d1411;
     --sidebar-foreground: #ebe1d7;
-    --sidebar-primary: #ff6400;
-    --sidebar-primary-foreground: #040b08;
-    --sidebar-accent: #1c3328;
-    --sidebar-accent-foreground: #ff6400;
+    --sidebar-primary: #f26522;
+    --sidebar-primary-foreground: #1a0e06;
+    --sidebar-accent: #22312a;
+    --sidebar-accent-foreground: #ebe1d7;
     --sidebar-border: rgba(245, 235, 225, 0.08);
-    --sidebar-ring: #ff6400;
+    --sidebar-ring: #f26522;
 }
 
 @layer base {
@@ -255,36 +255,54 @@
     body {
         @apply bg-background text-foreground;
         font-family: var(--font-sans);
+        font-feature-settings: 'tnum' 1;
+        -webkit-font-smoothing: antialiased;
     }
 
     h1, h2, h3, .font-serif-headline {
         font-family: var(--font-headline);
     }
+
+    :root {
+        color-scheme: light;
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
+
+    /* Selects nativos com a mesma linguagem dos campos: seta de linha e cores do tema */
+    select:not([multiple]):not([size]) {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238e877c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.625rem center;
+        background-size: 16px 16px;
+        padding-right: 2rem !important;
+        cursor: pointer;
+    }
+
+    select option {
+        background-color: var(--popover);
+        color: var(--popover-foreground);
+    }
 }
 
 @utility glass-panel {
     background-color: var(--surface-container-low);
-    backdrop-filter: blur(16px);
     border: 1px solid var(--border-subtle);
 }
 
 @utility glass-panel-elevated {
     background-color: var(--surface-container-high);
-    backdrop-filter: blur(24px);
     border: 1px solid var(--border-glass);
-    box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 }
 
+/* Mantido por compatibilidade: a luz de borda foi aposentada, a hierarquia vem dos degraus de superfície */
 @utility shadow-top-rim {
-    box-shadow: inset 0 1px 0 0 rgba(245, 235, 225, 0.14);
-}
-
-@utility glow-sunrise {
-    box-shadow: 0 0 20px -2px rgba(255, 100, 0, 0.45);
-}
-
-@utility glow-emerald {
-    box-shadow: 0 0 16px 0 rgba(0, 228, 117, 0.4);
+    box-shadow: none;
 }
 
 /* Barra de Rolagem Superior Customizada para Kanbans */
@@ -312,6 +330,6 @@
 }
 
 .scrollbar-top::-webkit-scrollbar-thumb:hover {
-    background: #ff6400;
+    background: var(--primary);
 }
 

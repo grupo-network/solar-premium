@@ -2,24 +2,26 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
+// Status discreto: superfície neutra, ponto colorido carrega o significado.
+// O pulso fica reservado ao que é realmente ao vivo (`live` / `online`).
 const statusPillVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wider uppercase transition-all duration-150 select-none",
+  "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors select-none",
   {
     variants: {
       status: {
-        live: "border-tertiary/40 bg-secondary-container text-tertiary shadow-[0_0_12px_rgba(0,228,117,0.15)]",
-        online: "border-tertiary/40 bg-secondary-container text-tertiary shadow-[0_0_12px_rgba(0,228,117,0.15)]",
-        active: "border-primary/40 bg-primary-container/15 text-primary shadow-[0_0_12px_rgba(255,100,0,0.15)]",
-        progress: "border-primary/40 bg-primary-container/15 text-primary shadow-[0_0_12px_rgba(255,100,0,0.15)]",
-        completed: "border-secondary-container bg-secondary-container/90 text-secondary",
-        review: "border-sky-500/30 bg-sky-500/15 text-sky-400",
-        critical: "border-destructive/40 bg-destructive/15 text-destructive",
+        live: "border-border-subtle bg-surface-container text-on-surface",
+        online: "border-border-subtle bg-surface-container text-on-surface",
+        active: "border-primary/25 bg-primary-container/10 text-primary",
+        progress: "border-primary/25 bg-primary-container/10 text-primary",
+        completed: "border-border-subtle bg-secondary-container text-secondary",
+        review: "border-border-subtle bg-surface-container text-on-surface-variant",
+        critical: "border-destructive/25 bg-destructive/10 text-destructive",
         warning: "border-warning-border bg-warning-container text-on-warning-container",
         neutral: "border-border-subtle bg-surface-container text-on-surface-variant",
       },
       size: {
-        sm: "px-2 py-0.5 text-[10px]",
-        md: "px-2.5 py-0.5 text-[11px]",
+        sm: "px-1.5 py-0.5 text-[11px]",
+        md: "px-2 py-0.5 text-xs",
         lg: "px-3 py-1 text-xs",
       },
     },
@@ -46,25 +48,27 @@ export function StatusPill({
   size = "md",
   label,
   dot = true,
-  dotPulse = true,
+  dotPulse,
   count,
   icon,
   children,
   ...props
 }: StatusPillProps) {
   const dotColorMap: Record<string, string> = {
-    live: "bg-tertiary shadow-[0_0_8px_currentColor]",
-    online: "bg-tertiary shadow-[0_0_8px_currentColor]",
-    active: "bg-primary shadow-[0_0_8px_currentColor]",
-    progress: "bg-primary shadow-[0_0_8px_currentColor]",
+    live: "bg-tertiary",
+    online: "bg-tertiary",
+    active: "bg-primary",
+    progress: "bg-primary",
     completed: "bg-secondary",
-    review: "bg-sky-400",
-    critical: "bg-destructive shadow-[0_0_8px_currentColor]",
+    review: "bg-on-surface-variant",
+    critical: "bg-destructive",
     warning: "bg-warning",
-    neutral: "bg-on-surface-variant",
+    neutral: "bg-on-surface-variant/60",
   }
 
   const dotColor = dotColorMap[status || "neutral"] || "bg-current"
+  const isLive = status === "live" || status === "online"
+  const shouldPulse = dotPulse ?? isLive
 
   return (
     <span
@@ -72,18 +76,22 @@ export function StatusPill({
       {...props}
     >
       {dot && (
-        <span
-          className={cn(
-            "size-1.5 rounded-full shrink-0",
-            dotColor,
-            dotPulse && "animate-pulse"
+        <span className="relative flex size-1.5 shrink-0">
+          {shouldPulse && (
+            <span
+              className={cn(
+                "absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping [animation-duration:2s]",
+                dotColor
+              )}
+            />
           )}
-        />
+          <span className={cn("relative size-1.5 rounded-full", dotColor)} />
+        </span>
       )}
       {icon && <span className="shrink-0">{icon}</span>}
       {label || children}
       {count !== undefined && (
-        <span className="ml-1 opacity-75 font-mono text-[10px]">({count})</span>
+        <span className="ml-1 font-mono text-[11px] text-on-surface-variant tabular-nums">{count}</span>
       )}
     </span>
   )

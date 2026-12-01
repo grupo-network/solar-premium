@@ -2,9 +2,9 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface InsightCardProps extends React.HTMLAttributes<HTMLDivElement> {
-    /** Rótulo superior em caixa alta (ex: "PIPELINE COMERCIAL") */
+    /** Rótulo superior em caixa de frase (ex: "Pipeline comercial") */
     label: string;
-    /** Tag discreta no canto superior direito (ex: "EST. TURNKEY") */
+    /** Tag discreta no canto superior direito (ex: "Est. turnkey") */
     tag?: string;
     /** Valor principal exibido em destaque */
     value: React.ReactNode;
@@ -18,7 +18,7 @@ export interface InsightCardProps extends React.HTMLAttributes<HTMLDivElement> {
     badgeText?: string;
     /** Ícone opcional dentro da pílula do rodapé */
     badgeIcon?: React.ComponentType<{ className?: string }>;
-    /** Exibe o ponto laranja luminoso ao lado do rótulo */
+    /** Exibe um ponto de atenção (âmbar) ao lado do rótulo */
     accentDot?: boolean;
 }
 
@@ -36,63 +36,53 @@ export function InsightCard({
     footerLabel,
     badgeText,
     badgeIcon: BadgeIcon,
-    accentDot = true,
+    accentDot = false,
     ...props
 }: InsightCardProps) {
     return (
         <article
             className={cn(
-                'bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl px-3.5 py-2.5 border border-border-glass/60 shadow-top-rim relative overflow-hidden flex flex-col justify-between gap-2',
+                'flex flex-col justify-between gap-2 rounded-xl border border-border-subtle bg-surface-container-low px-4 py-3',
                 className,
             )}
             {...props}
         >
-            <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-primary/8 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="relative">
-                <div className="text-[10px] font-mono tracking-wider uppercase text-on-surface-variant flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-on-surface font-semibold truncate">
-                        {accentDot && (
-                            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400] shrink-0" />
-                        )}
+            <div>
+                <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+                    <span className="flex min-w-0 items-center gap-2">
+                        {accentDot && <span className="size-1.5 shrink-0 rounded-full bg-warning" />}
                         <span className="truncate">{label}</span>
                     </span>
                     {tag && (
-                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle shrink-0">
+                        <span className="shrink-0 font-mono text-[11px] text-on-surface-variant/80">
                             {tag}
                         </span>
                     )}
                 </div>
 
-                <div className="mt-1.5 flex items-baseline gap-1 font-mono">
+                <div className="mt-2 flex items-baseline gap-1">
                     {valuePrefix && (
-                        <span className="text-xs font-semibold text-on-surface/55">
-                            {valuePrefix}
-                        </span>
+                        <span className="text-sm text-on-surface-variant">{valuePrefix}</span>
                     )}
-                    <span className="text-xl sm:text-[22px] leading-none font-bold text-on-surface tabular-nums tracking-tight">
+                    <span className="font-headline text-2xl leading-none font-normal text-on-surface tabular-nums">
                         {value}
                     </span>
                     {valueSuffix && (
-                        <span className="text-xs font-semibold text-on-surface/60">
-                            {valueSuffix}
-                        </span>
+                        <span className="text-sm text-on-surface-variant">{valueSuffix}</span>
                     )}
                 </div>
             </div>
 
             {(footerLabel || badgeText) && (
-                <div className="relative pt-1.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-2 text-xs">
                     {footerLabel ? (
-                        <span className="text-on-surface-variant truncate">
-                            {footerLabel}
-                        </span>
+                        <span className="truncate text-on-surface-variant">{footerLabel}</span>
                     ) : (
                         <span />
                     )}
                     {badgeText && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-on-surface/90 bg-surface-container-high px-1.5 py-0.5 rounded border border-border-subtle shrink-0">
-                            {BadgeIcon && <BadgeIcon className="size-2.5 text-primary shrink-0" />}
+                        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-on-surface-variant tabular-nums">
+                            {BadgeIcon && <BadgeIcon className="size-3 shrink-0" />}
                             <span>{badgeText}</span>
                         </span>
                     )}
