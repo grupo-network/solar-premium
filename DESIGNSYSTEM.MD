@@ -3,7 +3,7 @@
 <!-- markdownlint-disable MD013 -->
 
 Este documento é a fonte normativa das escolhas de design, tokens, componentes e padrões visuais do **Solar Premium ERP**.
-Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canopy & Sunrise Pulse`), estabelecendo uma linguagem visual de **dark mode mineral de luxo para climate-tech**, garantindo que todos os elementos sejam 100% reutilizáveis nas telas atuais e em todos os módulos futuros.
+Ele parte da identidade *Nocturnal Canopy* (superfícies verde-floresta escuras) e, desde a revisão de dezembro de 2026, segue uma linha **técnica, sóbria e um pouco quente**: o cromo fica quieto e a cor vai para o conteúdo que importa. Todos os elementos são reutilizáveis nas telas atuais e nos módulos futuros.
 
 ---
 
@@ -11,27 +11,30 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
 
 | Campo | Valor |
 | --- | --- |
-| Identidade Visual | *Nocturnal Canopy & Sunrise Pulse* |
+| Identidade Visual | *Nocturnal Canopy*, revisão de dezembro de 2026 (sem glow, sem vidro, um acento) |
 | Escopo | Produto inteiro (todas as telas atuais e futuras) |
 | Framework CSS | Tailwind CSS v4 + React 19 + Inertia.js v3 |
 | Tipografia | `Newsreader` (Editorial Serif) + `Manrope` (Geometric Sans) |
 | Status | Ativo & Normativo |
-| Versão | 2.0.0 (Baseada na exportação Stitch) |
+| Versão | 3.0.0 (revisão de cromo silencioso) |
 
 ---
 
 ## 2. Princípios Estéticos Fundamentais
 
-1. **Nocturnal Canopy (Fundação Mineral):**
-   - Canvas escuro mineral profundo (`#040b08` / `#17130d`), gerando imersão cinematográfica e eliminando a poluição visual de tons cinzas genéricos.
-2. **Sunrise Pulse (Luz & Ação):**
-   - Laranja de alto croma (`#ff6400`) reservado para ações primárias, botões de alta prioridade, abas ativas e focos visuais cruciais.
-3. **Neon Emerald Glow (Telemetria & Operação):**
-   - Verde esmeralda elétrico (`#00e475`) para status operacionais ao vivo, telemetria de usinas, indicadores positivos e badges ativos com pulsing dots.
-4. **Tensão Editorial na Tipografia:**
-   - Contraste refinado entre títulos e cabeçalhos em serifa literária (`Newsreader`) e dados numéricos / micro-rótulos em grotesco geométrico (`Manrope`).
-5. **Elevação Atmosférica & Iluminação de Borda:**
-   - Em vez de sombras pesadas antiquadas, a hierarquia é construída por **camadas tonais de superfície**, **vidro fosco (glassmorphism)** e **luz de borda no topo** (`shadow-top-rim`: `inset 0 1px 0 0 rgba(245, 235, 225, 0.14)`).
+1. **Fundação verde-floresta contida:**
+   - Superfícies escuras levemente esverdeadas (`#050a08` a `#2f4239`), com croma reduzido para não cansar em uso prolongado. O tom verde pertence à marca; a cor do conteúdo vem do acento e dos dados.
+2. **Um acento só — o laranja do logo (`#f26522`):**
+   - Usado em ação primária, seleção e no número que importa. Botão primário laranja com texto escuro (`text-on-primary-container`, contraste ≥ 5,7:1). No modo claro, o laranja usado como texto escurece para `#b94a12`.
+   - Sem brilho (`glow`), sem sombras coloridas, sem gradiente de matiz.
+3. **Verde, âmbar e vermelho só com significado:**
+   - `tertiary` (`#5cc98a`) indica sucesso, online ou conformidade; `warning` e `destructive` indicam atenção e erro. Nunca decoram.
+4. **Tensão editorial na tipografia:**
+   - `Newsreader` para títulos e números de destaque em peso 400; `Manrope` para interface e dados em 400/500. Hierarquia vem de tamanho e cor, não de peso.
+5. **Profundidade por degraus de superfície:**
+   - A hierarquia vem dos degraus `surface-container-*` e de linhas capilares (6–10% de opacidade). Sem glassmorphism, sem `backdrop-blur`, sem luz de borda (`shadow-top-rim` virou no-op por compatibilidade).
+6. **Movimento com propósito:**
+   - Transições nomeadas (`transition-colors`, `transition`), sem `transition-all` e sem `hover:scale` em cards. Pulso apenas em status realmente ao vivo (`StatusPill` `live`/`online`).
 
 ---
 
@@ -40,26 +43,26 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
 ### 3.1 Hierarquia de Camadas de Superfície
 | Token | Cor Hex / Valor | Aplicação Prática |
 | --- | --- | --- |
-| `background` / `surface` | `#040b08` | Fundo principal da página (canvas mineral). |
-| `surface-container-lowest` | `#0b1510` | Sidebar, cabeçalho de tabelas densas, áreas de ancoragem inferior. |
-| `surface-container-low` | `#0f1d16` | Superfície padrão de cards de indicadores, filtros e caixas de ferramentas. |
-| `surface-container` | `#15261e` | Cartões interativos de módulos, campos de busca internos e linhas de lista. |
-| `surface-container-high` | `#1c3328` | Hover states, modais de diálogo, gavetas laterais (Sheets) e menus dropdown. |
-| `surface-container-highest` | `#284437` | Ícones de suporte, fundos de avatares e barras de progresso inativas. |
+| `background` / `surface` | `#050a08` | Fundo principal da página (canvas mineral). |
+| `surface-container-lowest` | `#0d1411` | Sidebar, cabeçalho de tabelas densas, áreas de ancoragem inferior. |
+| `surface-container-low` | `#131c17` | Superfície padrão de cards de indicadores, filtros e caixas de ferramentas. |
+| `surface-container` | `#19251f` | Cartões interativos de módulos, campos de busca internos e linhas de lista. |
+| `surface-container-high` | `#22312a` | Hover states, modais de diálogo, gavetas laterais (Sheets) e menus dropdown. |
+| `surface-container-highest` | `#2f4239` | Ícones de suporte, fundos de avatares e barras de progresso inativas. |
 
 ### 3.2 Acentos Semânticos & Marca
 | Token | Cor Hex / Valor | Aplicação Prática |
 | --- | --- | --- |
-| `primary` / `primary-container` | `#ff6400` | CTAs principais, botões com brilho `shadow-[0_4px_20px_rgba(255,100,0,0.35)]`, foco ativo. |
-| `secondary` | `#a2d1bb` | Texto secundário, ícones botânicos, rótulos de bioma e chips institucionais. |
+| `primary` / `primary-container` | `#f26522` (texto no modo claro: `#b94a12`) | Acento único: CTA principal com texto escuro `on-primary-container` (`#1a0e06`), seleção e foco. Sem sombra colorida. |
+| `secondary` | `#adcdbe` | Texto secundário, ícones botânicos, rótulos de bioma e chips institucionais. |
 | `secondary-container` | `#1b382b` | Fundo de badges de status, cápsulas e contêineres de ícones. |
-| `tertiary` | `#00e475` | Indicadores de usina online, telemetria de satélite, dados de conformidade. |
+| `tertiary` | `#5cc98a` (claro: `#15803d`) | Semântico: usina online, sucesso, conformidade. |
 | `on-surface` | `#ebe1d7` | Texto principal (linho aquecido suave para evitar fadiga ocular). |
 | `on-surface-variant` | `#b0a497` | Subtítulos, descrições secundárias, metadados e legendas. |
 | `border-subtle` | `rgba(245, 235, 225, 0.08)` | Linhas capilares estruturais entre seções e tabelas. |
 | `border-glass` | `rgba(245, 235, 225, 0.16)` | Contornos elevados em cards com foco e modais flutuantes. |
-| `destructive` | `#ff5449` (dark) / `#dc2626` (light) | Exigências técnicas pendentes, cancelamentos e exclusões. |
-| `warning` | `#fbbf24` (dark) / `#a14d06` (light — âmbar queimado) | Destaques elétricos, alertas, indicadores de atenção, ícones e campos obrigatórios (`*`), garantindo WCAG AA (`>= 5.1:1`) no modo claro. |
+| `destructive` | `#ef6a5f` (dark) / `#b42318` (light) | Exigências técnicas pendentes, cancelamentos e exclusões. |
+| `warning` | `#e8b341` (dark) / `#a14d06` (light — âmbar queimado) | Destaques elétricos, alertas, indicadores de atenção, ícones e campos obrigatórios (`*`), garantindo WCAG AA (`>= 5.1:1`) no modo claro. |
 | `warning-container` / `on-warning-container` / `warning-border` | `rgba(245,158,11,0.14)` / `#fcd34d` (dark) · `#fef3c7` / `#78350f` (light) | Badges, pílulas (`StatusPill`, `Badge`) e banners de aviso com contraste `8.15:1` no modo claro e `12:1` no modo escuro. |
 | Marca Oficial Solar Premium (`AppLogo` / `AppLogoIcon`) | `#2c4242` + `#f26522` (light) / `#ebe1d7` + `#f26522` (dark) | Logotipo SVG vetorizado oficial aplicado em sidebar, cabeçalhos, tela de login (`/login`), propostas em PDF e favicons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`). |
 
@@ -72,8 +75,12 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
   - Uso: Títulos principais de tela (`h1`), cabeçalhos executivos (`PageHeader`), títulos de modais e números de destaque editorial.
 - **`font-body` / `font-sans` (`Manrope`):**
   - Uso: Textos correntes, tabelas, formulários, botões, métricas operacionais e códigos sequenciais.
-- **`font-label` (`Manrope` com tracking estendido):**
-  - Uso: Rótulos de KPI, badges e pílulas de status em maiúsculas (`uppercase tracking-wider` ou `tracking-widest`).
+- **`font-label` (`Manrope`):**
+  - Uso: Rótulos de KPI, badges e pílulas de status em caixa de frase (`Potência em carteira`), sem `uppercase` e sem tracking estendido.
+- **Regras gerais:** pesos 400 e 500 (600 raro), tamanho mínimo `text-[11px]`, sem tracking negativo em texto pequeno, números com `tabular-nums` e formato pt-BR (`275,5 kWp`, `R$ 333 mil`) via `formatDecimal` e `formatCompactBRL` em `resources/js/lib/format.ts`; nunca `toFixed` direto na interface.
+- **Caixa de frase:** títulos, botões e rótulos em caixa de frase (`Nova oportunidade`, `Registrar movimentação`). Nomes de módulo (`Usinas & Projetos`) e nomes de etapa vindos de dados mantêm a grafia original.
+- **Seleção neutra:** abas, filtros segmentados e opções selecionadas usam degrau de superfície (`bg-surface-container-high text-on-surface`), não laranja. O acento fica para a ação primária e para checkboxes/opções marcadas.
+- **Selects nativos:** estilizados globalmente em `app.css` (seta de linha, cores do tema, `color-scheme` por tema).
 
 ---
 
@@ -82,31 +89,31 @@ Ele traduz a inspiração de design extraída do Google Stitch (`Nocturnal Canop
 Todos os componentes abaixo foram padronizados em `resources/js/components/ui/` para consumo direto nas telas atuais e futuras:
 
 ### 5.1 Botões (`Button` — `resources/js/components/ui/button.tsx`)
-- `variant="sunrise"`: Botão primário oficial com gradiente e difusão de brilho solar (`shadow-[0_4px_20px_rgba(255,100,0,0.35)]`).
-- `variant="glass"`: Botão secundário de vidro fosco com borda capilar clara e fundo florestal (`backdrop-blur-md`).
-- `variant="emerald"`: Botão de telemetria com borda esmeralda e hover luminoso.
-- `variant="outline"`: Borda capilar sutil para ações neutras.
-- `variant="ghost"`: Ação transparente com realce sutil ao passar o mouse.
-- `size="pill"`: Formato de cápsula total (`rounded-full`) para seletores rápidos.
+- Raio de controle `rounded-lg` (8px) em todas as variantes; foco com anel `ring-2 ring-ring` e offset.
+- `variant="sunrise"` / `default`: Botão primário laranja com texto escuro, hover por leve mudança de opacidade, sem sombra.
+- `variant="glass"`: Botão secundário em superfície elevada com linha capilar (sem desfoque).
+- `variant="emerald"`: Mantido por compatibilidade; superfície `secondary-container` sem brilho.
+- `variant="outline"` e `variant="ghost"`: Ações neutras.
+- `size="pill"`: Mantido por compatibilidade; mesmo raio dos demais controles, caixa de frase.
 
 ### 5.2 Cartões de Elevação (`Card` — `resources/js/components/ui/card.tsx`)
-- Suporta propriedade `variant`: `"lowest" | "low" | "default" | "high" | "highest" | "glass" | "elevated"`.
-- Suporta `rimLight={true}` para iluminar sutilmente a borda superior do cartão (`shadow-top-rim`).
+- Suporta `variant`: `"lowest" | "low" | "default" | "high" | "highest" | "glass" | "elevated"`; `glass` virou superfície sólida e `elevated` usa sombra neutra pequena.
+- `rimLight` é aceito por compatibilidade e não altera mais o visual.
 
 ### 5.3 Pílula de Status (`StatusPill` — `resources/js/components/ui/status-pill.tsx`)
-- Componente especializado para estados do sistema:
-  - `status="live"` ou `"online"`: Esmeralda com ponto luminoso piscante (`animate-pulse`).
-  - `status="active"` ou `"progress"`: Laranja Sunrise para processos em andamento.
-  - `status="completed"`: Verde florestal calmo para itens homologados ou concluídos.
-  - `status="review"`: Azul tecnológico para análise regulatória e vistorias.
-  - `status="critical"`: Vermelho com ponto pulsante para usinas em exigência técnica.
-  - `status="warning"`: Âmbar para pendências ou trabalho offline.
-- Suporta contadores automáticos `count={14}` e ícones contextuais.
+- Rótulo em caixa de frase, `rounded-md`, superfície neutra; o **ponto colorido** carrega o significado:
+  - `live` / `online`: ponto verde com pulso suave (único status animado; respeita `prefers-reduced-motion`).
+  - `active` / `progress`: laranja do acento.
+  - `completed`: verde-pinho calmo.
+  - `review` e `neutral`: neutros.
+  - `critical` e `warning`: vermelho e âmbar semânticos, sem animação.
+- `count` aparece como número mono discreto; `dotPulse` força ou desliga o pulso.
 
 ### 5.4 Faixa de Indicadores (`MetricCard` e `InsightCard`)
-- **`MetricCard` (`resources/js/components/ui/metric-card.tsx`)**: Cartão executivo amplo para o Dashboard principal com valor em `Newsreader`, badge de tendência, barras de progresso e mini-sparklines SVG.
-- **`InsightCard` (`resources/js/components/ui/insight-card.tsx`)**: Cartão compacto padronizado para os módulos operacionais (**CRM**, **Usinas & Projetos**, **Almoxarifado** e **Ferramentaria**), inspirado no card *Valor Previsto* do drawer do CRM. Exibe ponto indicador luminoso laranja (`accentDot`), rótulo uppercase mono, tag discreta à direita, valor tabular compacto (`font-mono`) e rodapé enxuto com pílula de contexto, economizando ~40% de altura vertical.
-- **Contenção Cromática em Cards**: Nos cards Kanban em formato de pasta (`OpportunityFolderCard` e `ProjectFolderCard`) e nos cards `InsightCard`, deve-se evitar poluição visual com múltiplas cores vibrantes simultâneas (verde/amarelo/laranja): dados secundários usam branco com opacidade reduzida (`text-on-surface/60` a `/75`), reservando o laranja `primary` apenas para pontos de foco, pílulas primárias e CTAs.
+- **`MetricCard`**: rótulo, número grande em `Newsreader` 400 e variação com referência (`+12% vs. mês anterior`). Aceita `progress` para uma meta única (barra fina neutra). Sem ícone, sparkline ou pílula de tendência; as props `icon`, `iconColor`, `sparklineColor` e `rimLight` são aceitas por compatibilidade e ignoradas.
+- **`InsightCard`**: rótulo em caixa de frase com ponto de acento opcional, tag mono discreta, valor em `Newsreader` e rodapé com contexto. Sem gradiente e sem mancha borrada.
+- **Contenção cromática**: nos cards em formato de pasta (`OpportunityFolderCard` e `ProjectFolderCard`) e nos indicadores, dados secundários usam `text-on-surface-variant`; o laranja fica para foco, seleção e CTA.
+- **Assinatura do produto**: a aba de pasta (*folder-tab*) aparece somente em registros de usina e oportunidade.
 
 ### 5.5 Tabela em Alta Densidade (`Table` — `resources/js/components/ui/table.tsx`)
 - Tabela com cantos arredondados (`rounded-2xl`), cabeçalho escurecido (`surface-container-lowest`), divisórias capilares suaves e destaque de seleção.
@@ -116,15 +123,10 @@ Todos os componentes abaixo foram padronizados em `resources/js/components/ui/` 
 - Controle segmentado com ícones para alternar entre `Lista`, `Kanban` e `Calendário`.
 
 ### 5.7 Entradas de Dados (`Input` — `resources/js/components/ui/input.tsx`)
-- Fundo escurecido florestal (`#0f1d16` / `bg-surface-container-low`), borda capilar e anel de foco em Laranja Sunrise (`ring-primary-container/20 border-primary-container`).
+- Fundo `bg-surface-container-low`, raio `rounded-lg`, borda capilar e anel de foco no acento (`ring-2 ring-primary-container/25 border-primary-container`).
 
 ### 5.8 Cabeçalho Executivo (`PageHeader` — `resources/js/components/page-header.tsx`)
-- Exibe:
-  - Pílula de status no topo (`StatusPill` ou `Badge`)
-  - Marcador de edição ou ciclo operacional (`• Ciclo Operacional 2025`)
-  - Título orientado à tarefa em serifa editorial (`font-headline text-3xl md:text-4xl`)
-  - Descrição contextual leve
-  - Barra de ações à direita (`actions` slot) com exportação e ação primária.
+- Linha única com título em `Newsreader` 400 (`text-xl sm:text-2xl`), pílula de status opcional e ações à direita (no máximo uma primária).
 
 ---
 
@@ -148,17 +150,15 @@ export default function MinhaNovaTela() {
             <PageHeader
                 title="Título da Funcionalidade"
                 description="Descrição clara da pergunta operacional respondida por esta tela."
-                statusBadge={{ label: 'Operação Ativa', variant: 'live' }}
-                eyebrow="Módulo Solar"
                 actions={
                     <>
                         <Button variant="glass" size="default">
-                            <Download className="size-3.5 text-secondary" />
+                            <Download className="size-4" />
                             <span>Exportar</span>
                         </Button>
                         <Button variant="sunrise" size="default">
                             <Plus className="size-4" />
-                            <span>Novo Registro</span>
+                            <span>Novo registro</span>
                         </Button>
                     </>
                 }
@@ -167,12 +167,10 @@ export default function MinhaNovaTela() {
             {/* 2. Faixa de KPIs Executivos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <MetricCard
-                    title="Métrica Principal"
+                    title="Potência em carteira"
                     value="1.280 kWp"
                     trend="+12%"
                     trendLabel="vs. mês anterior"
-                    progress={80}
-                    sparklineColor="primary"
                 />
                 {/* Outros KPIs */}
             </div>
@@ -188,12 +186,12 @@ export default function MinhaNovaTela() {
                 </TableHeader>
                 <TableBody>
                     <TableRow>
-                        <TableCell className="font-mono text-primary">USI-001</TableCell>
+                        <TableCell className="font-mono">USI-001</TableCell>
                         <TableCell>
-                            <StatusPill status="live" label="Homologado" />
+                            <StatusPill status="completed" label="Homologado" />
                         </TableCell>
                         <TableCell className="text-right">
-                            <Button variant="glass" size="sm">Ver Detalhes</Button>
+                            <Button variant="glass" size="sm">Ver detalhes</Button>
                         </TableCell>
                     </TableRow>
                 </TableBody>
@@ -209,14 +207,14 @@ export default function MinhaNovaTela() {
 
 1. **Contraste de Texto:**
    - Todos os textos principais usam `--color-on-surface` (`#ebe1d7` no dark / `#1c1917` no light), atingindo taxa de contraste superior a 12:1.
-   - Textos secundários usam `--color-on-surface-variant` (`#b0a497` no dark / `#6b6357` no light), mantendo conformidade WCAG AA.
+   - Textos secundários usam `--color-on-surface-variant` (`#b0a497` no dark / `#625b50` no light), mantendo conformidade WCAG AA.
    - Elementos amarelos/âmbar **nunca** devem usar classes cruas `text-amber-300`, `text-amber-400` ou `text-amber-500` diretamente (contraste `< 2.2:1` no modo claro); usar sempre os tokens semânticos `text-warning`, `bg-warning-container`, `text-on-warning-container` e `border-warning-border`.
 2. **Nomes Acessíveis:**
    - Botões com ícones possuem `aria-label` ou rótulo textual visível.
 3. **Foco Visível:**
-   - Campos de formulário e botões utilizam anéis de foco em tom Sunrise (`ring-primary-container/20`).
+   - Campos, botões e links em forma de cartão usam anel de foco visível no acento (`focus-visible:ring-2 ring-ring`).
 4. **Sem Dependência Exclusiva de Cor:**
-   - Pílulas e alertas combinam texto semântico em maiúsculas com indicadores luminosos piscantes e ícones SVG.
+   - Pílulas e alertas combinam texto semântico em caixa de frase com ponto de cor e, quando útil, ícone de linha.
 
 ---
 

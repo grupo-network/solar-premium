@@ -3,7 +3,7 @@
 <!-- specsfy:documentator:start -->
 ## Superfícies observadas
 
-- Componentes, páginas ou views: 125.
+- Componentes, páginas ou views: 126.
 - Tailwind: detectado.
 - Tokens CSS: --font-sans, --font-serif, --font-headline, --font-display, --font-body, --font-label, --radius-lg, --radius, --radius-md, --radius-sm, --radius-full, --color-background, --background, --color-foreground, --foreground, --color-card, --card, --color-card-foreground, --card-foreground, --color-popover, --popover, --color-popover-foreground, --popover-foreground, --color-primary, --primary, --color-primary-foreground, --primary-foreground, --color-primary-container, --primary-container, --color-on-primary, --on-primary, --color-on-primary-container, --on-primary-container, --color-secondary, --secondary, --color-secondary-foreground, --secondary-foreground, --color-secondary-container, --secondary-container, --color-on-secondary, --on-secondary, --color-on-secondary-container, --on-secondary-container, --color-tertiary, --tertiary, --color-tertiary-container, --tertiary-container, --color-on-tertiary, --on-tertiary, --color-surface, --surface, --color-surface-dim, --surface-dim, --color-surface-bright, --surface-bright, --color-surface-container-lowest, --surface-container-lowest, --color-surface-container-low, --surface-container-low, --color-surface-container, --surface-container, --color-surface-container-high, --surface-container-high, --color-surface-container-highest, --surface-container-highest, --color-on-surface, --on-surface, --color-on-surface-variant, --on-surface-variant, --color-muted, --muted, --color-muted-foreground, --muted-foreground, --color-accent, --accent, --color-accent-foreground, --accent-foreground, --color-destructive, --destructive, --color-destructive-foreground, --destructive-foreground, --color-warning, --warning, --color-warning-container, --warning-container, --color-on-warning-container, --on-warning-container, --color-warning-border, --warning-border, --color-border, --border, --color-border-subtle, --border-subtle, --color-border-glass, --border-glass, --color-input, --input, --color-ring, --ring, --color-chart-1, --chart-1, --color-chart-2, --chart-2, --color-chart-3, --chart-3, --color-chart-4, --chart-4, --color-chart-5, --chart-5, --color-sidebar, --sidebar, --color-sidebar-foreground, --sidebar-foreground, --color-sidebar-primary, --sidebar-primary, --color-sidebar-primary-foreground, --sidebar-primary-foreground, --color-sidebar-accent, --sidebar-accent, --color-sidebar-accent-foreground, --sidebar-accent-foreground, --color-sidebar-border, --sidebar-border, --color-sidebar-ring, --sidebar-ring, --radix-dropdown-menu-trigger-width, --spacing, --radix-navigation-menu-viewport-height, --radix-navigation-menu-viewport-width, --radix-select-content-available-height, --radix-select-content-transform-origin, --radix-select-trigger-height, --radix-select-trigger-width, --sidebar-width, --sidebar-width-icon, --skeleton-width, --normal-bg, --normal-text, --normal-border, --stroke-color.
 
@@ -46,6 +46,7 @@
 | resources\js\components\team-invitation-alert.tsx |
 | resources\js\components\team-switcher.tsx |
 | resources\js\components\text-link.tsx |
+| resources\js\components\theme-switch.tsx |
 | resources\js\components\two-factor-recovery-codes.tsx |
 | resources\js\components\two-factor-setup-modal.tsx |
 | resources\js\components\ui\alert.tsx |
@@ -153,5 +154,21 @@
 - **Conjunto de Favicons & Título Global**: `public/favicon.svg` (adaptativo via `prefers-color-scheme`), `public/favicon.ico` (16/32/48 px) e `public/apple-touch-icon.png` (180×180 px) referenciados em `resources/views/app.blade.php` com cache-bust (`?v=2`), além da atualização de `APP_NAME` padrão para `Solar Premium` em `config/app.php`, `.env.example`, `resources/views/app.blade.php` e `resources/js/app.tsx`.
 
 ### Tela de Login Corporativo (`/login` — `resources/js/pages/auth/login.tsx`)
-- **Correção de Contraste no Modo Claro**: Substituídos os fundos escuros fixos (`bg-[#040b08]` e `bg-[#07110c]`) por superfícies responsivas ao tema (`bg-surface`, gradiente editorial claro `from-[#f3ede2] via-[#f7f5f0] to-[#efe4d4]` no painel institucional e `bg-surface-container-lowest` no painel do formulário), mantendo os tons escuros *Nocturnal Canopy* sob `dark:`.
-- **Legibilidade & Marca Adaptativa**: Alterado `<AppLogo variant="auto" />`, reforçadas bordas de inputs/checkbox (`border-border` / `border-on-surface-variant/40`), placeholders, alertas de sessão e contraste em modo claro do selo `ACESSO RESTRITO` e do link `Esqueceu a senha?` (`#c24900`).
+- **Painel institucional sólido**: desde a revisão de dezembro de 2026, o painel esquerdo usa `bg-surface-container-low` sem gradiente nem manchas de luz; o formulário fica em `bg-surface`. As cores vêm só dos tokens do tema (sem `#040b08`, `#07110c` ou `#c24900` fixos).
+- **Texto**: título *Da proposta à usina em operação* com os módulos reais do sistema; o selo `ACESSO RESTRITO` e a frase não verificável sobre criptografia foram removidos; rodapé *Acesso restrito a colaboradores Solar Premium*. Botão primário *Entrar*.
+- **Marca adaptativa**: `<AppLogo variant="auto" />` mantido; link *Esqueceu a senha?* no token `primary`.
+
+### Revisão visual de dezembro de 2026 (unslop)
+Duas rodadas de revisão aplicadas a todo o app, com capturas de cada tela, drawer e modal nos temas claro e escuro. A direção foi confirmada pela pessoa responsável (ver `docs/decisions.md`).
+
+- **Tokens (`resources/css/app.css`)**: superfícies verde-floresta mantidas com croma reduzido (`#050a08` a `#2f4239`); acento único `#f26522` (laranja do logo) com texto escuro no botão primário; laranja como texto no modo claro em `#b94a12`; verde semântico `#5cc98a` / `#15803d`; utilities `glass-panel`, `shadow-top-rim` e glows neutralizados; selects nativos com seta de linha e `color-scheme` por tema.
+- **Primitives**: `Button`, `Badge`, `StatusPill`, `Card`, `Input`, `ViewSwitcher`, `Table`, `MetricCard`, `InsightCard` e `PageHeader` sem sombras coloridas, vidro, pílulas por padrão ou rótulos em maiúsculas. `StatusPill` só pulsa em `live`/`online`. `MetricCard` e `InsightCard` mostram número, rótulo e contexto, sem sparkline nem selo decorativo; props antigas aceitas por compatibilidade.
+- **Varredura nas páginas**: `uppercase`/`tracking-wider` removidos, pesos reduzidos (400/500, 600 raro), texto mínimo de 11px, `transition-all` → `transition`, sem `hover:scale` nem `animate-pulse` decorativo, espaçamentos na grade de 4px, cores Tailwind cruas trocadas por tokens, 254 textos convertidos para caixa de frase (nomes de módulo e de etapa preservados).
+- **Dados e números**: `resources/js/lib/format.ts` (`formatDecimal`, `formatCompactBRL`) padroniza números em pt-BR. Indicadores com valores fixos no código (`+18.5% ciclo`, `100% alocadas`, `+50 kWp`, `No prazo`, `RDO ativo`, `99.98% uptime`, `Obras no prazo 100%`) foram retirados; o Dashboard mostra apenas dados do `DashboardController`.
+- **Dashboard**: cartão principal de potência em carteira (kWp em `Newsreader`, barra carteira × negociação), `MetricCard`s de avanço físico e oportunidades, faixa de atenção (estoque crítico, ferramentas em campo) e grade de módulos.
+- **Seleção neutra**: abas de drawers, abas de O&M e filtros segmentados usam degrau de superfície em vez de laranja; barras de rolagem das abas ocultas.
+- **Cards-pasta** (`OpportunityFolderCard`, `ProjectFolderCard`): sombra leve, valor em `Newsreader`, ícones e botão *Avançar* neutros.
+- **O&M**: ação duplicada *Ação Rápida* removida; *Novo chamado* é a ação primária.
+- **Diário de Obra**: card de avanço neutro, botões de clima sem âmbar, aprovação sem verde cru; o campo de serviços começa vazio com exemplo no placeholder (antes vinha preenchido com texto fictício).
+- **Usuários**: badges de papel neutros (antes verde, laranja, violeta e âmbar).
+- **`ThemeSwitch`** (`resources/js/components/theme-switch.tsx`): seletor segmentado *Claro / Escuro / Sistema* no rodapé da sidebar, no padrão de Configurações > Aparência; recolhida, vira um botão de ícone que alterna claro/escuro.

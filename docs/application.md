@@ -168,6 +168,10 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | database/seeders/DatabaseSeeder.php | DatabaseSeeder, run |
 | Outras fontes | database/seeders/ProjectSeeder.php | ProjectSeeder, run |
 | Outras fontes | eslint.config.js | — |
+| Outras fontes | lang/pt_BR/auth.php | — |
+| Outras fontes | lang/pt_BR/pagination.php | — |
+| Outras fontes | lang/pt_BR/passwords.php | — |
+| Outras fontes | lang/pt_BR/validation.php | — |
 | Outras fontes | public/index.php | — |
 | Outras fontes | resources/css/app.css | — |
 | Páginas | resources/js/actions/App/Http/Controllers/Admin/index.ts | Admin |
@@ -255,8 +259,4 @@ Relação: relaciona cada arquivo observado à sua superfície.
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/NotificationsController.ts | NotificationsController |
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/QueriesController.ts | QueriesController |
 | Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/QueueBatchesController.ts | QueueBatchesController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/QueueController.ts | QueueController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RecordingController.ts | RecordingController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RedisController.ts | RedisController |
-| Outras fontes | resources/js/actions/Laravel/Telescope/Http/Controllers/RequestsController.ts | RequestsController |
 <!-- specsfy:documentator:end -->
