@@ -124,12 +124,12 @@ export function TechnicalVisitReportSheet({
             >
                 <SheetHeader className="pb-4 border-b border-border-subtle">
                     <div className="flex items-center gap-2">
-                        <div className="size-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <div className="size-8 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
                             <ClipboardCheck className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-bold text-on-surface">
-                                Relatório Técnico de Visita (Laudo O&M)
+                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                                Relatório técnico de visita (laudo O&M)
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
                                 Checklist operacional de 5 pontos, grandezas elétricas e conclusão técnica.
@@ -147,8 +147,8 @@ export function TechnicalVisitReportSheet({
 
                 <form onSubmit={handleSubmit} className="space-y-4 py-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="report_project_id" className="text-xs font-semibold text-on-surface-variant">
-                            Usina Inspecionada *
+                        <Label htmlFor="report_project_id" className="text-xs font-medium text-on-surface-variant">
+                            Usina inspecionada *
                         </Label>
                         <select
                             id="report_project_id"
@@ -168,8 +168,8 @@ export function TechnicalVisitReportSheet({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor="report_technician" className="text-xs font-semibold text-on-surface-variant">
-                                Técnico Responsável *
+                            <Label htmlFor="report_technician" className="text-xs font-medium text-on-surface-variant">
+                                Técnico responsável *
                             </Label>
                             <Input
                                 id="report_technician"
@@ -182,8 +182,8 @@ export function TechnicalVisitReportSheet({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="report_date" className="text-xs font-semibold text-on-surface-variant">
-                                Data da Realização *
+                            <Label htmlFor="report_date" className="text-xs font-medium text-on-surface-variant">
+                                Data da realização *
                             </Label>
                             <Input
                                 id="report_date"
@@ -198,8 +198,8 @@ export function TechnicalVisitReportSheet({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor="report_visit_id" className="text-xs font-semibold text-on-surface-variant">
-                                Visita Preventiva Vinculada (Opcional)
+                            <Label htmlFor="report_visit_id" className="text-xs font-medium text-on-surface-variant">
+                                Visita preventiva vinculada (opcional)
                             </Label>
                             <select
                                 id="report_visit_id"
@@ -219,8 +219,8 @@ export function TechnicalVisitReportSheet({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="report_ticket_id" className="text-xs font-semibold text-on-surface-variant">
-                                Chamado Vinculado (Opcional)
+                            <Label htmlFor="report_ticket_id" className="text-xs font-medium text-on-surface-variant">
+                                Chamado vinculado (opcional)
                             </Label>
                             <select
                                 id="report_ticket_id"
@@ -242,8 +242,8 @@ export function TechnicalVisitReportSheet({
 
                     {/* Checklist Operacional Obrigatório dos 5 Pontos */}
                     <div className="space-y-2 pt-2 border-t border-border-subtle">
-                        <Label className="text-xs font-semibold text-on-surface-variant">
-                            Checklist Operacional de Inspeção
+                        <Label className="text-xs font-medium text-on-surface-variant">
+                            Checklist operacional de inspeção
                         </Label>
                         <div className="space-y-1.5">
                             <label className="flex items-center gap-2 p-2 rounded-md bg-surface-container-low border border-border-subtle cursor-pointer">
@@ -310,13 +310,13 @@ export function TechnicalVisitReportSheet({
 
                     {/* Medições Técnicas */}
                     <div className="space-y-2 pt-2 border-t border-border-subtle">
-                        <Label className="text-xs font-semibold text-on-surface-variant">
-                            Medições Técnicas Aferidas em Campo
+                        <Label className="text-xs font-medium text-on-surface-variant">
+                            Medições técnicas aferidas em campo
                         </Label>
                         <div className="grid grid-cols-3 gap-2">
                             <div className="space-y-1">
                                 <Label htmlFor="voc_volts" className="text-[11px] text-on-surface-variant">
-                                    Voc (Volts)
+                                    Voc (volts)
                                 </Label>
                                 <Input
                                     id="voc_volts"
@@ -331,7 +331,7 @@ export function TechnicalVisitReportSheet({
 
                             <div className="space-y-1">
                                 <Label htmlFor="isc_amperes" className="text-[11px] text-on-surface-variant">
-                                    Isc (Amperes)
+                                    Isc (amperes)
                                 </Label>
                                 <Input
                                     id="isc_amperes"
@@ -362,8 +362,8 @@ export function TechnicalVisitReportSheet({
                     </div>
 
                     <div className="space-y-1.5 pt-2">
-                        <Label htmlFor="report_observations" className="text-xs font-semibold text-on-surface-variant">
-                            Parecer Técnico Conclusivo e Observações
+                        <Label htmlFor="report_observations" className="text-xs font-medium text-on-surface-variant">
+                            Parecer técnico conclusivo e observações
                         </Label>
                         <textarea
                             id="report_observations"

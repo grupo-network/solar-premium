@@ -420,12 +420,12 @@ export function ProposalSimulatorSheet({
 
             <SheetContent className="w-full sm:max-w-2xl overflow-y-auto bg-surface-container-high border-border-glass text-on-surface flex flex-col p-0 gap-0">
                 <SheetHeader className="px-6 pt-5 pb-4 border-b border-border-subtle bg-surface-container-low shrink-0">
-                    <div className="flex items-center gap-2.5">
-                        <div className="size-8 rounded-xl bg-primary-container/20 text-primary flex items-center justify-center border border-primary/30 shrink-0">
-                            <Sun className="size-4 text-primary" />
+                    <div className="flex items-center gap-3">
+                        <div className="size-8 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center border border-border-subtle shrink-0">
+                            <Sun className="size-4 text-on-surface-variant" />
                         </div>
                         <div className="min-w-0">
-                            <SheetTitle className="text-lg font-headline font-semibold text-on-surface truncate">
+                            <SheetTitle className="text-lg font-headline font-medium text-on-surface truncate">
                                 {editingProposal
                                     ? `Editar Proposta ${editingProposal.code}`
                                     : 'Gerador de Proposta Técnico-Comercial (PDF A4)'}
@@ -447,9 +447,9 @@ export function ProposalSimulatorSheet({
 
                     {/* Seletor de oportunidade quando aberto fora do drawer */}
                     {!opportunity && opportunities.length > 0 && (
-                        <div className="space-y-1.5 bg-surface-container-low p-3.5 rounded-xl border border-border-subtle">
-                            <Label htmlFor="proposal-opportunity-select" className="text-xs font-semibold text-on-surface">
-                                Vincular à Oportunidade do CRM <span className="text-primary">*</span>
+                        <div className="space-y-1.5 bg-surface-container-low p-4 rounded-xl border border-border-subtle">
+                            <Label htmlFor="proposal-opportunity-select" className="text-xs font-medium text-on-surface">
+                                Vincular à oportunidade do CRM <span className="text-primary">*</span>
                             </Label>
                             <select
                                 id="proposal-opportunity-select"
@@ -470,52 +470,52 @@ export function ProposalSimulatorSheet({
                     )}
 
                     {/* Resumo Dinâmico em Tempo Real (Prévia dos KPIs do PDF) */}
-                    <div className="rounded-xl border border-primary/30 bg-gradient-to-br from-surface-container to-surface-container-low p-4 shadow-xs">
+                    <div className="rounded-xl border border-primary/30 bg-surface-container-low p-4 shadow-xs">
                         <div className="flex items-center justify-between gap-2 mb-3">
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider font-semibold text-primary">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-on-surface-variant">
                                 <Zap className="size-3.5" />
-                                Prévia Dinâmica da Proposta A4
+                                Prévia dinâmica da proposta A4
                             </span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
-                                Gráficos 12m + Payback 20 anos
+                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
+                                Gráficos 12m + payback 20 anos
                             </span>
                         </div>
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-                            <div className="bg-surface-container-lowest/90 rounded-lg p-2.5 border border-border-subtle">
-                                <span className="block text-[10px] text-on-surface-variant font-sans">Potência UFV</span>
-                                <span className="text-sm font-bold text-primary">
+                            <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
+                                <span className="block text-[11px] text-on-surface-variant font-sans">Potência UFV</span>
+                                <span className="text-sm font-medium text-on-surface tabular-nums">
                                     {systemKwp.toFixed(2).replace('.', ',')} kWp
                                 </span>
-                                <span className="block text-[10px] text-on-surface-variant">
+                                <span className="block text-[11px] text-on-surface-variant">
                                     {moduleCount} placas • {inverterCount} inv.
                                 </span>
                             </div>
 
-                            <div className="bg-surface-container-lowest/90 rounded-lg p-2.5 border border-border-subtle">
-                                <span className="block text-[10px] text-on-surface-variant font-sans">Geração Média</span>
-                                <span className="text-sm font-bold text-on-surface">
+                            <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
+                                <span className="block text-[11px] text-on-surface-variant font-sans">Geração média</span>
+                                <span className="text-sm font-semibold text-on-surface">
                                     {Math.round(estimatedGenerationKwh).toLocaleString('pt-BR')}
                                 </span>
-                                <span className="block text-[10px] text-on-surface-variant">kWh/mês</span>
+                                <span className="block text-[11px] text-on-surface-variant">kWh/mês</span>
                             </div>
 
-                            <div className="bg-surface-container-lowest/90 rounded-lg p-2.5 border border-border-subtle">
-                                <span className="block text-[10px] text-on-surface-variant font-sans">Economia / Mês</span>
-                                <span className="text-sm font-bold text-tertiary">
+                            <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
+                                <span className="block text-[11px] text-on-surface-variant font-sans">Economia / mês</span>
+                                <span className="text-sm font-medium text-on-surface tabular-nums">
                                     {formatCurrency(financialPreview.monthlySavings)}
                                 </span>
-                                <span className="block text-[10px] text-on-surface-variant">
+                                <span className="block text-[11px] text-on-surface-variant">
                                     Payback ~{financialPreview.paybackMonths}m
                                 </span>
                             </div>
 
-                            <div className="bg-surface-container-lowest/90 rounded-lg p-2.5 border border-border-subtle">
-                                <span className="block text-[10px] text-on-surface-variant font-sans">Retorno 20 Anos</span>
-                                <span className="text-sm font-bold text-on-surface">
+                            <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
+                                <span className="block text-[11px] text-on-surface-variant font-sans">Retorno 20 anos</span>
+                                <span className="text-sm font-semibold text-on-surface">
                                     ~R$ {Math.round(financialPreview.net20Years / 1000).toLocaleString('pt-BR')} mil
                                 </span>
-                                <span className="block text-[10px] text-on-surface-variant">
+                                <span className="block text-[11px] text-on-surface-variant">
                                     Área {areaM2.toFixed(1).replace('.', ',')} m²
                                 </span>
                             </div>
@@ -524,29 +524,29 @@ export function ProposalSimulatorSheet({
 
                     {/* 1. Identificação do Cliente & Proposta */}
                     <section className="space-y-3 bg-surface-container-low rounded-xl p-4 border border-border-subtle">
-                        <h4 className="text-xs font-semibold text-on-surface uppercase tracking-wider font-mono">
-                            1. Identificação na Proposta
+                        <h4 className="text-xs font-medium text-on-surface font-mono">
+                            1. Identificação na proposta
                         </h4>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1">
-                                <Label htmlFor="prop-option-name" className="text-xs">Nome da Opção / Cenário *</Label>
+                                <Label htmlFor="prop-option-name" className="text-xs">Nome da opção / cenário *</Label>
                                 <Input
                                     id="prop-option-name"
                                     value={optionName}
                                     onChange={(e) => setOptionName(e.target.value)}
                                     placeholder="Ex: Opção A — Sistema 8,00 kWp"
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-client-name" className="text-xs">Nome do Cliente na Capa *</Label>
+                                <Label htmlFor="prop-client-name" className="text-xs">Nome do cliente na capa *</Label>
                                 <Input
                                     id="prop-client-name"
                                     value={clientName}
                                     onChange={(e) => setClientName(e.target.value)}
                                     placeholder="Ex: Paulo Henrique"
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                         </div>
@@ -559,7 +559,7 @@ export function ProposalSimulatorSheet({
                                     value={city}
                                     onChange={(e) => setCity(e.target.value)}
                                     placeholder="Ex: Montes Claros"
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -570,7 +570,7 @@ export function ProposalSimulatorSheet({
                                     maxLength={2}
                                     onChange={(e) => setStateUf(e.target.value.toUpperCase())}
                                     placeholder="MG"
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono uppercase text-center"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono text-center"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -580,7 +580,7 @@ export function ProposalSimulatorSheet({
                                     value={proposalDate}
                                     onChange={(e) => setProposalDate(e.target.value)}
                                     placeholder="26/11/2026"
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -591,7 +591,7 @@ export function ProposalSimulatorSheet({
                                     min={1}
                                     value={validityDays}
                                     onChange={(e) => setValidityDays(Number(e.target.value) || 3)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                         </div>
@@ -600,8 +600,8 @@ export function ProposalSimulatorSheet({
                     {/* 2. Equipamentos & Dimensionamento Manual */}
                     <section className="space-y-3 bg-surface-container-low rounded-xl p-4 border border-border-subtle">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface uppercase tracking-wider font-mono">
-                                <Cpu className="size-3.5 text-primary" />
+                            <h4 className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface font-mono">
+                                <Cpu className="size-3.5 text-on-surface-variant" />
                                 2. Placas, Inversores &amp; Dimensionamento
                             </h4>
                             <Button
@@ -620,8 +620,8 @@ export function ProposalSimulatorSheet({
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div className="space-y-1">
-                                <Label htmlFor="prop-module-count" className="text-xs font-semibold text-primary">
-                                    Qtd. Placas *
+                                <Label htmlFor="prop-module-count" className="text-xs font-medium text-on-surface">
+                                    Qtd. placas *
                                 </Label>
                                 <Input
                                     id="prop-module-count"
@@ -629,11 +629,11 @@ export function ProposalSimulatorSheet({
                                     min={1}
                                     value={moduleCount || ''}
                                     onChange={(e) => handleModuleCountChange(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono font-bold border-primary/40"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold border-primary/40"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-module-power" className="text-xs">Pot. Placa (W)</Label>
+                                <Label htmlFor="prop-module-power" className="text-xs">Pot. placa (W)</Label>
                                 <Input
                                     id="prop-module-power"
                                     type="number"
@@ -641,12 +641,12 @@ export function ProposalSimulatorSheet({
                                     step={5}
                                     value={modulePowerW || ''}
                                     onChange={(e) => handleModulePowerChange(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-inverter-count" className="text-xs font-semibold text-primary">
-                                    Qtd. Inversores *
+                                <Label htmlFor="prop-inverter-count" className="text-xs font-medium text-on-surface">
+                                    Qtd. inversores *
                                 </Label>
                                 <Input
                                     id="prop-inverter-count"
@@ -658,18 +658,18 @@ export function ProposalSimulatorSheet({
                                         setInverterCount(val);
                                         setStringBoxCount(val);
                                     }}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono font-bold border-primary/40"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold border-primary/40"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-stringbox-count" className="text-xs">Qtd. String Box</Label>
+                                <Label htmlFor="prop-stringbox-count" className="text-xs">Qtd. string box</Label>
                                 <Input
                                     id="prop-stringbox-count"
                                     type="number"
                                     min={0}
                                     value={stringBoxCount}
                                     onChange={(e) => setStringBoxCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                         </div>
@@ -684,7 +684,7 @@ export function ProposalSimulatorSheet({
                                     min={0.1}
                                     value={systemKwp || ''}
                                     onChange={(e) => setSystemKwp(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -695,7 +695,7 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={consumptionKwh || ''}
                                     onChange={(e) => setConsumptionKwh(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -706,7 +706,7 @@ export function ProposalSimulatorSheet({
                                     min={1}
                                     value={estimatedGenerationKwh || ''}
                                     onChange={(e) => setEstimatedGenerationKwh(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -718,30 +718,30 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={areaM2 || ''}
                                     onChange={(e) => setAreaM2(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div className="space-y-1">
-                                <Label htmlFor="prop-module-brand" className="text-xs">Marca / Modelo Módulo</Label>
+                                <Label htmlFor="prop-module-brand" className="text-xs">Marca / modelo módulo</Label>
                                 <Input
                                     id="prop-module-brand"
                                     value={moduleBrand}
                                     onChange={(e) => setModuleBrand(e.target.value)}
                                     placeholder="Ex: Canadian Solar 550W"
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-inverter-brand" className="text-xs">Marca / Modelo Inversor</Label>
+                                <Label htmlFor="prop-inverter-brand" className="text-xs">Marca / modelo inversor</Label>
                                 <Input
                                     id="prop-inverter-brand"
                                     value={inverterBrand}
                                     onChange={(e) => setInverterBrand(e.target.value)}
                                     placeholder="Ex: Growatt 8kW"
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -752,7 +752,7 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={transformerCount}
                                     onChange={(e) => setTransformerCount(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                         </div>
@@ -760,15 +760,15 @@ export function ProposalSimulatorSheet({
 
                     {/* 3. Investimento & Premissas Financeiras (Gráficos 20 anos) */}
                     <section className="space-y-3 bg-surface-container-low rounded-xl p-4 border border-border-subtle">
-                        <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface uppercase tracking-wider font-mono">
-                            <DollarSign className="size-3.5 text-tertiary" />
+                        <h4 className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface font-mono">
+                            <DollarSign className="size-3.5 text-on-surface-variant" />
                             3. Investimento &amp; Premissas dos Gráficos Financeiros
                         </h4>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             <div className="space-y-1">
-                                <Label htmlFor="prop-total-amount" className="text-xs font-semibold text-on-surface">
-                                    Valor Investimento (R$) *
+                                <Label htmlFor="prop-total-amount" className="text-xs font-medium text-on-surface">
+                                    Valor investimento (R$) *
                                 </Label>
                                 <Input
                                     id="prop-total-amount"
@@ -777,7 +777,7 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={totalAmount || ''}
                                     onChange={(e) => setTotalAmount(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono font-bold"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -789,11 +789,11 @@ export function ProposalSimulatorSheet({
                                     min={0.01}
                                     value={tariffKwh}
                                     onChange={(e) => setTariffKwh(parseFloat(e.target.value) || 1.01)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-adjustment" className="text-xs">Reajuste Anual (%)</Label>
+                                <Label htmlFor="prop-adjustment" className="text-xs">Reajuste anual (%)</Label>
                                 <Input
                                     id="prop-adjustment"
                                     type="number"
@@ -801,7 +801,7 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={annualAdjustmentPct}
                                     onChange={(e) => setAnnualAdjustmentPct(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                         </div>
@@ -815,11 +815,11 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={gracePeriodMonths}
                                     onChange={(e) => setGracePeriodMonths(parseInt(e.target.value, 10) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-interest" className="text-xs">Juros Aplic. (% a.m.)</Label>
+                                <Label htmlFor="prop-interest" className="text-xs">Juros aplic. (% a.m.)</Label>
                                 <Input
                                     id="prop-interest"
                                     type="number"
@@ -827,16 +827,16 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={monthlyInterestPct}
                                     onChange={(e) => setMonthlyInterestPct(parseFloat(e.target.value) || 0)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest font-mono"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono"
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="prop-app-type" className="text-xs">Tipo Aplicação</Label>
+                                <Label htmlFor="prop-app-type" className="text-xs">Tipo aplicação</Label>
                                 <Input
                                     id="prop-app-type"
                                     value={applicationType}
                                     onChange={(e) => setApplicationType(e.target.value)}
-                                    className="h-8.5 text-xs bg-surface-container-lowest"
+                                    className="h-9 text-xs bg-surface-container-lowest"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -845,7 +845,7 @@ export function ProposalSimulatorSheet({
                                     id="prop-status"
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value)}
-                                    className="w-full h-8.5 rounded-md border border-border-subtle bg-surface-container-lowest px-2 text-xs text-on-surface outline-none focus:border-primary"
+                                    className="w-full h-9 rounded-md border border-border-subtle bg-surface-container-lowest px-2 text-xs text-on-surface outline-none focus:border-primary"
                                 >
                                     <option value="Em Análise">Em Análise</option>
                                     <option value="Enviada">Enviada</option>
@@ -857,7 +857,7 @@ export function ProposalSimulatorSheet({
                     </section>
                 </div>
 
-                <SheetFooter className="px-6 py-4 border-t border-border-subtle bg-surface-container-low shrink-0 flex flex-col sm:flex-row items-center justify-end gap-2.5">
+                <SheetFooter className="px-6 py-4 border-t border-border-subtle bg-surface-container-low shrink-0 flex flex-col sm:flex-row items-center justify-end gap-3">
                     <Button
                         type="button"
                         variant="ghost"
@@ -876,7 +876,7 @@ export function ProposalSimulatorSheet({
                         onClick={() => handlePersistProposal(false)}
                         className="w-full sm:w-auto text-xs gap-1.5"
                     >
-                        {isSaving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5 text-tertiary" />}
+                        {isSaving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5 text-on-surface-variant" />}
                         <span>{editingProposal ? 'Salvar Alterações' : 'Salvar Proposta'}</span>
                     </Button>
                     <Button
@@ -885,10 +885,10 @@ export function ProposalSimulatorSheet({
                         size="sm"
                         disabled={isSaving || !activeOpportunity}
                         onClick={() => handlePersistProposal(true)}
-                        className="w-full sm:w-auto text-xs font-semibold gap-1.5"
+                        className="w-full sm:w-auto text-xs font-medium gap-1.5"
                     >
                         {isSaving ? <Loader2 className="size-3.5 animate-spin" /> : <Printer className="size-3.5" />}
-                        <span>Salvar e Abrir PDF (A4)</span>
+                        <span>Salvar e abrir PDF (A4)</span>
                     </Button>
                 </SheetFooter>
             </SheetContent>

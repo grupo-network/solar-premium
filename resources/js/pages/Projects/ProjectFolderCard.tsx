@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
+import { formatDecimal } from '@/lib/format';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -15,7 +16,6 @@ import {
     HardHat,
     MoreHorizontal,
     Users,
-    Zap,
 } from 'lucide-react';
 import {
     DEFAULT_PROJECT_SETTINGS,
@@ -77,8 +77,8 @@ export function ProjectFolderCard({
             data-slot="project-folder-card"
             onClick={onOpenDetails}
             className={cn(
-                'group relative cursor-pointer select-none transition-all duration-200',
-                'drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] hover:drop-shadow-[0_8px_24px_rgba(0,0,0,0.65)]',
+                'group relative cursor-pointer select-none transition duration-200',
+                'drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]',
                 className,
             )}
             {...props}
@@ -86,13 +86,13 @@ export function ProjectFolderCard({
             {/* Topo da Pasta: Aba esquerda elevada + recorte direito com menu ••• */}
             <div className="relative z-10 flex items-end">
                 {/* Aba esquerda da pasta (sobrepõe 1px da borda superior do corpo) */}
-                <div className="relative w-[64%] h-[29px] -mb-px rounded-tl-[20px] bg-surface-container-low group-hover:bg-surface-container border-t border-l border-border-subtle group-hover:border-primary/40 transition-colors" />
+                <div className="relative w-[64%] h-7 -mb-px rounded-tl-[20px] bg-surface-container-low group-hover:bg-surface-container border-t border-l border-border-subtle group-hover:border-primary/40 transition-colors" />
 
                 {/* Curva S suave conectando o topo da aba esquerda ao ombro direito */}
                 <svg
                     viewBox="0 0 28 29"
                     aria-hidden="true"
-                    className="w-7 h-[29px] -mb-px shrink-0 overflow-visible pointer-events-none"
+                    className="w-7 h-7 -mb-px shrink-0 overflow-visible pointer-events-none"
                 >
                     <path
                         d="M 0 0 C 12 0, 16 28, 28 28 L 28 29 L 0 29 Z"
@@ -108,7 +108,7 @@ export function ProjectFolderCard({
 
                 {/* Recorte superior direito com os 3 pontinhos (ações rápidas) */}
                 <div
-                    className="flex-1 h-7 flex items-center justify-end pr-2.5 pb-1"
+                    className="flex-1 h-7 flex items-center justify-end pr-3 pb-1"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <DropdownMenu>
@@ -158,11 +158,11 @@ export function ProjectFolderCard({
             </div>
 
             {/* Corpo Principal da Pasta */}
-            <div className="relative rounded-b-[22px] rounded-tr-[20px] bg-surface-container-low group-hover:bg-surface-container border border-border-subtle group-hover:border-primary/40 transition-colors px-4 pb-3.5 pt-0.5">
+            <div className="relative rounded-b-[22px] rounded-tr-[20px] bg-surface-container-low group-hover:bg-surface-container border border-border-subtle group-hover:border-primary/40 transition-colors px-4 pb-4 pt-0.5">
                 {/* Cabeçalho: Avatar circular + Localização + Nome do Cliente */}
-                <div className="relative z-20 flex items-center gap-3 -mt-3.5">
+                <div className="relative z-20 flex items-center gap-3 -mt-4">
                     <div
-                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-bold shadow-xs"
+                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-semibold shadow-xs"
                         title={
                             project.responsible_engineer?.name ||
                             'Responsável técnico'
@@ -177,26 +177,25 @@ export function ProjectFolderCard({
                                 {locationLabel}
                             </p>
                         )}
-                        <h3 className="text-[15px] font-semibold text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
+                        <h3 className="text-[15px] font-medium text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
                             {project.client_name}
                         </h3>
                     </div>
                 </div>
 
                 {/* Métrica Hero: Potência Instalada */}
-                <div className="mt-3.5 flex items-baseline gap-1 font-mono">
-                    <Zap className="size-4 text-primary shrink-0 self-center mr-0.5" />
-                    <span className="text-[26px] leading-none font-bold text-on-surface tracking-tight tabular-nums">
-                        {project.power_kwp.toFixed(1)}
+                <div className="mt-4 flex items-baseline gap-1">
+                    <span className="font-headline text-3xl leading-none font-normal text-on-surface tabular-nums">
+                        {formatDecimal(project.power_kwp, 1)}
                     </span>
-                    <span className="text-sm font-semibold text-on-surface/60">
+                    <span className="text-sm text-on-surface-variant">
                         kWp
                     </span>
                 </div>
 
                 {/* UC e Barra de Avanço Físico */}
                 {(cardDisplay.show_uc || cardDisplay.show_progress) && (
-                    <div className="mt-2.5 space-y-1.5">
+                    <div className="mt-3 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs font-mono">
                             {cardDisplay.show_uc ? (
                                 <span className="text-on-surface/60 truncate">
@@ -206,7 +205,7 @@ export function ProjectFolderCard({
                                 <span className="text-[11px] text-on-surface/60">Avanço</span>
                             )}
                             {cardDisplay.show_progress && (
-                                <span className="text-on-surface/85 font-semibold shrink-0">
+                                <span className="text-on-surface/85 font-medium shrink-0">
                                     {progressPercentage}%
                                 </span>
                             )}
@@ -214,7 +213,7 @@ export function ProjectFolderCard({
                         {cardDisplay.show_progress && (
                             <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full rounded-full bg-primary transition-all duration-300"
+                                    className="h-full rounded-full bg-secondary"
                                     style={{ width: `${progressPercentage}%` }}
                                 />
                             </div>
@@ -225,15 +224,15 @@ export function ProjectFolderCard({
                 {/* Etiquetas opcionais configuráveis: Distribuidora e Equipe de Campo */}
                 {((cardDisplay.show_distributor && project.distributor) ||
                     (cardDisplay.show_field_team && project.field_team)) && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
                         {cardDisplay.show_distributor && project.distributor && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
                                 <Building2 className="size-2.5 shrink-0" />
                                 <span className="truncate">{project.distributor}</span>
                             </span>
                         )}
                         {cardDisplay.show_field_team && project.field_team && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-surface-container-high/70 text-on-surface-variant border border-border-subtle truncate max-w-full">
                                 <Users className="size-2.5 shrink-0" />
                                 <span className="truncate">{project.field_team}</span>
                             </span>
@@ -248,7 +247,7 @@ export function ProjectFolderCard({
                 >
                     {cardDisplay.show_engineer ? (
                         <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/80 border border-border-subtle min-w-0 truncate"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/80 border border-border-subtle min-w-0 truncate"
                             title={
                                 project.responsible_engineer?.name ||
                                 'Sem responsável'
@@ -271,13 +270,13 @@ export function ProjectFolderCard({
                             type="button"
                             onClick={onAdvanceStage}
                             title={`Avançar para ${nextStage}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 transition-colors cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-medium bg-transparent hover:bg-surface-container-high text-on-surface border border-border-subtle transition-colors cursor-pointer shrink-0"
                         >
                             <span>Avançar</span>
                             <ArrowRight className="size-3 shrink-0" />
                         </button>
                     ) : (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/75 border border-border-subtle shrink-0">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 text-on-surface/75 border border-border-subtle shrink-0">
                             {project.status}
                         </span>
                     )}

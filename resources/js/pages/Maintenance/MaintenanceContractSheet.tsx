@@ -138,8 +138,8 @@ export function MaintenanceContractSheet({
                             <FileText className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-bold text-on-surface">
-                                Novo Contrato de O&M
+                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                                Novo contrato de O&M
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
                                 Cadastre um contrato de manutenção recorrente para usina entregue.
@@ -157,8 +157,8 @@ export function MaintenanceContractSheet({
 
                 <form onSubmit={handleSubmit} className="space-y-4 py-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="project_id" className="text-xs font-semibold text-on-surface-variant">
-                            Usina / Projeto Concluído *
+                        <Label htmlFor="project_id" className="text-xs font-medium text-on-surface-variant">
+                            Usina / projeto concluído *
                         </Label>
                         <select
                             id="project_id"
@@ -177,8 +177,8 @@ export function MaintenanceContractSheet({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="client_name" className="text-xs font-semibold text-on-surface-variant">
-                            Cliente / Titular do Contrato *
+                        <Label htmlFor="client_name" className="text-xs font-medium text-on-surface-variant">
+                            Cliente / titular do contrato *
                         </Label>
                         <Input
                             id="client_name"
@@ -192,7 +192,7 @@ export function MaintenanceContractSheet({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor="periodicity" className="text-xs font-semibold text-on-surface-variant">
+                            <Label htmlFor="periodicity" className="text-xs font-medium text-on-surface-variant">
                                 Periodicidade *
                             </Label>
                             <select
@@ -209,8 +209,8 @@ export function MaintenanceContractSheet({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="recurring_value" className="text-xs font-semibold text-on-surface-variant">
-                                Valor Recorrente (R$) *
+                            <Label htmlFor="recurring_value" className="text-xs font-medium text-on-surface-variant">
+                                Valor recorrente (R$) *
                             </Label>
                             <Input
                                 id="recurring_value"
@@ -226,8 +226,8 @@ export function MaintenanceContractSheet({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="start_date" className="text-xs font-semibold text-on-surface-variant">
-                            Data de Início da Vigência *
+                        <Label htmlFor="start_date" className="text-xs font-medium text-on-surface-variant">
+                            Data de início da vigência *
                         </Label>
                         <Input
                             id="start_date"
@@ -240,8 +240,8 @@ export function MaintenanceContractSheet({
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-border-subtle">
-                        <Label className="text-xs font-semibold text-on-surface-variant">
-                            Escopo Contratado de Manutenção
+                        <Label className="text-xs font-medium text-on-surface-variant">
+                            Escopo contratado de manutenção
                         </Label>
                         <div className="space-y-2">
                             {SCOPE_OPTIONS.map((item) => (
@@ -264,8 +264,8 @@ export function MaintenanceContractSheet({
                     </div>
 
                     <div className="space-y-1.5 pt-2">
-                        <Label htmlFor="notes" className="text-xs font-semibold text-on-surface-variant">
-                            Observações Contratuais
+                        <Label htmlFor="notes" className="text-xs font-medium text-on-surface-variant">
+                            Observações contratuais
                         </Label>
                         <textarea
                             id="notes"

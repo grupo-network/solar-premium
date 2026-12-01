@@ -17,6 +17,7 @@ import {
 import { StatusPill } from '@/components/ui/status-pill';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatDecimal } from '@/lib/format';
 import {
     Search,
     ArrowUpRight,
@@ -225,9 +226,9 @@ export function InventoryDataGrid({
                         <button
                             type="button"
                             onClick={() => setStatusFilter('todos')}
-                            className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                            className={`px-3 py-1 rounded-md font-medium transition-colors ${
                                 statusFilter === 'todos'
-                                    ? 'bg-surface-container-high text-on-surface font-semibold shadow-xs'
+                                    ? 'bg-surface-container-high text-on-surface font-medium shadow-xs'
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
@@ -236,9 +237,9 @@ export function InventoryDataGrid({
                         <button
                             type="button"
                             onClick={() => setStatusFilter('criticos')}
-                            className={`px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1 ${
+                            className={`px-3 py-1 rounded-md font-medium transition-colors flex items-center gap-1 ${
                                 statusFilter === 'criticos'
-                                    ? 'bg-destructive/20 text-destructive font-semibold shadow-xs'
+                                    ? 'bg-destructive/20 text-destructive font-medium shadow-xs'
                                     : 'text-destructive/80 hover:text-destructive'
                             }`}
                         >
@@ -266,31 +267,31 @@ export function InventoryDataGrid({
                 <Table className="w-full">
                     <TableHeader className="bg-surface-container-lowest/80">
                         <TableRow className="border-border-subtle/50 hover:bg-transparent">
-                            <TableHead className="w-16 text-center text-xs text-on-surface-variant font-semibold">
+                            <TableHead className="w-16 text-center text-xs text-on-surface-variant font-medium">
                                 Foto
                             </TableHead>
-                            <TableHead className="text-xs text-on-surface-variant font-semibold">
-                                Descrição do Material
+                            <TableHead className="text-xs text-on-surface-variant font-medium">
+                                Descrição do material
                             </TableHead>
-                            <TableHead className="text-xs text-on-surface-variant font-semibold">
+                            <TableHead className="text-xs text-on-surface-variant font-medium">
                                 Categoria
                             </TableHead>
-                            <TableHead className="text-center text-xs text-on-surface-variant font-semibold">
+                            <TableHead className="text-center text-xs text-on-surface-variant font-medium">
                                 Unid
                             </TableHead>
-                            <TableHead className="text-right text-xs text-on-surface-variant font-semibold">
-                                Custo Médio
+                            <TableHead className="text-right text-xs text-on-surface-variant font-medium">
+                                Custo médio
                             </TableHead>
-                            <TableHead className="text-right text-xs text-on-surface-variant font-semibold">
-                                Est. Mínimo
+                            <TableHead className="text-right text-xs text-on-surface-variant font-medium">
+                                Est. mínimo
                             </TableHead>
-                            <TableHead className="text-right text-xs text-on-surface-variant font-semibold">
-                                Saldo Atual
+                            <TableHead className="text-right text-xs text-on-surface-variant font-medium">
+                                Saldo atual
                             </TableHead>
-                            <TableHead className="text-center text-xs text-on-surface-variant font-semibold">
-                                Estado de Estoque
+                            <TableHead className="text-center text-xs text-on-surface-variant font-medium">
+                                Estado de estoque
                             </TableHead>
-                            <TableHead className="w-24 text-right text-xs text-on-surface-variant font-semibold pr-4">
+                            <TableHead className="w-24 text-right text-xs text-on-surface-variant font-medium pr-4">
                                 Ações
                             </TableHead>
                         </TableRow>
@@ -328,7 +329,7 @@ export function InventoryDataGrid({
                                                         type="button"
                                                         onClick={() => setPreviewItem(item)}
                                                         title={`Ampliar foto: ${item.description}`}
-                                                        className="relative size-10 rounded-lg overflow-hidden border border-border-subtle/70 bg-surface-container-lowest hover:border-primary-container transition-all group/thumb focus:outline-none focus:ring-2 focus:ring-primary-container/60"
+                                                        className="relative size-10 rounded-lg overflow-hidden border border-border-subtle/70 bg-surface-container-lowest hover:border-primary-container transition group/thumb focus:outline-none focus:ring-2 focus:ring-primary-container/60"
                                                     >
                                                         <img
                                                             src={item.thumbnail_url}
@@ -367,12 +368,12 @@ export function InventoryDataGrid({
                                             </span>
                                         </TableCell>
 
-                                        <TableCell className="text-center font-mono uppercase text-xs text-on-surface-variant">
+                                        <TableCell className="text-center font-mono text-xs text-on-surface-variant">
                                             {item.unit}
                                         </TableCell>
 
                                         <TableCell className="text-right font-mono text-xs text-on-surface">
-                                            R$ {item.average_unit_cost.toFixed(2)}
+                                            R$ {formatDecimal(item.average_unit_cost, 2)}
                                         </TableCell>
 
                                         <TableCell className="text-right font-mono text-xs text-on-surface-variant">
@@ -384,13 +385,13 @@ export function InventoryDataGrid({
                                         </TableCell>
 
                                         <TableCell
-                                            className={`text-right font-mono text-xs font-bold ${
+                                            className={`text-right font-mono text-xs font-semibold ${
                                                 isCritical
                                                     ? 'text-destructive'
-                                                    : 'text-emerald-400'
+                                                    : 'text-on-surface'
                                             }`}
                                         >
-                                            {item.current_quantity.toFixed(1)} {item.unit}
+                                            {formatDecimal(item.current_quantity, 1)} {item.unit}
                                         </TableCell>
 
                                         <TableCell className="text-center">
@@ -470,7 +471,7 @@ export function InventoryDataGrid({
                             id="inventory-page-size"
                             value={pageSize}
                             onChange={(e) => setPageSize(Number(e.target.value))}
-                            className="h-8 rounded-lg bg-surface-container-lowest border border-border-subtle px-2.5 text-xs font-mono text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
+                            className="h-8 rounded-lg bg-surface-container-lowest border border-border-subtle px-3 text-xs font-mono text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container"
                         >
                             {PAGE_SIZE_OPTIONS.map((option) => (
                                 <option
@@ -530,7 +531,7 @@ export function InventoryDataGrid({
                                         aria-current={entry === safeCurrentPage ? 'page' : undefined}
                                         className={`min-w-8 h-8 px-2 rounded-lg font-mono text-xs transition-colors ${
                                             entry === safeCurrentPage
-                                                ? 'bg-primary-container text-on-primary-container font-bold shadow-xs'
+                                                ? 'bg-primary-container text-on-primary-container font-semibold shadow-xs'
                                                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                                         }`}
                                     >
@@ -617,13 +618,13 @@ export function InventoryDataGrid({
                                         </tr>
                                         <tr>
                                             <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
-                                                Saldo em Estoque
+                                                Saldo em estoque
                                             </th>
                                             <td
-                                                className={`py-2 px-3 text-right font-mono font-bold ${
+                                                className={`py-2 px-3 text-right font-mono font-semibold ${
                                                     isPreviewCritical
                                                         ? 'text-destructive'
-                                                        : 'text-emerald-400'
+                                                        : 'text-on-surface'
                                                 }`}
                                             >
                                                 {previewItem.current_quantity.toLocaleString('pt-BR', {
@@ -634,7 +635,7 @@ export function InventoryDataGrid({
                                         </tr>
                                         <tr>
                                             <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
-                                                Estoque Mínimo
+                                                Estoque mínimo
                                             </th>
                                             <td className="py-2 px-3 text-right font-mono text-on-surface">
                                                 {previewItem.minimum_quantity > 0
@@ -646,7 +647,7 @@ export function InventoryDataGrid({
                                         </tr>
                                         <tr>
                                             <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
-                                                Custo Médio Unitário
+                                                Custo médio unitário
                                             </th>
                                             <td className="py-2 px-3 text-right font-mono text-on-surface">
                                                 R${' '}
@@ -658,9 +659,9 @@ export function InventoryDataGrid({
                                         </tr>
                                         <tr>
                                             <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
-                                                Valor Total em Estoque
+                                                Valor total em estoque
                                             </th>
-                                            <td className="py-2 px-3 text-right font-mono font-semibold text-on-surface">
+                                            <td className="py-2 px-3 text-right font-mono font-medium text-on-surface">
                                                 R${' '}
                                                 {totalValue.toLocaleString('pt-BR', {
                                                     minimumFractionDigits: 2,

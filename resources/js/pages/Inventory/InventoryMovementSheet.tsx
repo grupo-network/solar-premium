@@ -369,13 +369,13 @@ export function InventoryMovementSheet({
                                 className={`size-8 rounded-lg flex items-center justify-center ${
                                     type === 'exit'
                                         ? 'bg-warning-container text-warning'
-                                        : 'bg-emerald-500/20 text-emerald-400'
+                                        : 'bg-tertiary/10 text-tertiary'
                                 }`}
                             >
                                 {type === 'exit' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
                             </div>
                             <SheetTitle className="font-headline text-xl text-on-surface">
-                                Registrar Movimentação
+                                Registrar movimentação
                             </SheetTitle>
                         </div>
                         <SheetDescription className="text-on-surface-variant text-sm font-sans">
@@ -399,33 +399,33 @@ export function InventoryMovementSheet({
                             <button
                                 type="button"
                                 onClick={() => setType('exit')}
-                                className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
+                                className={`py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 ${
                                     type === 'exit'
                                         ? 'bg-warning-container text-on-warning-container border border-warning-border shadow-sm'
                                         : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
                                 <ArrowUpRight className="w-4 h-4" />
-                                Saída / Retirada
+                                Saída / retirada
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setType('entry')}
-                                className={`py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 ${
+                                className={`py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 ${
                                     type === 'entry'
-                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
+                                        ? 'bg-tertiary/10 text-tertiary border border-tertiary/25 shadow-sm'
                                         : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
                                 <ArrowDownLeft className="w-4 h-4" />
-                                Entrada / Compra
+                                Entrada / compra
                             </button>
                         </div>
 
                         {/* Seleção do Insumo com Busca (ignora maiúsculas e acentos) */}
                         <div className="space-y-1.5" ref={itemPickerRef}>
-                            <Label htmlFor="mov-item-search" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Insumo do Almoxarifado <span className="text-warning">*</span>
+                            <Label htmlFor="mov-item-search" className="text-xs font-medium text-on-surface-variant ">
+                                Insumo do almoxarifado <span className="text-warning">*</span>
                             </Label>
 
                             <div className="relative">
@@ -505,7 +505,7 @@ export function InventoryMovementSheet({
                                     >
                                         <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle/40">
                                             {visibleItems.length === 0 ? (
-                                                <div className="px-3.5 py-6 text-center text-xs text-on-surface-variant">
+                                                <div className="px-4 py-6 text-center text-xs text-on-surface-variant">
                                                     Nenhum insumo encontrado para &ldquo;{itemSearch}&rdquo;.
                                                 </div>
                                             ) : (
@@ -576,8 +576,8 @@ export function InventoryMovementSheet({
                         {/* Cartão de Saldo Atual do Item Selecionado */}
                         {currentSelectedItem && (
                             <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
-                                <span className="text-on-surface-variant">Saldo Disponível no Galpão</span>
-                                <span className="font-mono font-bold text-on-surface">
+                                <span className="text-on-surface-variant">Saldo disponível no galpão</span>
+                                <span className="font-mono font-semibold text-on-surface">
                                     {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
                                 </span>
                             </div>
@@ -585,8 +585,8 @@ export function InventoryMovementSheet({
 
                         {/* Quantidade */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="mov-qty" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Quantidade a Movimentar <span className="text-warning">*</span>
+                            <Label htmlFor="mov-qty" className="text-xs font-medium text-on-surface-variant ">
+                                Quantidade a movimentar <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="mov-qty"
@@ -613,8 +613,8 @@ export function InventoryMovementSheet({
                         {type === 'entry' && (
                             <div className="space-y-3 pt-2 border-t border-border-subtle/40">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="mov-cost" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                        Custo Unitário de Entrada (R$)
+                                    <Label htmlFor="mov-cost" className="text-xs font-medium text-on-surface-variant ">
+                                        Custo unitário de entrada (R$)
                                     </Label>
                                     <Input
                                         id="mov-cost"
@@ -630,7 +630,7 @@ export function InventoryMovementSheet({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-supplier" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                        <Label htmlFor="mov-supplier" className="text-xs font-medium text-on-surface-variant ">
                                             Fornecedor
                                         </Label>
                                         <Input
@@ -642,7 +642,7 @@ export function InventoryMovementSheet({
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-invoice" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                        <Label htmlFor="mov-invoice" className="text-xs font-medium text-on-surface-variant ">
                                             Número da NF
                                         </Label>
                                         <Input
@@ -661,26 +661,26 @@ export function InventoryMovementSheet({
                         {type === 'exit' && (
                             <div className="space-y-3 pt-2 border-t border-border-subtle/40">
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                        Destino da Retirada <span className="text-warning">*</span>
+                                    <Label className="text-xs font-medium text-on-surface-variant ">
+                                        Destino da retirada <span className="text-warning">*</span>
                                     </Label>
                                     <div className="grid grid-cols-3 gap-2">
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('project')}
-                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
                                                 destinationType === 'project'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
                                             }`}
                                         >
                                             <Building2 className="w-4 h-4" />
-                                            <span>Usina Solar</span>
+                                            <span>Usina solar</span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('internal')}
-                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
                                                 destinationType === 'internal'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
@@ -692,14 +692,14 @@ export function InventoryMovementSheet({
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('other')}
-                                            className={`p-2.5 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
                                                 destinationType === 'other'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
                                             }`}
                                         >
                                             <HelpCircle className="w-4 h-4" />
-                                            <span>Outro Fim</span>
+                                            <span>Outro fim</span>
                                         </button>
                                     </div>
                                 </div>
@@ -707,8 +707,8 @@ export function InventoryMovementSheet({
                                 {/* Destino: USINA ATIVA com Busca (ignora maiúsculas e acentos) */}
                                 {destinationType === 'project' && (
                                     <div className="space-y-1.5" ref={projectPickerRef}>
-                                        <Label htmlFor="mov-proj-search" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                            Projeto / Usina Ativa <span className="text-warning">*</span>
+                                        <Label htmlFor="mov-proj-search" className="text-xs font-medium text-on-surface-variant ">
+                                            Projeto / usina ativa <span className="text-warning">*</span>
                                         </Label>
 
                                         <div className="relative">
@@ -788,7 +788,7 @@ export function InventoryMovementSheet({
                                                 >
                                                     <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle/40">
                                                         {visibleProjects.length === 0 ? (
-                                                            <div className="px-3.5 py-6 text-center text-xs text-on-surface-variant">
+                                                            <div className="px-4 py-6 text-center text-xs text-on-surface-variant">
                                                                 {projects.length === 0
                                                                     ? 'Nenhuma usina cadastrada.'
                                                                     : `Nenhuma usina encontrada para "${projectSearch}".`}
@@ -849,8 +849,8 @@ export function InventoryMovementSheet({
                                 {/* Destino: OUTRO FIM */}
                                 {destinationType === 'other' && (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-other-notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                            Justificativa Obrigatória <span className="text-warning">*</span>
+                                        <Label htmlFor="mov-other-notes" className="text-xs font-medium text-on-surface-variant ">
+                                            Justificativa obrigatória <span className="text-warning">*</span>
                                         </Label>
                                         <textarea
                                             id="mov-other-notes"

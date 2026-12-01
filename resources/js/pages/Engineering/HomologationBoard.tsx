@@ -262,18 +262,18 @@ export function HomologationBoard() {
                                 <div className="shrink-0 p-2 border-b border-border-subtle bg-surface-container-lowest/80 flex items-center justify-between">
                                     <div className="flex items-center gap-1.5 truncate">
                                         <span className="size-2 rounded-full bg-secondary shrink-0" />
-                                        <span className="text-[11px] font-semibold text-on-surface truncate">
+                                        <span className="text-[11px] font-medium text-on-surface truncate">
                                             {STAGE_LABELS[stage] || stage}
                                         </span>
                                     </div>
-                                    <span className="text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-surface-container-high text-on-surface-variant font-bold border border-border-subtle">
+                                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
                                         {stageCards.length}
                                     </span>
                                 </div>
 
                                 <div className="flex-1 overflow-y-auto p-2 space-y-2 scrollbar-thin">
                                     {stageCards.length === 0 ? (
-                                        <div className="h-24 flex items-center justify-center text-[10px] text-on-surface-variant/50 border border-dashed border-border-subtle rounded-lg font-light">
+                                        <div className="h-24 flex items-center justify-center text-[11px] text-on-surface-variant/50 border border-dashed border-border-subtle rounded-lg font-light">
                                             Sem usinas nesta etapa
                                         </div>
                                     ) : (
@@ -283,7 +283,7 @@ export function HomologationBoard() {
                                                 clientName={card.client_name}
                                                 subtitle={`${card.distributor} • ${card.project_code}`}
                                                 clientAvatar={
-                                                    <span className="text-secondary font-bold text-xs">
+                                                    <span className="text-secondary font-semibold text-xs">
                                                         {card.distributor.slice(0, 2).toUpperCase()}
                                                     </span>
                                                 }
@@ -299,17 +299,17 @@ export function HomologationBoard() {
                                                 extraContent={
                                                     card.is_in_requirement ? (
                                                         <div className="mt-1 p-2 rounded-xl bg-destructive/15 border border-destructive/30 space-y-1">
-                                                            <div className="flex items-center justify-between text-[11px] font-semibold text-destructive">
+                                                            <div className="flex items-center justify-between text-[11px] font-medium text-destructive">
                                                                 <span className="flex items-center gap-1">
                                                                     <AlertTriangle className="size-3 shrink-0" />
-                                                                    <span>Exigência Técnica</span>
+                                                                    <span>Exigência técnica</span>
                                                                 </span>
-                                                                <span className="font-mono text-[10px]">
+                                                                <span className="font-mono text-[11px]">
                                                                     {card.days_remaining} dias
                                                                 </span>
                                                             </div>
                                                             {card.requirement_notes && (
-                                                                <p className="text-[10px] text-on-surface-variant line-clamp-2">
+                                                                <p className="text-[11px] text-on-surface-variant line-clamp-2">
                                                                     {card.requirement_notes}
                                                                 </p>
                                                             )}
@@ -318,23 +318,23 @@ export function HomologationBoard() {
                                                 }
                                                 statusLabel="Etapa Regulatória"
                                                 statusText={card.current_stage}
-                                                assigneeAvatar={<span className="text-[9px] font-mono">REG</span>}
+                                                assigneeAvatar={<span className="text-[11px] font-mono">REG</span>}
                                                 primaryAction={
                                                     card.is_in_requirement ? (
                                                         <button
                                                             type="button"
                                                             title="Concluir Exigência Técnica"
                                                             onClick={() => handleResolveRequirement(card.id)}
-                                                            className="size-10 rounded-full bg-tertiary text-surface-container-lowest hover:bg-emerald-400 flex items-center justify-center shadow-[0_4px_16px_rgba(0,228,117,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-tertiary/40"
+                                                            className="size-10 rounded-full bg-tertiary text-surface-container-lowest hover:bg-emerald-400 flex items-center justify-center active:scale-95 transition cursor-pointer border border-tertiary/40"
                                                         >
-                                                            <CheckCircle2 className="size-4 text-emerald-950 shrink-0 font-bold" />
+                                                            <CheckCircle2 className="size-4 text-emerald-950 shrink-0 font-semibold" />
                                                         </button>
                                                     ) : (
                                                         <button
                                                             type="button"
                                                             title="Avançar Etapa"
                                                             onClick={() => handleAdvanceStage(card.id, card.current_stage)}
-                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] hover:scale-105 active:scale-95 transition-all cursor-pointer border border-white/20"
+                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] active:scale-95 transition cursor-pointer border border-white/20"
                                                         >
                                                             <ArrowRight className="size-4 shrink-0" />
                                                         </button>
@@ -357,7 +357,7 @@ export function HomologationBoard() {
                     <DialogHeader>
                         <div className="flex items-center gap-2 text-destructive">
                             <AlertTriangle className="size-5" />
-                            <DialogTitle className="font-headline text-lg">Registrar Exigência de Homologação</DialogTitle>
+                            <DialogTitle className="font-headline text-lg">Registrar exigência de homologação</DialogTitle>
                         </div>
                         <DialogDescription className="text-xs text-on-surface-variant">
                             Sinalize a notificação técnica da distribuidora, configure os dias limites para cumprimento e defina o retorno de etapa.
@@ -366,7 +366,7 @@ export function HomologationBoard() {
 
                     <div className="space-y-4 py-2 text-xs">
                         <div className="space-y-1.5">
-                            <Label htmlFor="days" className="text-on-surface text-xs">Prazo Limite para Atendimento (Dias)</Label>
+                            <Label htmlFor="days" className="text-on-surface text-xs">Prazo limite para atendimento (dias)</Label>
                             <Input
                                 id="days"
                                 type="number"
@@ -378,7 +378,7 @@ export function HomologationBoard() {
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="fallback" className="text-on-surface text-xs">Retornar para Etapa Corretiva</Label>
+                            <Label htmlFor="fallback" className="text-on-surface text-xs">Retornar para etapa corretiva</Label>
                             <select
                                 id="fallback"
                                 className="w-full h-10 rounded-xl border border-border-subtle bg-surface-container-low px-3 py-1 text-xs text-on-surface focus:border-primary-container outline-none"
@@ -394,7 +394,7 @@ export function HomologationBoard() {
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="notes" className="text-on-surface text-xs">Parecer Textual da Distribuidora</Label>
+                            <Label htmlFor="notes" className="text-on-surface text-xs">Parecer textual da distribuidora</Label>
                             <textarea
                                 id="notes"
                                 rows={3}
@@ -411,7 +411,7 @@ export function HomologationBoard() {
                             Cancelar
                         </Button>
                         <Button variant="destructive" onClick={handleSaveRequirement}>
-                            Salvar Exigência
+                            Salvar exigência
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatusPill, type StatusPillProps } from '@/components/ui/status-pill';
+import { formatDecimal } from '@/lib/format';
 import { ProposalSimulatorSheet } from './ProposalSimulatorSheet';
 import {
     Zap,
@@ -42,7 +43,6 @@ import {
     Filter,
     XCircle,
     CalendarCheck,
-    Sparkles,
     TrendingUp,
     Paperclip,
     Upload,
@@ -56,6 +56,8 @@ import {
     Cpu,
     Printer,
     Award,
+    Cog,
+    Handshake,
 } from 'lucide-react';
 import {
     CRM_LEAD_SOURCES,
@@ -177,7 +179,7 @@ function renderAttachmentIcon(attachment: OpportunityAttachment) {
         return <FileSpreadsheet className="size-4 text-on-surface/80 shrink-0" />;
     }
     if (attachment.type === 'application/pdf' || /\.(pdf|doc|docx|txt|odt)$/i.test(lower)) {
-        return <FileText className="size-4 text-primary shrink-0" />;
+        return <FileText className="size-4 text-on-surface-variant shrink-0" />;
     }
     return <File className="size-4 text-on-surface-variant shrink-0" />;
 }
@@ -202,20 +204,20 @@ function formatActivityTimestamp(activity: OpportunityActivityItem): string {
 function renderActivityIcon(type: string) {
     switch (type) {
         case 'system':
-            return <Sparkles className="size-3 text-primary" />;
+            return <Cog className="size-3" />;
         case 'stage_change':
-            return <TrendingUp className="size-3 text-tertiary" />;
+            return <TrendingUp className="size-3" />;
         case 'edit':
-            return <Pencil className="size-3 text-warning" />;
+            return <Pencil className="size-3" />;
         case 'attachment':
-            return <Paperclip className="size-3 text-sky-400" />;
+            return <Paperclip className="size-3" />;
         case 'archive':
-            return <Archive className="size-3 text-warning" />;
+            return <Archive className="size-3" />;
         case 'proposal':
-            return <FileText className="size-3 text-primary" />;
+            return <FileText className="size-3" />;
         case 'note':
         default:
-            return <MessageSquare className="size-3 text-on-surface-variant" />;
+            return <MessageSquare className="size-3" />;
     }
 }
 
@@ -726,11 +728,11 @@ export function OpportunityDetailSheet({
                 className="w-full sm:max-w-3xl md:max-w-4xl lg:max-w-5xl h-full flex flex-col p-0 gap-0 overflow-hidden bg-surface-container-lowest border-l border-border-glass text-on-surface shadow-2xl"
             >
                 {/* CABEÇALHO EXECUTIVO ENXUTO */}
-                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-gradient-to-b from-surface-container-low to-surface-container-lowest border-b border-border-subtle shrink-0 pr-14">
-                    <div className="flex flex-col gap-2.5">
+                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-surface-container-low border-b border-border-subtle shrink-0 pr-14">
+                    <div className="flex flex-col gap-3">
                         {/* Linha única de metadados + status vivo */}
                         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-primary font-semibold tracking-wide bg-primary/10 border border-primary/40 shadow-[0_0_12px_rgba(255,100,0,0.15)]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-on-surface font-medium bg-surface-container border border-border-subtle ">
                                 {opportunity.code}
                             </span>
 
@@ -758,8 +760,8 @@ export function OpportunityDetailSheet({
                                     title="Duplo clique para alterar a origem do lead"
                                     className="group cursor-pointer inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle hover:border-primary/40 transition-colors"
                                 >
-                                    <Filter className="size-3 shrink-0 text-primary" />
-                                    <span>ORIGEM: {(formData.lead_source || opportunity.lead_source).toUpperCase()}</span>
+                                    <Filter className="size-3 shrink-0 text-on-surface-variant" />
+                                    <span>Origem: {formData.lead_source || opportunity.lead_source}</span>
                                     <Pencil className="size-2.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                 </span>
                             )}
@@ -790,7 +792,7 @@ export function OpportunityDetailSheet({
                             {editingField === 'client_name' ? (
                                 <div className="flex-1 min-w-0 space-y-1 animate-in fade-in">
                                     <Label htmlFor="edit-client-name" className="text-[11px] text-on-surface-variant font-medium">
-                                        Nome da Empresa / Decisor:
+                                        Nome da empresa / decisor:
                                     </Label>
                                     <div className="flex items-center gap-1.5">
                                         <Input
@@ -799,7 +801,7 @@ export function OpportunityDetailSheet({
                                             value={formData.client_name}
                                             onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-9.5 text-base font-semibold bg-surface-container"
+                                            className="h-10 text-base font-medium bg-surface-container"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
                                     </div>
@@ -810,7 +812,7 @@ export function OpportunityDetailSheet({
                                     title="Duplo clique para editar o nome da empresa"
                                     className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
                                 >
-                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-semibold text-on-surface tracking-tight leading-tight truncate">
+                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-medium text-on-surface tracking-tight leading-tight truncate">
                                         {formData.client_name}
                                     </SheetTitle>
                                     <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -827,7 +829,7 @@ export function OpportunityDetailSheet({
                                 )}
                                 <span className="text-border-glass">•</span>
                                 <span className="inline-flex items-center gap-1 text-on-surface">
-                                    <MapPin className="size-3.5 text-primary shrink-0" />
+                                    <MapPin className="size-3.5 text-on-surface-variant shrink-0" />
                                     <span>
                                         {formData.city}, {formData.state}
                                     </span>
@@ -841,24 +843,23 @@ export function OpportunityDetailSheet({
                 <main className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-6 sm:px-7 py-5 bg-surface-container-lowest">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         {/* COLUNA ESQUERDA (5 cols): SIDEBAR FIXA DE MÉTRICAS & INDICADORES */}
-                        <aside className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col gap-3.5 min-w-0">
+                        <aside className="lg:col-span-5 lg:sticky lg:top-0 flex flex-col gap-4 min-w-0">
                             {/* Hero Card KPI: Valor Previsto + Payback */}
-                            <article className="bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl p-5 border border-border-glass/60 shadow-top-rim relative overflow-hidden">
-                                <div className="absolute -right-4 -bottom-4 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+                            <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle relative overflow-hidden">
                                 <div>
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-2 flex items-center justify-between gap-2">
-                                        <span className="flex items-center gap-1.5 text-on-surface font-semibold">
-                                            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400]" />
-                                            VALOR PREVISTO
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-2 flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-1.5 text-on-surface font-medium">
+                                            <span className="size-1.5 rounded-full bg-primary " />
+                                            Valor previsto
                                         </span>
-                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
-                                            EST. TURNKEY
+                                        <span className="text-[11px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
+                                            Est. turnkey
                                         </span>
                                     </div>
 
                                     {editingField === 'estimated_value' ? (
                                         <div className="mt-2 flex items-center gap-1.5 animate-in fade-in">
-                                            <span className="font-mono text-sm font-semibold text-on-surface-variant">R$</span>
+                                            <span className="font-mono text-sm font-medium text-on-surface-variant">R$</span>
                                             <Input
                                                 type="number"
                                                 autoFocus
@@ -867,7 +868,7 @@ export function OpportunityDetailSheet({
                                                     setFormData({ ...formData, estimated_value: Number(e.target.value) })
                                                 }
                                                 onKeyDown={handleFieldKeyDown}
-                                                className="h-9 text-lg font-mono font-bold bg-surface-container-high px-2.5"
+                                                className="h-9 text-lg font-mono font-semibold bg-surface-container-high px-3"
                                             />
                                             <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
                                         </div>
@@ -879,13 +880,13 @@ export function OpportunityDetailSheet({
                                         >
                                             {formData.estimated_value > 0 ? (
                                                 <div className="flex items-baseline gap-1.5">
-                                                    <span className="font-mono text-base font-semibold text-on-surface-variant">R$</span>
-                                                    <span className="font-mono text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
+                                                    <span className="font-mono text-base font-medium text-on-surface-variant">R$</span>
+                                                    <span className="font-mono text-3xl sm:text-[34px] font-semibold text-on-surface tabular-nums tracking-tight">
                                                         {formatCurrencyValue(formData.estimated_value)}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span className="font-mono text-xl sm:text-2xl font-semibold text-on-surface-variant/60 italic">
+                                                <span className="font-mono text-xl sm:text-2xl font-medium text-on-surface-variant/60 italic">
                                                     A definir
                                                 </span>
                                             )}
@@ -895,10 +896,10 @@ export function OpportunityDetailSheet({
                                 </div>
 
                                 <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-xs">
-                                    <span className="text-on-surface-variant">Retorno Estimado:</span>
+                                    <span className="text-on-surface-variant">Retorno estimado:</span>
                                     {hasPaybackEstimate ? (
-                                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-on-surface/90 bg-surface-container-high px-2 py-0.5 rounded border border-border-subtle">
-                                            <TrendingUp className="size-3 shrink-0 text-primary" />
+                                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-on-surface/90 bg-surface-container-high px-2 py-0.5 rounded border border-border-subtle">
+                                            <TrendingUp className="size-3 shrink-0 text-on-surface-variant" />
                                             Payback ~{estimatedPaybackMonths} meses
                                         </span>
                                     ) : (
@@ -910,12 +911,12 @@ export function OpportunityDetailSheet({
                             </article>
 
                             {/* Card Métrica Horizontal: Consumo Médio */}
-                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
+                            <article className="bg-surface-container-low rounded-xl px-4 py-4 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
                                 <div className="min-w-0">
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
-                                        <span>CONSUMO MÉDIO</span>
-                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
-                                            MÉDIA MENSAL
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>Consumo médio</span>
+                                        <span className="text-[11px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
+                                            Média mensal
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-on-surface-variant/80 truncate">
@@ -933,7 +934,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-24 text-xs font-mono font-bold text-on-surface bg-surface-container-high px-2"
+                                            className="h-8 w-24 text-xs font-mono font-semibold text-on-surface bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -944,10 +945,10 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className={`text-2xl font-bold tabular-nums ${formData.consumption_kwh > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
+                                            <span className={`text-2xl font-semibold tabular-nums ${formData.consumption_kwh > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
                                                 {formData.consumption_kwh > 0 ? formData.consumption_kwh.toLocaleString('pt-BR') : '—'}
                                             </span>
-                                            <span className="text-xs font-semibold text-on-surface/65">kWh</span>
+                                            <span className="text-xs font-medium text-on-surface/65">kWh</span>
                                         </div>
                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-primary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
@@ -955,12 +956,12 @@ export function OpportunityDetailSheet({
                             </article>
 
                             {/* Card Métrica Horizontal: Potência Estimada */}
-                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
+                            <article className="bg-surface-container-low rounded-xl px-4 py-4 border border-border-subtle shadow-xs relative overflow-hidden flex items-center justify-between gap-3 group hover:border-border-glass transition-colors">
                                 <div className="min-w-0">
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
-                                        <span>POTÊNCIA ESTIMADA</span>
-                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
-                                            BALANÇO 100%
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>Potência estimada</span>
+                                        <span className="text-[11px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
+                                            Balanço 100%
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-on-surface-variant/80 truncate">
@@ -983,7 +984,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, estimated_kwp: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-20 text-xs font-mono font-bold text-primary bg-surface-container-high px-2"
+                                            className="h-8 w-20 text-xs font-mono font-semibold text-primary bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -994,10 +995,10 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className={`text-2xl font-bold tabular-nums ${formData.estimated_kwp > 0 ? 'text-primary' : 'text-on-surface-variant/50'}`}>
-                                                {formData.estimated_kwp > 0 ? formData.estimated_kwp.toFixed(1) : '—'}
+                                            <span className={`text-2xl font-medium tabular-nums ${formData.estimated_kwp > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
+                                                {formData.estimated_kwp > 0 ? formatDecimal(formData.estimated_kwp, 1) : '—'}
                                             </span>
-                                            <span className="text-xs font-semibold text-primary/80">kWp</span>
+                                            <span className="text-xs text-on-surface-variant">kWp</span>
                                         </div>
                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover/edit:text-primary transition-opacity opacity-0 group-hover/edit:opacity-100 shrink-0" />
                                     </div>
@@ -1005,22 +1006,22 @@ export function OpportunityDetailSheet({
                             </article>
 
                             {/* Card Editável Manual: Quantidade de Placas e Inversores do Projeto */}
-                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs space-y-2.5">
+                            <article className="bg-surface-container-low rounded-xl px-4 py-4 border border-border-subtle shadow-xs space-y-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
-                                        <Cpu className="size-3.5 text-primary shrink-0" />
-                                        EQUIPAMENTOS (MANUAL)
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-on-surface font-medium">
+                                        <Cpu className="size-3.5 text-on-surface-variant shrink-0" />
+                                        Equipamentos (manual)
                                     </span>
-                                    <span className="text-[10px] text-on-surface-variant">
+                                    <span className="text-[11px] text-on-surface-variant">
                                         Usado nas propostas
                                     </span>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2.5">
+                                <div className="grid grid-cols-2 gap-3">
                                     {/* Quantidade de Placas */}
                                     <div className="bg-surface-container-lowest rounded-lg px-3 py-2 border border-border-subtle">
-                                        <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                            Qtd. Placas
+                                        <span className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                            Qtd. placas
                                         </span>
                                         {editingField === 'module_count' ? (
                                             <div className="flex items-center gap-1 animate-in fade-in">
@@ -1037,7 +1038,7 @@ export function OpportunityDetailSheet({
                                                     }
                                                     onKeyDown={handleFieldKeyDown}
                                                     placeholder="Ex: 16"
-                                                    className="h-7 text-xs font-mono font-bold bg-surface-container-high px-2"
+                                                    className="h-7 text-xs font-mono font-semibold bg-surface-container-high px-2"
                                                 />
                                                 <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                             </div>
@@ -1047,7 +1048,7 @@ export function OpportunityDetailSheet({
                                                 title="Clique para digitar manualmente a quantidade de placas"
                                                 className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
                                             >
-                                                <span className={`font-mono text-base font-bold tabular-nums ${formData.module_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                <span className={`font-mono text-base font-semibold tabular-nums ${formData.module_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
                                                     {formData.module_count ? `${formData.module_count} un` : 'Definir'}
                                                 </span>
                                                 <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
@@ -1057,8 +1058,8 @@ export function OpportunityDetailSheet({
 
                                     {/* Quantidade de Inversores */}
                                     <div className="bg-surface-container-lowest rounded-lg px-3 py-2 border border-border-subtle">
-                                        <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                            Qtd. Inversores
+                                        <span className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                            Qtd. inversores
                                         </span>
                                         {editingField === 'inverter_count' ? (
                                             <div className="flex items-center gap-1 animate-in fade-in">
@@ -1075,7 +1076,7 @@ export function OpportunityDetailSheet({
                                                     }
                                                     onKeyDown={handleFieldKeyDown}
                                                     placeholder="Ex: 1"
-                                                    className="h-7 text-xs font-mono font-bold bg-surface-container-high px-2"
+                                                    className="h-7 text-xs font-mono font-semibold bg-surface-container-high px-2"
                                                 />
                                                 <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                             </div>
@@ -1085,7 +1086,7 @@ export function OpportunityDetailSheet({
                                                 title="Clique para digitar manualmente a quantidade de inversores"
                                                 className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
                                             >
-                                                <span className={`font-mono text-base font-bold tabular-nums ${formData.inverter_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                <span className={`font-mono text-base font-semibold tabular-nums ${formData.inverter_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
                                                     {formData.inverter_count ? `${formData.inverter_count} un` : 'Definir'}
                                                 </span>
                                                 <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
@@ -1099,15 +1100,15 @@ export function OpportunityDetailSheet({
                             <article className="bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                        <History className="size-3.5 text-primary shrink-0" />
-                                        <span className="text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
-                                            HISTÓRICO
+                                        <History className="size-3.5 text-on-surface-variant shrink-0" />
+                                        <span className="text-[11px] font-mono text-on-surface font-medium">
+                                            Histórico
                                         </span>
-                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                        <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-container-highest text-on-surface font-mono">
                                             {activities.length}
                                         </span>
                                     </div>
-                                    <span className="text-[10px] text-on-surface-variant">
+                                    <span className="text-[11px] text-on-surface-variant">
                                         Timeline comercial
                                     </span>
                                 </div>
@@ -1134,7 +1135,7 @@ export function OpportunityDetailSheet({
                                         size="sm"
                                         onClick={handleAddComment}
                                         disabled={!newComment.trim() || isSubmittingComment}
-                                        className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                        className="h-8 px-3 text-xs gap-1 shrink-0"
                                         title="Salvar apontamento no histórico"
                                     >
                                         <Send className="size-3" />
@@ -1147,21 +1148,21 @@ export function OpportunityDetailSheet({
                                         Nenhuma movimentação registrada ainda. Edições e apontamentos aparecerão aqui automaticamente.
                                     </div>
                                 ) : (
-                                    <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
+                                    <div className="space-y-3 max-h-64 overflow-y-auto overscroll-contain pr-1">
                                         {activities.map((item) => (
                                             <div
                                                 key={item.id}
-                                                className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                                className="flex gap-3 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
                                             >
                                                 <div className="size-6 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
                                                     {renderActivityIcon(item.type)}
                                                 </div>
                                                 <div className="space-y-1 flex-1 min-w-0">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                        <span className="font-medium text-on-surface text-[11px] truncate">
                                                             {item.author}
                                                         </span>
-                                                        <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                        <span className="text-on-surface-variant text-[11px] font-mono shrink-0">
                                                             {formatActivityTimestamp(item)}
                                                         </span>
                                                     </div>
@@ -1183,7 +1184,7 @@ export function OpportunityDetailSheet({
                                 role="tablist"
                                 aria-label="Seções de detalhes da oportunidade"
                                 onKeyDown={handleTabListKeyDown}
-                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle shadow-inner flex items-center gap-1 overflow-x-auto text-xs font-medium"
+                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium"
                             >
                                 <button
                                     ref={(el) => {
@@ -1195,13 +1196,13 @@ export function OpportunityDetailSheet({
                                     aria-selected={activeTab === 'visao_geral'}
                                     tabIndex={activeTab === 'visao_geral' ? 0 : -1}
                                     onClick={() => setActiveTab('visao_geral')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'visao_geral'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'visao_geral'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
                                     <User className="size-3.5 shrink-0" />
-                                    <span>Visão Geral</span>
+                                    <span>Visão geral</span>
                                 </button>
 
                                 <button
@@ -1214,13 +1215,13 @@ export function OpportunityDetailSheet({
                                     aria-selected={activeTab === 'unidade_consumidora'}
                                     tabIndex={activeTab === 'unidade_consumidora' ? 0 : -1}
                                     onClick={() => setActiveTab('unidade_consumidora')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'unidade_consumidora'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'unidade_consumidora'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
                                     <Zap className="size-3.5 shrink-0" />
-                                    <span>Dados UC & Fatura</span>
+                                    <span>Dados UC & fatura</span>
                                 </button>
 
                                 <button
@@ -1233,14 +1234,14 @@ export function OpportunityDetailSheet({
                                     aria-selected={activeTab === 'propostas'}
                                     tabIndex={activeTab === 'propostas' ? 0 : -1}
                                     onClick={() => setActiveTab('propostas')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'propostas'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'propostas'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
                                     <Sun className="size-3.5 shrink-0" />
                                     <span>Propostas</span>
-                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                    <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-container-highest text-on-surface font-mono">
                                         {proposals.length}
                                     </span>
                                 </button>
@@ -1255,14 +1256,14 @@ export function OpportunityDetailSheet({
                                     aria-selected={activeTab === 'anexos'}
                                     tabIndex={activeTab === 'anexos' ? 0 : -1}
                                     onClick={() => setActiveTab('anexos')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'anexos'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'anexos'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                         }`}
                                 >
                                     <Paperclip className="size-3.5 shrink-0" />
                                     <span>Anexos</span>
-                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                    <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-container-highest text-on-surface font-mono">
                                         {attachments.length}
                                     </span>
                                 </button>
@@ -1276,8 +1277,8 @@ export function OpportunityDetailSheet({
                                         {/* Coluna Esquerda: Contato */}
                                         <div className="p-5 grid grid-cols-1 gap-3 md:row-span-5 md:grid-rows-subgrid min-w-0">
                                             {/* Track 1: Cabeçalho */}
-                                            <div className="flex items-center pb-2.5 border-b border-border-subtle gap-2">
-                                                <div className="flex items-center gap-2 text-primary font-semibold text-sm min-w-0">
+                                            <div className="flex items-center pb-3 border-b border-border-subtle gap-2">
+                                                <div className="flex items-center gap-2 text-primary font-medium text-sm min-w-0">
                                                     <User className="size-4 shrink-0" />
                                                     <h2>Contato</h2>
                                                 </div>
@@ -1285,8 +1286,8 @@ export function OpportunityDetailSheet({
 
                                             {/* Track 2: Nome do Decisor */}
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Nome do Decisor / Representante
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Nome do decisor / representante
                                                 </Label>
                                                 {editingField === 'contact_name' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1308,20 +1309,20 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o nome do decisor"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
-                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                        <p className="font-medium text-on-surface text-[15px] leading-snug truncate">
                                                             {formData.contact_name || 'Não informado'}
                                                         </p>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                                     </div>
                                                 )}
                                                 <p className="text-[11px] text-on-surface-variant mt-0.5">
-                                                    Contato Comercial
+                                                    Contato comercial
                                                 </p>
                                             </div>
 
                                             {/* Track 3: Telefone / WhatsApp (sem tag WhatsApp Ativo) */}
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
                                                     Telefone / WhatsApp
                                                 </Label>
                                                 {editingField === 'contact_phone' ? (
@@ -1359,8 +1360,8 @@ export function OpportunityDetailSheet({
 
                                             {/* Track 4: E-mail Corporativo */}
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    E-mail Corporativo
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    E-mail corporativo
                                                 </Label>
                                                 {editingField === 'contact_email' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1383,7 +1384,7 @@ export function OpportunityDetailSheet({
                                                         className="group cursor-pointer flex items-center justify-between gap-1.5 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
                                                         <span className="inline-flex items-center gap-1.5 text-on-surface font-mono text-xs min-w-0">
-                                                            <Mail className="size-3.5 text-secondary shrink-0" />
+                                                            <Mail className="size-3.5 text-on-surface-variant shrink-0" />
                                                             {formData.contact_email ? (
                                                                 <span className="truncate">{formData.contact_email}</span>
                                                             ) : (
@@ -1396,7 +1397,7 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Track 5: Rodapé alinhado */}
-                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                            <div className="pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
                                                 <span className="text-on-surface-variant shrink-0">Consultor:</span>
                                                 <span className="font-mono text-on-surface bg-surface-container px-2 py-0.5 rounded border border-border-subtle truncate max-w-[160px]">
                                                     {opportunity.sales_rep.name}
@@ -1407,8 +1408,8 @@ export function OpportunityDetailSheet({
                                         {/* Coluna Direita: Local */}
                                         <div className="p-5 grid grid-cols-1 gap-3 md:row-span-5 md:grid-rows-subgrid min-w-0">
                                             {/* Track 1: Cabeçalho */}
-                                            <div className="flex items-center pb-2.5 border-b border-border-subtle gap-2">
-                                                <div className="flex items-center gap-2 text-tertiary font-semibold text-sm min-w-0">
+                                            <div className="flex items-center pb-3 border-b border-border-subtle gap-2">
+                                                <div className="flex items-center gap-2 text-tertiary font-medium text-sm min-w-0">
                                                     <MapPin className="size-4 shrink-0" />
                                                     <h2>Local</h2>
                                                 </div>
@@ -1416,8 +1417,8 @@ export function OpportunityDetailSheet({
 
                                             {/* Track 2: Município e Estado (alinhado com Nome do Decisor) */}
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Município e Estado
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Município e estado
                                                 </Label>
                                                 {editingField === 'city_state' ? (
                                                     <div className="flex items-center gap-1.5 animate-in fade-in">
@@ -1446,7 +1447,7 @@ export function OpportunityDetailSheet({
                                                                     onKeyDown={handleFieldKeyDown}
                                                                     placeholder="UF"
                                                                     maxLength={2}
-                                                                    className="h-8 text-xs bg-surface-container-high text-center font-bold"
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-semibold"
                                                                 />
                                                             </div>
                                                         </div>
@@ -1458,7 +1459,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar município e estado"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
-                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                        <p className="font-medium text-on-surface text-[15px] leading-snug truncate">
                                                             {formData.city} — {formData.state}
                                                         </p>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-tertiary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1471,8 +1472,8 @@ export function OpportunityDetailSheet({
 
                                             {/* Track 3: Tipo de Instalação (alinhado com Telefone / WhatsApp) */}
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Tipo de Instalação
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Tipo de instalação
                                                 </Label>
                                                 {editingField === 'installation_type' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1486,7 +1487,7 @@ export function OpportunityDetailSheet({
                                                                 })
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
-                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
+                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-medium focus:border-primary outline-none"
                                                         >
                                                             <option value="">Não informado</option>
                                                             <option value="Telhado Metálico">Telhado Metálico</option>
@@ -1504,7 +1505,7 @@ export function OpportunityDetailSheet({
                                                         className="group cursor-pointer flex items-center justify-between gap-2 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
                                                         {formData.installation_type ? (
-                                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium text-on-surface bg-surface-container border border-border-glass/60 truncate">
+                                                            <span className="inline-flex items-center px-3 py-0.5 rounded text-xs font-medium text-on-surface bg-surface-container border border-border-glass/60 truncate">
                                                                 {formData.installation_type}
                                                             </span>
                                                         ) : (
@@ -1519,12 +1520,12 @@ export function OpportunityDetailSheet({
 
                                             {/* Track 4: Área Estimada (alinhado com E-mail Corporativo) */}
                                             <div className="min-w-0 text-xs">
-                                                <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Área Estimada
+                                                <span className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Área estimada
                                                 </span>
                                                 {formData.estimated_kwp > 0 ? (
                                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
-                                                        <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
+                                                        <span className="font-mono text-xs sm:text-sm font-semibold text-on-surface">
                                                             ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
                                                             <span className="font-normal text-on-surface-variant">útil</span>
                                                         </span>
@@ -1540,7 +1541,7 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Track 5: Rodapé alinhado */}
-                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                            <div className="pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
                                                 <span className="text-on-surface-variant shrink-0">Distribuidora:</span>
                                                 <button
                                                     type="button"
@@ -1566,9 +1567,9 @@ export function OpportunityDetailSheet({
                                     {/* Card 3: Notas & Observações Internas da Negociação */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
                                         <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
-                                                <FileText className="size-4 text-primary shrink-0" />
-                                                <h2>Notas & Observações Internas da Negociação</h2>
+                                            <div className="flex items-center gap-2 text-on-surface font-medium text-sm min-w-0">
+                                                <FileText className="size-4 text-on-surface-variant shrink-0" />
+                                                <h2>Notas & observações internas da negociação</h2>
                                             </div>
                                             {editingField !== 'notes' && (
                                                 <Button
@@ -1585,7 +1586,7 @@ export function OpportunityDetailSheet({
                                         </div>
 
                                         {editingField === 'notes' ? (
-                                            <div className="space-y-2.5 animate-in fade-in">
+                                            <div className="space-y-3 animate-in fade-in">
                                                 <RichTextEditor
                                                     autoFocus
                                                     value={formData.notes}
@@ -1596,16 +1597,16 @@ export function OpportunityDetailSheet({
                                                     placeholder="Escreva observações da negociação, próximos passos ou digite '1. ' / '- ' para listas automáticas..."
                                                 />
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="text-[10px] text-on-surface-variant">
+                                                    <span className="text-[11px] text-on-surface-variant">
                                                         Dica: digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para listas automáticas • Ctrl+Enter salva • Esc cancela
                                                     </span>
                                                     <div className="flex items-center gap-1.5">
                                                         <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
                                                             Cancelar
                                                         </Button>
-                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
+                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-medium gap-1" onClick={handleSaveEdits}>
                                                             <Check className="size-3" />
-                                                            <span>Salvar Nota</span>
+                                                            <span>Salvar nota</span>
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -1642,20 +1643,20 @@ export function OpportunityDetailSheet({
                                 <div role="tabpanel" aria-labelledby="crm-tab-unidade_consumidora" className="space-y-4">
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
                                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
-                                            <div className="flex items-center gap-2 text-warning font-semibold text-sm">
+                                            <div className="flex items-center gap-2 text-warning font-medium text-sm">
                                                 <Zap className="size-4 shrink-0" />
-                                                <h2>Dados Elétricos da Unidade Consumidora</h2>
+                                                <h2>Dados elétricos da unidade consumidora</h2>
                                             </div>
-                                            <span className="text-[10px] font-mono bg-warning-container text-on-warning-container border border-warning-border px-2.5 py-0.5 rounded">
+                                            <span className="text-[11px] font-mono bg-warning-container text-on-warning-container border border-warning-border px-3 py-0.5 rounded">
                                                 Regulatória ANEEL 14.300
                                             </span>
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                             {/* Distribuidora */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Distribuidora de Energia
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Distribuidora de energia
                                                 </Label>
                                                 {editingField === 'distributor' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1677,7 +1678,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar a distribuidora"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`block text-sm truncate ${formData.distributor ? 'font-semibold text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`block text-sm truncate ${formData.distributor ? 'font-medium text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
                                                             {formData.distributor || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1686,8 +1687,8 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Código da UC */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
                                                     Código da UC
                                                 </Label>
                                                 {editingField === 'consumer_unit_code' ? (
@@ -1700,7 +1701,7 @@ export function OpportunityDetailSheet({
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
                                                             placeholder="Ex: UC-93821"
-                                                            className="h-8 text-xs font-mono font-bold text-primary bg-surface-container-high"
+                                                            className="h-8 text-xs font-mono font-semibold text-primary bg-surface-container-high"
                                                         />
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1710,7 +1711,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o código da UC"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`block text-sm truncate ${formData.consumer_unit_code ? 'font-mono font-bold text-primary' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`block text-sm truncate ${formData.consumer_unit_code ? 'font-mono font-semibold text-primary' : 'text-on-surface-variant/60 italic'}`}>
                                                             {formData.consumer_unit_code || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1719,9 +1720,9 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Subgrupo Tarifário */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Subgrupo Tarifário
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Subgrupo tarifário
                                                 </Label>
                                                 {editingField === 'tariff_class' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1732,7 +1733,7 @@ export function OpportunityDetailSheet({
                                                                 setFormData({ ...formData, tariff_class: e.target.value })
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
-                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-semibold focus:border-primary outline-none"
+                                                            className="w-full h-8 rounded-xl border border-border-subtle bg-surface-container-high px-2 text-xs text-on-surface font-medium focus:border-primary outline-none"
                                                         >
                                                             <option value="">Não informado</option>
                                                             <option value="Grupo B3 (Comercial BT)">Grupo B3 (Comercial BT)</option>
@@ -1760,9 +1761,9 @@ export function OpportunityDetailSheet({
 
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                             {/* Consumo Médio */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Consumo Médio Faturado
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Consumo médio faturado
                                                 </Label>
                                                 {editingField === 'consumption_kwh_uc' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1774,7 +1775,7 @@ export function OpportunityDetailSheet({
                                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
-                                                            className="h-8 text-xs font-mono font-bold text-warning bg-surface-container-high"
+                                                            className="h-8 text-xs font-mono font-semibold text-warning bg-surface-container-high"
                                                         />
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1784,7 +1785,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o consumo faturado"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-bold text-warning text-sm block">
+                                                        <span className="font-mono font-semibold text-warning text-sm block">
                                                             {formData.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1793,9 +1794,9 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Demanda Contratada */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Demanda Contratada / Padrão
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Demanda contratada / padrão
                                                 </Label>
                                                 {editingField === 'contracted_demand' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1826,12 +1827,12 @@ export function OpportunityDetailSheet({
                                             </div>
 
                                             {/* Autossuficiência */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <span className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block">
-                                                    Autossuficiência Estimada
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <span className="text-on-surface-variant text-[11px] font-mono block">
+                                                    Autossuficiência estimada
                                                 </span>
-                                                <span className="font-mono text-tertiary text-sm mt-2 block font-bold">
-                                                    95% de Compensação Solar
+                                                <span className="font-mono text-tertiary text-sm mt-2 block font-semibold">
+                                                    95% de compensação solar
                                                 </span>
                                             </div>
                                         </div>
@@ -1844,7 +1845,7 @@ export function OpportunityDetailSheet({
                                 <div role="tabpanel" aria-labelledby="crm-tab-propostas" className="space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
-                                            <h4 className="text-xs font-semibold text-on-surface">
+                                            <h4 className="text-xs font-medium text-on-surface">
                                                 Propostas Técnico-Comerciais ({proposals.length})
                                             </h4>
                                             <p className="text-[11px] text-on-surface-variant">
@@ -1862,7 +1863,7 @@ export function OpportunityDetailSheet({
                                             className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
                                         >
                                             <Sun className="size-3.5" />
-                                            <span>Nova Proposta</span>
+                                            <span>Nova proposta</span>
                                         </Button>
                                     </div>
 
@@ -1872,7 +1873,7 @@ export function OpportunityDetailSheet({
                                                 <FileText className="size-5" />
                                             </div>
                                             <div className="space-y-1 max-w-md mx-auto">
-                                                <p className="text-xs font-semibold text-on-surface">
+                                                <p className="text-xs font-medium text-on-surface">
                                                     Nenhuma proposta gerada para esta oportunidade
                                                 </p>
                                                 <p className="text-[11px] text-on-surface-variant leading-relaxed">
@@ -1887,10 +1888,10 @@ export function OpportunityDetailSheet({
                                                     setEditingProposal(null);
                                                     setIsProposalEditorOpen(true);
                                                 }}
-                                                className="h-8.5 px-4 text-xs gap-1.5"
+                                                className="h-9 px-4 text-xs gap-1.5"
                                             >
                                                 <Sun className="size-3.5" />
-                                                <span>Gerar Primeira Proposta</span>
+                                                <span>Gerar primeira proposta</span>
                                             </Button>
                                         </div>
                                     ) : (
@@ -1902,7 +1903,7 @@ export function OpportunityDetailSheet({
                                                 return (
                                                     <div
                                                         key={proposal.id}
-                                                        className={`bg-surface-container-low rounded-xl p-5 border shadow-xs flex flex-col justify-between transition-all ${
+                                                        className={`bg-surface-container-low rounded-xl p-5 border shadow-xs flex flex-col justify-between transition ${
                                                             isApproved
                                                                 ? 'border-tertiary/50 ring-1 ring-tertiary/20'
                                                                 : 'border-border-subtle hover:border-border-glass'
@@ -1911,15 +1912,15 @@ export function OpportunityDetailSheet({
                                                         <div className="space-y-3">
                                                             <div className="flex items-start justify-between gap-2">
                                                                 <div className="min-w-0">
-                                                                    <span className="font-mono font-bold text-primary text-[11px] block">
+                                                                    <span className="font-mono font-semibold text-primary text-[11px] block">
                                                                         {proposal.code}
                                                                     </span>
-                                                                    <h5 className="font-semibold text-on-surface text-xs truncate" title={proposal.option_name}>
+                                                                    <h5 className="font-medium text-on-surface text-xs truncate" title={proposal.option_name}>
                                                                         {proposal.option_name}
                                                                     </h5>
                                                                 </div>
                                                                 <span
-                                                                    className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                                                                    className={`text-[11px] font-medium px-3 py-0.5 rounded-full border shrink-0 ${
                                                                         isApproved
                                                                             ? 'text-tertiary bg-secondary-container border-tertiary/30'
                                                                             : proposal.status === 'Enviada'
@@ -1931,11 +1932,11 @@ export function OpportunityDetailSheet({
                                                                 </span>
                                                             </div>
 
-                                                            <div className="text-lg font-bold text-on-surface font-mono tabular-nums">
+                                                            <div className="text-lg font-semibold text-on-surface font-mono tabular-nums">
                                                                 {formatCurrency(proposal.total_amount)}
                                                             </div>
 
-                                                            <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-2.5 border-t border-border-subtle">
+                                                            <div className="grid grid-cols-2 gap-2 text-[11px] text-on-surface-variant pt-3 border-t border-border-subtle">
                                                                 <span>
                                                                     Potência:{' '}
                                                                     <strong className="text-primary font-mono">
@@ -2024,7 +2025,7 @@ export function OpportunityDetailSheet({
                                                                 href={proposal.print_url}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold bg-primary/15 text-primary border border-primary/35 hover:bg-primary hover:text-white transition-colors"
+                                                                className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-[11px] font-medium bg-primary/15 text-primary border border-primary/35 hover:bg-primary hover:text-on-primary transition-colors"
                                                                 title="Abrir proposta A4 de 7 páginas para imprimir / salvar PDF"
                                                             >
                                                                 <Printer className="size-3" />
@@ -2044,8 +2045,8 @@ export function OpportunityDetailSheet({
                                 <div role="tabpanel" aria-labelledby="crm-tab-anexos" className="space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
-                                            <h4 className="text-xs font-semibold text-on-surface">
-                                                Documentos & Anexos da Oportunidade
+                                            <h4 className="text-xs font-medium text-on-surface">
+                                                Documentos & anexos da oportunidade
                                             </h4>
                                             <p className="text-[11px] text-on-surface-variant">
                                                 Contas de luz, fotos de vistoria, PDFs, planilhas ou qualquer documento em qualquer formato.
@@ -2059,7 +2060,7 @@ export function OpportunityDetailSheet({
                                             className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
                                         >
                                             <Upload className="size-3.5" />
-                                            <span>Anexar Arquivo</span>
+                                            <span>Anexar arquivo</span>
                                         </Button>
                                     </div>
 
@@ -2069,8 +2070,8 @@ export function OpportunityDetailSheet({
                                         <button
                                             type="button"
                                             onClick={() => setSelectedCategory('auto')}
-                                            className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === 'auto'
-                                                    ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                            className={`px-3 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === 'auto'
+                                                    ? 'bg-primary/15 text-primary border-primary/40 font-medium'
                                                     : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
                                                 }`}
                                         >
@@ -2081,8 +2082,8 @@ export function OpportunityDetailSheet({
                                                 key={category}
                                                 type="button"
                                                 onClick={() => setSelectedCategory(category)}
-                                                className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === category
-                                                        ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                className={`px-3 py-1 rounded-md border transition-colors cursor-pointer ${selectedCategory === category
+                                                        ? 'bg-primary/15 text-primary border-primary/40 font-medium'
                                                         : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
                                                     }`}
                                             >
@@ -2111,7 +2112,7 @@ export function OpportunityDetailSheet({
                                             setIsDraggingFiles(false);
                                         }}
                                         onDrop={handleDropFiles}
-                                        className={`rounded-xl p-5 border border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${isDraggingFiles
+                                        className={`rounded-xl p-5 border border-dashed transition cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${isDraggingFiles
                                                 ? 'border-primary bg-primary/10 shadow-xs'
                                                 : 'border-border-glass/70 bg-surface-container-low/70 hover:border-primary/50 hover:bg-surface-container-low'
                                             }`}
@@ -2128,7 +2129,7 @@ export function OpportunityDetailSheet({
                                             <Upload className="size-4" />
                                         </div>
                                         <div className="space-y-0.5">
-                                            <p className="text-xs font-semibold text-on-surface">
+                                            <p className="text-xs font-medium text-on-surface">
                                                 Clique para selecionar ou arraste os documentos aqui
                                             </p>
                                             <p className="text-[11px] text-on-surface-variant">
@@ -2149,7 +2150,7 @@ export function OpportunityDetailSheet({
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="space-y-2.5">
+                                        <div className="space-y-3">
                                             {attachments.map((item) => {
                                                 const isImage = item.type.startsWith('image/');
                                                 const isPdf = item.type === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf');
@@ -2158,7 +2159,7 @@ export function OpportunityDetailSheet({
                                                 return (
                                                     <div
                                                         key={item.id}
-                                                        className="bg-surface-container-low rounded-xl p-3.5 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
+                                                        className="bg-surface-container-low rounded-xl p-4 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
                                                     >
                                                         <div className="flex items-center gap-3 min-w-0 flex-1">
                                                             {isImage && item.url ? (
@@ -2174,16 +2175,16 @@ export function OpportunityDetailSheet({
                                                             )}
 
                                                             <div className="min-w-0 flex-1 space-y-1">
-                                                                <p className="text-xs font-semibold text-on-surface truncate" title={item.name}>
+                                                                <p className="text-xs font-medium text-on-surface truncate" title={item.name}>
                                                                     {item.name}
                                                                 </p>
-                                                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-on-surface-variant">
-                                                                    <span className="font-mono px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface border border-border-subtle">
+                                                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
+                                                                    <span className="font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface border border-border-subtle">
                                                                         {getAttachmentExtension(item.name)}
                                                                     </span>
                                                                     <span className="font-mono">{formatFileSize(item.size)}</span>
                                                                     <span className="text-border-glass">•</span>
-                                                                    <span className="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
+                                                                    <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
                                                                         {item.category}
                                                                     </span>
                                                                     <span className="text-border-glass">•</span>
@@ -2241,14 +2242,14 @@ export function OpportunityDetailSheet({
                 </main>
 
                 {/* RODAPÉ FIXO DE AÇÕES DO FUNIL */}
-                <footer className="px-6 sm:px-7 py-3.5 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <footer className="px-6 sm:px-7 py-4 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
                         {onUpdateStage && opportunity.stage !== 'Perdido' && opportunity.stage !== 'Contrato Assinado' && (
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => onUpdateStage(opportunity.id, 'Perdido')}
-                                className="h-8.5 px-3 text-xs text-on-surface-variant hover:text-destructive gap-1.5"
+                                className="h-9 px-3 text-xs text-on-surface-variant hover:text-destructive gap-1.5"
                                 title="Desqualificar ou mover oportunidade para Perdido"
                             >
                                 <XCircle className="size-3.5" />
@@ -2257,7 +2258,7 @@ export function OpportunityDetailSheet({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                         {onUpdateStage && opportunity.stage === 'Prospecção' && (
                             <Button
                                 variant="emerald"
@@ -2266,7 +2267,7 @@ export function OpportunityDetailSheet({
                                 className="flex-1 sm:flex-initial h-9 px-4 text-xs gap-1.5"
                             >
                                 <CalendarCheck className="size-3.5" />
-                                <span>Agendar Vistoria</span>
+                                <span>Agendar vistoria</span>
                             </Button>
                         )}
 
@@ -2280,8 +2281,8 @@ export function OpportunityDetailSheet({
                                     onClick={() => onUpdateStage(opportunity.id, 'Contrato Assinado')}
                                     className="flex-1 sm:flex-initial h-9 px-4 text-xs gap-1.5"
                                 >
-                                    <Sparkles className="size-3.5" />
-                                    <span>Fechar Contrato</span>
+                                    <Handshake className="size-4" />
+                                    <span>Fechar contrato</span>
                                 </Button>
                             )}
 
@@ -2293,10 +2294,10 @@ export function OpportunityDetailSheet({
                                 setEditingProposal(null);
                                 setIsProposalEditorOpen(true);
                             }}
-                            className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
+                            className="flex-1 sm:flex-initial h-9 px-5 text-xs font-semibold gap-2"
                         >
                             <Sun className="size-3.5" />
-                            <span>Gerar Nova Proposta</span>
+                            <span>Gerar nova proposta</span>
                         </Button>
                     </div>
                 </footer>
@@ -2323,7 +2324,7 @@ export function OpportunityDetailSheet({
             <Dialog open={Boolean(previewAttachment)} onOpenChange={(isOpen) => !isOpen && setPreviewAttachment(null)}>
                 <DialogContent className="sm:max-w-3xl bg-surface-container-lowest border border-border-glass text-on-surface">
                     <DialogHeader>
-                        <DialogTitle className="text-sm font-semibold flex items-center gap-2 truncate pr-6">
+                        <DialogTitle className="text-sm font-medium flex items-center gap-2 truncate pr-6">
                             {previewAttachment && renderAttachmentIcon(previewAttachment)}
                             <span className="truncate">{previewAttachment?.name}</span>
                         </DialogTitle>

@@ -18,6 +18,7 @@ import {
     Zap,
 } from 'lucide-react';
 import type { CommercialOpportunity, CrmStageId } from '@/types/crm';
+import { formatDecimal } from '@/lib/format';
 
 interface OpportunityFolderCardProps
     extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
@@ -59,8 +60,8 @@ export function OpportunityFolderCard({
             data-slot="crm-folder-card"
             onClick={() => onOpenDetails('visao_geral')}
             className={cn(
-                'group relative cursor-pointer select-none transition-all duration-200',
-                'drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] hover:drop-shadow-[0_8px_24px_rgba(0,0,0,0.65)]',
+                'group relative cursor-pointer select-none transition duration-200',
+                'drop-shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]',
                 className,
             )}
             {...props}
@@ -68,13 +69,13 @@ export function OpportunityFolderCard({
             {/* Topo da Pasta: Aba esquerda elevada + recorte direito com menu ••• */}
             <div className="relative z-10 flex items-end">
                 {/* Aba esquerda da pasta (sobrepõe 1px da borda superior do corpo) */}
-                <div className="relative w-[64%] h-[29px] -mb-px rounded-tl-[20px] bg-surface-container-low group-hover:bg-surface-container border-t border-l border-border-subtle group-hover:border-primary/40 transition-colors" />
+                <div className="relative w-[64%] h-7 -mb-px rounded-tl-[20px] bg-surface-container-low group-hover:bg-surface-container border-t border-l border-border-subtle group-hover:border-primary/40 transition-colors" />
 
                 {/* Curva S suave conectando o topo da aba esquerda ao ombro direito */}
                 <svg
                     viewBox="0 0 28 29"
                     aria-hidden="true"
-                    className="w-7 h-[29px] -mb-px shrink-0 overflow-visible pointer-events-none"
+                    className="w-7 h-7 -mb-px shrink-0 overflow-visible pointer-events-none"
                 >
                     <path
                         d="M 0 0 C 12 0, 16 28, 28 28 L 28 29 L 0 29 Z"
@@ -90,7 +91,7 @@ export function OpportunityFolderCard({
 
                 {/* Recorte superior direito com os 3 pontinhos (ações rápidas) */}
                 <div
-                    className="flex-1 h-7 flex items-center justify-end pr-2.5 pb-1"
+                    className="flex-1 h-7 flex items-center justify-end pr-3 pb-1"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <DropdownMenu>
@@ -144,11 +145,11 @@ export function OpportunityFolderCard({
             </div>
 
             {/* Corpo Principal da Pasta */}
-            <div className="relative rounded-b-[22px] rounded-tr-[20px] bg-surface-container-low group-hover:bg-surface-container border border-border-subtle group-hover:border-primary/40 transition-colors px-4 pb-3.5 pt-0.5">
+            <div className="relative rounded-b-[22px] rounded-tr-[20px] bg-surface-container-low group-hover:bg-surface-container border border-border-subtle group-hover:border-primary/40 transition-colors px-4 pb-4 pt-0.5">
                 {/* Cabeçalho: Avatar circular + Cidade/UF + Nome do Cliente */}
-                <div className="relative z-20 flex items-center gap-3 -mt-3.5">
+                <div className="relative z-20 flex items-center gap-3 -mt-4">
                     <div
-                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-bold shadow-xs"
+                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-semibold shadow-xs"
                         title={`${opportunity.sales_rep.name} • ${opportunity.stage}`}
                     >
                         {opportunity.sales_rep.initials}
@@ -158,37 +159,37 @@ export function OpportunityFolderCard({
                         <p className="text-[11px] text-on-surface-variant/80 truncate">
                             {opportunity.city} – {opportunity.state}
                         </p>
-                        <h3 className="text-[15px] font-semibold text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
+                        <h3 className="text-[15px] font-medium text-on-surface truncate leading-snug group-hover:text-primary transition-colors">
                             {opportunity.client_name}
                         </h3>
                     </div>
                 </div>
 
                 {/* Métrica Hero: Valor Estimado */}
-                <div className="mt-3.5 flex items-baseline gap-1 font-mono">
+                <div className="mt-4 flex items-baseline gap-1">
                     {opportunity.estimated_value > 0 ? (
                         <>
-                            <span className="text-xs font-medium text-on-surface/45">
+                            <span className="text-xs text-on-surface-variant">
                                 R$
                             </span>
-                            <span className="text-[24px] leading-none font-semibold text-on-surface/70 tracking-tight tabular-nums">
+                            <span className="font-headline text-2xl leading-none font-normal text-on-surface tabular-nums">
                                 {formatCurrencyDigits(opportunity.estimated_value)}
                             </span>
                         </>
                     ) : (
-                        <span className="text-base font-semibold text-on-surface-variant/60 italic">
+                        <span className="text-sm text-on-surface-variant">
                             Valor a definir
                         </span>
                     )}
                 </div>
 
                 {/* Especificações Técnicas: Potência (kWp) e Consumo (kWh/mês) */}
-                <div className="mt-2.5 flex items-center justify-between gap-2 text-xs font-mono">
-                    <span className="inline-flex items-center gap-1 text-on-surface/85 font-semibold">
-                        <Zap className="size-3 text-primary shrink-0" />
+                <div className="mt-3 flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="inline-flex items-center gap-1 text-on-surface/85 font-medium">
+                        <Zap className="size-3 text-on-surface-variant shrink-0" />
                         <span>
                             {opportunity.estimated_kwp > 0
-                                ? `${opportunity.estimated_kwp.toFixed(1)} kWp`
+                                ? `${formatDecimal(opportunity.estimated_kwp, 1)} kWp`
                                 : '— kWp'}
                         </span>
                     </span>
@@ -207,11 +208,11 @@ export function OpportunityFolderCard({
                     <button
                         type="button"
                         onClick={() => onOpenDetails('propostas')}
-                        className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-primary/15 text-on-surface/90 hover:text-primary border border-border-subtle hover:border-primary/40 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-primary/15 text-on-surface/90 hover:text-primary border border-border-subtle hover:border-primary/40 transition-colors cursor-pointer"
                     >
                         <FileText className="size-3 text-primary shrink-0" />
                         <span>Propostas</span>
-                        <span className="min-w-4 h-4 px-1 rounded-full bg-primary/20 text-primary font-mono text-[10px] font-bold flex items-center justify-center">
+                        <span className="min-w-4 h-4 px-1 rounded-full bg-primary/20 text-primary font-mono text-[11px] font-semibold flex items-center justify-center">
                             {resolvedProposalCount}
                         </span>
                     </button>
@@ -219,11 +220,11 @@ export function OpportunityFolderCard({
                     <button
                         type="button"
                         onClick={() => onOpenDetails('anexos')}
-                        className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-surface-container-highest text-on-surface/80 hover:text-on-surface border border-border-subtle transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-surface-container-highest text-on-surface/80 hover:text-on-surface border border-border-subtle transition-colors cursor-pointer"
                     >
                         <Paperclip className="size-3 text-on-surface-variant shrink-0" />
                         <span>Anexos</span>
-                        <span className="min-w-4 h-4 px-1 rounded-full bg-surface-container-highest text-on-surface/75 font-mono text-[10px] font-bold flex items-center justify-center">
+                        <span className="min-w-4 h-4 px-1 rounded-full bg-surface-container-highest text-on-surface/75 font-mono text-[11px] font-semibold flex items-center justify-center">
                             {attachmentsCount}
                         </span>
                     </button>

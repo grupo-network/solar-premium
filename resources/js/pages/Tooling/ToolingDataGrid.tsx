@@ -113,7 +113,7 @@ export function ToolingDataGrid({
                     <Input
                         ref={searchInputRef}
                         type="text"
-                        placeholder="Buscar por ID, nome, serial ou encarregado... (Pressione '/' para buscar)"
+                        placeholder="Buscar ferramenta"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="pl-9 bg-surface-container-high border-border-subtle text-on-surface text-sm"
@@ -146,9 +146,9 @@ export function ToolingDataGrid({
                         <button
                             type="button"
                             onClick={() => setStatusFilter('todos')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors ${
                                 statusFilter === 'todos'
-                                    ? 'bg-primary-container text-surface font-semibold shadow-xs'
+                                    ? 'bg-surface-container-high text-on-surface font-medium'
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
@@ -157,9 +157,9 @@ export function ToolingDataGrid({
                         <button
                             type="button"
                             onClick={() => setStatusFilter('available')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors ${
                                 statusFilter === 'available'
-                                    ? 'bg-secondary text-surface font-semibold shadow-xs'
+                                    ? 'bg-secondary text-surface font-medium shadow-xs'
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
@@ -168,20 +168,20 @@ export function ToolingDataGrid({
                         <button
                             type="button"
                             onClick={() => setStatusFilter('in_field')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors ${
                                 statusFilter === 'in_field'
-                                    ? 'bg-primary-container text-surface font-semibold shadow-xs'
+                                    ? 'bg-surface-container-high text-on-surface font-medium'
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
-                            Em Campo
+                            Em campo
                         </button>
                         <button
                             type="button"
                             onClick={() => setStatusFilter('maintenance')}
-                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                            className={`px-3 py-1 rounded-md transition-colors ${
                                 statusFilter === 'maintenance'
-                                    ? 'bg-destructive text-destructive-foreground font-semibold shadow-xs'
+                                    ? 'bg-destructive text-destructive-foreground font-medium shadow-xs'
                                     : 'text-on-surface-variant hover:text-on-surface'
                             }`}
                         >
@@ -201,25 +201,25 @@ export function ToolingDataGrid({
                 <Table className="w-full">
                     <TableHeader className="bg-surface-container-high/60 border-b border-border-subtle">
                         <TableRow className="hover:bg-transparent border-border-subtle">
-                            <TableHead className="w-20 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
+                            <TableHead className="w-20 font-label text-[11px] font-medium text-on-surface-variant ">
                                 ID
                             </TableHead>
-                            <TableHead className="font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
-                                Ferramenta / Ativo
+                            <TableHead className="font-label text-[11px] font-medium text-on-surface-variant ">
+                                Ferramenta / ativo
                             </TableHead>
-                            <TableHead className="w-40 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
+                            <TableHead className="w-40 font-label text-[11px] font-medium text-on-surface-variant ">
                                 Categoria
                             </TableHead>
-                            <TableHead className="w-36 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
-                                Nº de Série
+                            <TableHead className="w-36 font-label text-[11px] font-medium text-on-surface-variant ">
+                                Nº de série
                             </TableHead>
-                            <TableHead className="w-36 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
+                            <TableHead className="w-36 font-label text-[11px] font-medium text-on-surface-variant ">
                                 Estado
                             </TableHead>
-                            <TableHead className="w-48 font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
-                                Custódia / Termo
+                            <TableHead className="w-48 font-label text-[11px] font-medium text-on-surface-variant ">
+                                Custódia / termo
                             </TableHead>
-                            <TableHead className="w-40 text-right font-label uppercase text-[11px] font-semibold text-on-surface-variant tracking-wider">
+                            <TableHead className="w-40 text-right font-label text-[11px] font-medium text-on-surface-variant ">
                                 Ações
                             </TableHead>
                         </TableRow>
@@ -248,7 +248,7 @@ export function ToolingDataGrid({
                                 >
                                     {/* Coluna ID explícita gerada automaticamente pelo sistema */}
                                     <TableCell>
-                                        <span className="font-mono text-xs font-bold text-primary-container bg-primary-container/10 px-2 py-0.5 rounded-md border border-primary-container/20">
+                                        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
                                             #{tool.id}
                                         </span>
                                     </TableCell>
@@ -256,7 +256,7 @@ export function ToolingDataGrid({
                                     {/* Nome da Ferramenta */}
                                     <TableCell>
                                         <div className="space-y-0.5">
-                                            <span className="text-sm font-semibold text-on-surface block">
+                                            <span className="text-sm font-medium text-on-surface block">
                                                 {tool.name}
                                             </span>
                                             {tool.notes && (
@@ -290,7 +290,7 @@ export function ToolingDataGrid({
                                                     {tool.current_holder_name || 'Encarregado'}
                                                 </div>
                                                 {tool.current_term_number && (
-                                                    <span className="font-mono text-[10px] text-secondary font-semibold">
+                                                    <span className="font-mono text-[11px] text-secondary font-medium">
                                                         {tool.current_term_number}
                                                     </span>
                                                 )}
@@ -298,11 +298,11 @@ export function ToolingDataGrid({
                                         ) : tool.status === 'maintenance' ? (
                                             <span className="text-xs text-warning font-medium flex items-center gap-1">
                                                 <ShieldAlert className="w-3 h-3" />
-                                                Reparo Técnico
+                                                Reparo técnico
                                             </span>
                                         ) : (
                                             <span className="text-xs text-on-surface-variant/60">
-                                                No Almoxarifado
+                                                No almoxarifado
                                             </span>
                                         )}
                                     </TableCell>
@@ -315,7 +315,7 @@ export function ToolingDataGrid({
                                                     variant="sunrise"
                                                     size="sm"
                                                     onClick={() => onOpenIssueTerm(tool.id)}
-                                                    className="h-7 text-xs px-2.5 gap-1 shadow-none"
+                                                    className="h-7 text-xs px-3 gap-1 shadow-none"
                                                     title="Emitir termo de retirada"
                                                 >
                                                     <FileText className="w-3 h-3" />
@@ -326,7 +326,7 @@ export function ToolingDataGrid({
                                                     variant="secondary"
                                                     size="sm"
                                                     onClick={() => onOpenReturnModal(tool)}
-                                                    className="h-7 text-xs px-2.5 gap-1 bg-surface-container-high border border-border-subtle text-secondary hover:text-on-surface shadow-none"
+                                                    className="h-7 text-xs px-3 gap-1 bg-surface-container-high border border-border-subtle text-secondary hover:text-on-surface shadow-none"
                                                     title="Registrar devolução no balcão"
                                                 >
                                                     <RotateCcw className="w-3 h-3" />

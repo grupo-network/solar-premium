@@ -1,23 +1,13 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { Contact, HardHat, ArrowRight, Plus, Package, Wrench } from 'lucide-react';
 import { useState } from 'react';
-import PendingInvitationsModal from '@/components/pending-invitations-modal';
+import { SolarPanel } from '@/components/icons/solar-panel';
 import { PageHeader } from '@/components/page-header';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { StatusPill } from '@/components/ui/status-pill';
-import { MetricCard } from '@/components/ui/metric-card';
+import PendingInvitationsModal from '@/components/pending-invitations-modal';
 import { Button } from '@/components/ui/button';
+import { MetricCard } from '@/components/ui/metric-card';
 import { dashboard } from '@/routes';
 import type { DashboardInvitation } from '@/types';
-import {
-    Contact,
-    HardHat,
-    Zap,
-    ShieldCheck,
-    ArrowRight,
-    PlusCircle,
-    Sparkles,
-} from 'lucide-react';
-import { SolarPanel } from '@/components/icons/solar-panel';
 
 type DashboardStats = {
     projectsCount: number;
@@ -34,222 +24,202 @@ type Props = {
     stats?: DashboardStats;
 };
 
+const kwp = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export default function Dashboard({ pendingInvitations = [], stats }: Props) {
-    const projectsCount = stats?.projectsCount ?? 4;
-    const totalPowerKwp = stats?.totalPowerKwp ?? 275.5;
-    const pipelineKwp = stats?.pipelineKwp ?? 275.5;
-    const avgProgress = stats?.avgMilestoneProgress ?? 62.0;
+    const projectsCount = stats?.projectsCount ?? 0;
+    const totalPowerKwp = stats?.totalPowerKwp ?? 0;
+    const pipelineKwp = stats?.pipelineKwp ?? 0;
+    const opportunitiesCount = stats?.opportunitiesCount ?? 0;
+    const avgProgress = stats?.avgMilestoneProgress ?? 0;
+    const criticalInventoryCount = stats?.criticalInventoryCount ?? 0;
+    const toolsInFieldCount = stats?.toolsInFieldCount ?? 0;
+
     const page = usePage();
     const currentTeam = (page.props as any).currentTeam;
     const teamSlug = currentTeam?.slug;
     const basePrefix = teamSlug ? `/${teamSlug}` : '/demo';
 
-    const [showInvitations, setShowInvitations] = useState(
-        pendingInvitations.length > 0,
-    );
+    const [showInvitations, setShowInvitations] = useState(pendingInvitations.length > 0);
+
+    // Proporção carteira × negociação para a barra comparativa
+    const totalKwp = totalPowerKwp + pipelineKwp;
+    const portfolioShare = totalKwp > 0 ? (totalPowerKwp / totalKwp) * 100 : 0;
 
     const modules = [
         {
             title: 'Usinas & Projetos',
-            description: 'Acompanhe usinas, etapas de engenharia, obras e entregas em um só lugar.',
+            description: 'Acompanhe usinas, etapas de engenharia, obras e entregas em um só lugar',
             href: `${basePrefix}/projects`,
             icon: SolarPanel,
-            badge: 'Operações',
-            status: 'active' as const,
-            kpi: `${projectsCount} usinas ativas`,
-            iconColor: 'bg-primary-container/15 text-primary border-primary/20',
+            sector: 'Engenharia',
+            kpi: `${projectsCount} ${projectsCount === 1 ? 'usina' : 'usinas'}`,
         },
         {
-            title: 'CRM & Propostas Comerciais',
-            description: 'Dimensionamento preliminar automático a partir de kWh/mês, opções A/B/C e emissão de propostas corporativas em PDF.',
+            title: 'CRM & Propostas',
+            description: 'Dimensionamento a partir do consumo em kWh/mês, opções A/B/C e propostas em PDF',
             href: `${basePrefix}/crm`,
             icon: Contact,
-            badge: 'Comercial',
-            status: 'progress' as const,
-            kpi: `${pipelineKwp.toFixed(1)} kWp em funil`,
-            iconColor: 'bg-warning-container text-warning border-warning-border',
+            sector: 'Comercial',
+            kpi: `${kwp.format(pipelineKwp)} kWp em negociação`,
         },
         {
-            title: 'Diário de Obra (RDO Móvel)',
-            description: 'Registre clima, equipe em campo, fotos da obra e aprovações diárias.',
+            title: 'Diário de Obra',
+            description: 'Registre clima, equipe em campo, fotos da obra e aprovações diárias',
             href: `${basePrefix}/construction/rdo`,
             icon: HardHat,
-            badge: 'Campo & Obras',
-            status: 'live' as const,
-            kpi: 'Registro diário de obra',
-            iconColor: 'bg-tertiary/15 text-tertiary border-tertiary/20',
+            sector: 'Campo',
+            kpi: `Avanço médio ${pct.format(avgProgress)}%`,
         },
     ];
 
     return (
         <>
-            <Head title="Centro de Operações Executivo" />
+            <Head title="Centro de operações" />
             <PendingInvitationsModal
                 invitations={pendingInvitations}
                 open={pendingInvitations.length > 0 && showInvitations}
                 onOpenChange={setShowInvitations}
             />
 
-            <div className="flex h-full flex-1 flex-col gap-3.5 p-4 sm:p-5 max-w-7xl mx-auto w-full">
-                {/* Top Action Band */}
+            <div className="mx-auto flex h-full w-full max-w-screen-2xl flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <PageHeader
-                    title="Centro de Operações"
+                    title="Centro de operações"
                     actions={
-                        <Link href={`${basePrefix}/projects`}>
-                            <Button variant="sunrise" size="sm" className="h-8 px-3 text-xs gap-1.5 shadow-sm">
-                                <PlusCircle className="size-3.5" />
-                                <span>Novo Projeto</span>
-                            </Button>
-                        </Link>
+                        <Button variant="sunrise" size="sm" asChild>
+                            <Link href={`${basePrefix}/projects`}>
+                                <Plus className="size-4" />
+                                <span>Novo projeto</span>
+                            </Link>
+                        </Button>
                     }
                 />
 
-                {/* Persistent Top Metric Ribbon (4 Executive KPIs) */}
-                <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    {/* KPI 1 */}
-                    <MetricCard
-                        className="p-3"
-                        title="Potência em Carteira"
-                        value={`${totalPowerKwp.toFixed(1)} kWp`}
-                        trend="+14.8%"
-                        trendDirection="up"
-                        trendLabel="vs. último ciclo"
-                        icon={Zap}
-                        iconColor="primary"
-                        sparklineColor="primary"
-                        progress={78}
-                        footer={
-                            <div className="w-20 h-5 overflow-visible">
-                                <svg className="w-full h-full" fill="none" viewBox="0 0 100 24">
-                                    <path d="M0,18 Q20,12 40,16 T80,8 T100,2" fill="none" stroke="#ff6400" strokeWidth="2" strokeLinecap="round" />
-                                </svg>
+                {/* Potência: o número principal da operação, com carteira × negociação */}
+                <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                    <div className="flex flex-col justify-between gap-8 rounded-2xl border border-border-subtle bg-surface-container-low p-6 lg:col-span-2 lg:p-8">
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="space-y-2">
+                                <p className="text-sm text-on-surface-variant">Potência em carteira</p>
+                                <p className="flex items-baseline gap-2 font-headline text-on-surface">
+                                    <span className="text-5xl leading-none font-normal tabular-nums sm:text-6xl">
+                                        {kwp.format(totalPowerKwp)}
+                                    </span>
+                                    <span className="text-xl text-on-surface-variant">kWp</span>
+                                </p>
                             </div>
-                        }
-                    />
-
-                    {/* KPI 2 */}
-                    <MetricCard
-                        title="Usinas Monitoradas"
-                        value={`${projectsCount} Projetos`}
-                        trend="+2 novas"
-                        trendDirection="up"
-                        trendLabel="100% com engenheiro"
-                        icon={SolarPanel}
-                        iconColor="secondary"
-                        footer={
-                            <div className="flex -space-x-1.5">
-                                <span className="size-5 rounded-full bg-surface-container-high flex items-center justify-center text-[9px] font-semibold text-secondary border border-border-subtle">SP</span>
-                                <span className="size-5 rounded-full bg-surface-container-high flex items-center justify-center text-[9px] font-semibold text-primary border border-border-subtle">MG</span>
-                                <span className="size-5 rounded-full bg-surface-container-high flex items-center justify-center text-[9px] font-semibold text-tertiary border border-border-subtle">BA</span>
-                            </div>
-                        }
-                    />
-
-                    {/* KPI 3 */}
-                    <MetricCard
-                        title="Obras no Prazo"
-                        value="100%"
-                        trend="0 pendências"
-                        trendDirection="neutral"
-                        trendLabel="Conformidade técnica"
-                        icon={ShieldCheck}
-                        iconColor="tertiary"
-                        progress={100}
-                        sparklineColor="tertiary"
-                    />
-
-                    {/* KPI 4 */}
-                    <MetricCard
-                        title="Avanço Físico Médio"
-                        value={`${avgProgress.toFixed(1)}%`}
-                        trend="+8.5%"
-                        trendDirection="up"
-                        trendLabel="Média ponderada RDO"
-                        icon={HardHat}
-                        iconColor="warning"
-                        progress={Math.round(avgProgress)}
-                        sparklineColor="secondary"
-                    />
-                </section>
-
-                {/* Telemetry Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-4 bg-surface-container-low/70 backdrop-blur-md px-5 py-3.5 rounded-2xl border border-border-subtle shadow-sm">
-                    <div className="flex flex-wrap items-center gap-6 text-xs text-on-surface-variant">
-                        <div className="flex items-center gap-2">
-                            <span className="size-2 rounded-full bg-tertiary animate-pulse shadow-[0_0_8px_currentColor]" />
-                            <span className="text-on-surface font-medium">Grid Solar Online:</span>
-                            <span className="font-mono text-secondary">99.98% uptime</span>
-                        </div>
-                        <div className="hidden lg:flex items-center gap-2">
-                            <Sparkles className="size-3.5 text-warning" />
-                            <span>Simulador Solar:</span>
-                            <span className="font-mono text-on-surface">Base Tarifária ANEEL 2025</span>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-on-surface-variant">Ambiente Seguro</span>
-                    </div>
-                </div>
-
-                {/* Grade de Módulos Operacionais */}
-                <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="font-headline text-xl sm:text-2xl font-normal text-on-surface">
-                                Módulos Operacionais Integrados
-                            </h2>
-                            <p className="font-body text-xs text-on-surface-variant mt-0.5">
-                                Navegue pelos fluxos especializados do ecossistema solar corporativo
+                            <p className="pt-1 text-right font-mono text-xs text-on-surface-variant tabular-nums">
+                                {projectsCount} {projectsCount === 1 ? 'usina' : 'usinas'}
                             </p>
                         </div>
-                        <span className="font-label text-xs uppercase tracking-wider text-secondary font-semibold hidden sm:inline-block">
-                            {modules.length} Módulos Habilitados
+
+                        <div className="space-y-3">
+                            <div
+                                className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-container-highest"
+                                role="img"
+                                aria-label={`Carteira ${kwp.format(totalPowerKwp)} kWp, em negociação ${kwp.format(pipelineKwp)} kWp`}
+                            >
+                                <div className="h-full rounded-full bg-primary" style={{ width: `${portfolioShare}%` }} />
+                                {pipelineKwp > 0 && <div className="h-full flex-1 rounded-full bg-on-surface-variant/40" />}
+                            </div>
+                            <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+                                <div className="flex items-center gap-2">
+                                    <span className="size-2 rounded-full bg-primary" />
+                                    <dt className="text-on-surface-variant">Carteira</dt>
+                                    <dd className="font-mono text-on-surface tabular-nums">{kwp.format(totalPowerKwp)} kWp</dd>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="size-2 rounded-full bg-on-surface-variant/40" />
+                                    <dt className="text-on-surface-variant">Em negociação</dt>
+                                    <dd className="font-mono text-on-surface tabular-nums">
+                                        {kwp.format(pipelineKwp)} kWp · {opportunitiesCount}{' '}
+                                        {opportunitiesCount === 1 ? 'oportunidade' : 'oportunidades'}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                        <MetricCard
+                            title="Avanço físico médio"
+                            value={`${pct.format(avgProgress)}%`}
+                            progress={avgProgress}
+                            trendLabel="Média dos marcos de obra no RDO"
+                        />
+                        <MetricCard
+                            title="Oportunidades ativas"
+                            value={opportunitiesCount}
+                            trendLabel={`${kwp.format(pipelineKwp)} kWp estimados no funil`}
+                        />
+                    </div>
+                </section>
+
+                {/* Pontos de atenção com dados reais do almoxarifado e da ferramentaria */}
+                <section className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-border-subtle bg-surface-container-lowest px-5 py-3 text-sm">
+                    <Link
+                        href="/inventory"
+                        className="flex items-center gap-2 rounded-md text-on-surface-variant outline-none transition-colors hover:text-on-surface focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <Package className="size-4" strokeWidth={1.75} />
+                        <span>Estoque crítico</span>
+                        <span
+                            className={`font-mono tabular-nums ${criticalInventoryCount > 0 ? 'text-warning' : 'text-on-surface'}`}
+                        >
+                            {criticalInventoryCount} {criticalInventoryCount === 1 ? 'insumo' : 'insumos'}
+                        </span>
+                    </Link>
+                    <Link
+                        href="/tools"
+                        className="flex items-center gap-2 rounded-md text-on-surface-variant outline-none transition-colors hover:text-on-surface focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <Wrench className="size-4" strokeWidth={1.75} />
+                        <span>Ferramentas em campo</span>
+                        <span className="font-mono text-on-surface tabular-nums">{toolsInFieldCount}</span>
+                    </Link>
+                </section>
+
+                {/* Módulos */}
+                <section className="space-y-4">
+                    <div className="flex items-baseline justify-between gap-4">
+                        <h2 className="font-headline text-xl font-normal text-on-surface sm:text-2xl">Módulos</h2>
+                        <span className="hidden font-mono text-xs text-on-surface-variant sm:inline">
+                            {modules.length} habilitados
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         {modules.map((mod) => {
                             const Icon = mod.icon;
+
                             return (
                                 <Link
                                     key={mod.title}
                                     href={mod.href}
-                                    className="group block"
+                                    className="group flex flex-col gap-4 rounded-xl border border-border-subtle bg-surface-container-low p-5 outline-none transition-colors hover:border-border-glass hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <Card
-                                        variant="low"
-                                        rimLight
-                                        className="h-full border-border-subtle group-hover:border-primary/40 group-hover:shadow-[0_8px_30px_rgba(0,0,0,0.45)] transition-all duration-300"
-                                    >
-                                        <CardHeader className="pb-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className={`p-2.5 rounded-xl border transition-transform group-hover:scale-105 duration-200 ${mod.iconColor}`}>
-                                                    <Icon className="size-5" />
-                                                </div>
-                                                <StatusPill status={mod.status} label={mod.badge} size="sm" />
-                                            </div>
-                                            <CardTitle className="font-headline text-lg font-normal text-on-surface group-hover:text-primary transition-colors mt-3">
-                                                {mod.title}
-                                            </CardTitle>
-                                            <CardDescription className="text-xs text-on-surface-variant line-clamp-2 leading-relaxed font-light">
-                                                {mod.description}
-                                            </CardDescription>
-                                        </CardHeader>
-                                        <CardContent className="pt-2 flex items-center justify-between border-t border-border-subtle text-xs">
-                                            <span className="font-mono text-[11px] text-on-surface-variant font-medium">
-                                                {mod.kpi}
-                                            </span>
-                                            <span className="flex items-center gap-1 font-semibold text-primary group-hover:translate-x-1 transition-transform text-xs">
-                                                Acessar módulo <ArrowRight className="size-3.5" />
-                                            </span>
-                                        </CardContent>
-                                    </Card>
+                                    <div className="flex items-center justify-between">
+                                        <span className="flex size-9 items-center justify-center rounded-lg border border-border-subtle bg-surface-container text-on-surface-variant">
+                                            <Icon className="size-4" strokeWidth={1.75} />
+                                        </span>
+                                        <span className="text-xs text-on-surface-variant">{mod.sector}</span>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <h3 className="font-headline text-lg font-normal text-on-surface">{mod.title}</h3>
+                                        <p className="line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
+                                            {mod.description}
+                                        </p>
+                                    </div>
+                                    <div className="mt-auto flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
+                                        <span className="font-mono text-on-surface-variant tabular-nums">{mod.kpi}</span>
+                                        <ArrowRight className="size-4 text-on-surface-variant transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-on-surface" />
+                                    </div>
                                 </Link>
                             );
                         })}
                     </div>
-                </div>
+                </section>
             </div>
         </>
     );

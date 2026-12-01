@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { StatusPill, type StatusPillProps } from '@/components/ui/status-pill';
+import { formatDecimal } from '@/lib/format';
 import {
     ArrowRight,
     Building2,
@@ -55,13 +56,13 @@ import {
     RotateCcw,
     Send,
     ShieldCheck,
-    Sparkles,
     TrendingUp,
     Upload,
     Wrench,
     X,
     Zap,
     Trash2,
+    Cog,
 } from 'lucide-react';
 import {
     DEFAULT_PROJECT_SETTINGS,
@@ -188,16 +189,16 @@ function formatActivityTimestamp(activity: ProjectActivityItem): string {
 function renderActivityIcon(type: string) {
     switch (type) {
         case 'system':
-            return <Sparkles className="size-3 text-primary" />;
+            return <Cog className="size-3" />;
         case 'stage_change':
-            return <TrendingUp className="size-3 text-tertiary" />;
+            return <TrendingUp className="size-3" />;
         case 'edit':
-            return <Pencil className="size-3 text-warning" />;
+            return <Pencil className="size-3" />;
         case 'attachment':
-            return <Paperclip className="size-3 text-sky-400" />;
+            return <Paperclip className="size-3" />;
         case 'note':
         default:
-            return <MessageSquare className="size-3 text-on-surface-variant" />;
+            return <MessageSquare className="size-3" />;
     }
 }
 
@@ -248,7 +249,7 @@ function renderAttachmentIcon(attachment: ProjectAttachment) {
         return <FileSpreadsheet className="size-4 text-on-surface/80 shrink-0" />;
     }
     if (attachment.type === 'application/pdf' || /\.(pdf|doc|docx|txt|odt|dwg)$/i.test(lower)) {
-        return <FileText className="size-4 text-primary shrink-0" />;
+        return <FileText className="size-4 text-on-surface-variant shrink-0" />;
     }
     return <File className="size-4 text-on-surface-variant shrink-0" />;
 }
@@ -708,15 +709,15 @@ export function ProjectDetailSheet({
                 className="w-full sm:max-w-3xl md:max-w-4xl lg:max-w-5xl h-full flex flex-col p-0 gap-0 overflow-hidden bg-surface-container-lowest border-l border-border-glass text-on-surface shadow-2xl"
             >
                 {/* CABEÇALHO EXECUTIVO */}
-                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-gradient-to-b from-surface-container-low to-surface-container-lowest border-b border-border-subtle shrink-0 pr-14">
-                    <div className="flex flex-col gap-2.5">
+                <SheetHeader className="px-6 sm:px-7 pt-5 pb-4 bg-surface-container-low border-b border-border-subtle shrink-0 pr-14">
+                    <div className="flex flex-col gap-3">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-primary font-semibold tracking-wide bg-primary/10 border border-primary/40">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-on-surface font-medium bg-surface-container border border-border-subtle">
                                 {project.code}
                             </span>
 
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-on-surface/85 font-medium bg-surface-container border border-border-subtle">
-                                <Zap className="size-3 shrink-0 text-primary" />
+                                <Zap className="size-3 shrink-0 text-on-surface-variant" />
                                 <span>{formData.consumer_unit_code || 'UC Pendente'}</span>
                             </span>
 
@@ -744,7 +745,7 @@ export function ProjectDetailSheet({
                             {editingField === 'client_name' ? (
                                 <div className="flex-1 min-w-0 space-y-1 animate-in fade-in">
                                     <Label htmlFor="edit-project-client" className="text-[11px] text-on-surface-variant font-medium">
-                                        Nome da Usina / Cliente:
+                                        Nome da usina / cliente:
                                     </Label>
                                     <div className="flex items-center gap-1.5">
                                         <Input
@@ -753,7 +754,7 @@ export function ProjectDetailSheet({
                                             value={formData.client_name}
                                             onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-9.5 text-base font-semibold bg-surface-container"
+                                            className="h-10 text-base font-medium bg-surface-container"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
                                     </div>
@@ -764,7 +765,7 @@ export function ProjectDetailSheet({
                                     title="Duplo clique para editar o nome da usina"
                                     className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
                                 >
-                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-semibold text-on-surface tracking-tight leading-tight truncate">
+                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-medium text-on-surface tracking-tight leading-tight truncate">
                                         {formData.client_name}
                                     </SheetTitle>
                                     <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -777,7 +778,7 @@ export function ProjectDetailSheet({
                                 <span className="font-mono text-xs">{formData.distributor}</span>
                                 <span className="text-border-glass">•</span>
                                 <span className="inline-flex items-center gap-1 text-on-surface">
-                                    <MapPin className="size-3.5 text-primary shrink-0" />
+                                    <MapPin className="size-3.5 text-on-surface-variant shrink-0" />
                                     <span>
                                         {formData.city}, {formData.state}
                                     </span>
@@ -791,19 +792,18 @@ export function ProjectDetailSheet({
                 <main className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-6 sm:px-7 py-5 bg-surface-container-lowest">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         {/* COLUNA ESQUERDA (5 cols no desktop; no mobile fica dividida para o Histórico ir para o fim) */}
-                        <aside className="contents lg:col-span-5 lg:sticky lg:top-0 lg:flex lg:flex-col lg:gap-3.5 min-w-0">
-                            <div className="order-1 lg:order-none flex flex-col gap-3.5 min-w-0">
+                        <aside className="contents lg:col-span-5 lg:sticky lg:top-0 lg:flex lg:flex-col lg:gap-4 min-w-0">
+                            <div className="order-1 lg:order-none flex flex-col gap-4 min-w-0">
                                 {/* Hero Card KPI: Potência & Avanço Físico */}
-                            <article className="bg-gradient-to-br from-surface-container to-surface-container-low rounded-xl p-5 border border-border-glass/60 shadow-top-rim relative overflow-hidden">
-                                <div className="absolute -right-4 -bottom-4 w-28 h-28 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+                            <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle relative overflow-hidden">
                                 <div>
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-2 flex items-center justify-between gap-2">
-                                        <span className="flex items-center gap-1.5 text-on-surface font-semibold">
-                                            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_#ff6400]" />
-                                            POTÊNCIA INSTALADA
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-2 flex items-center justify-between gap-2">
+                                        <span className="flex items-center gap-1.5 text-on-surface font-medium">
+                                            <span className="size-1.5 rounded-full bg-primary " />
+                                            Potência instalada
                                         </span>
-                                        <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
-                                            NOMINAL DC
+                                        <span className="text-[11px] font-sans px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
+                                            Nominal DC
                                         </span>
                                     </div>
 
@@ -818,9 +818,9 @@ export function ProjectDetailSheet({
                                                     setFormData({ ...formData, power_kwp: Number(e.target.value) })
                                                 }
                                                 onKeyDown={handleFieldKeyDown}
-                                                className="h-9 text-lg font-mono font-bold bg-surface-container-high px-2.5"
+                                                className="h-9 text-lg font-mono font-semibold bg-surface-container-high px-3"
                                             />
-                                            <span className="font-mono text-xs font-semibold text-on-surface-variant">kWp</span>
+                                            <span className="font-mono text-xs font-medium text-on-surface-variant">kWp</span>
                                             <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
                                         </div>
                                     ) : (
@@ -830,10 +830,10 @@ export function ProjectDetailSheet({
                                             className="group cursor-pointer flex items-baseline justify-between gap-2 mt-2 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/40 transition-colors"
                                         >
                                             <div className="flex items-baseline gap-1.5 font-mono">
-                                                <span className="text-3xl sm:text-[34px] font-bold text-on-surface tabular-nums tracking-tight">
-                                                    {formData.power_kwp.toFixed(1)}
+                                                <span className="text-3xl sm:text-[34px] font-semibold text-on-surface tabular-nums tracking-tight">
+                                                    {formatDecimal(formData.power_kwp, 1)}
                                                 </span>
-                                                <span className="text-sm font-semibold text-primary">kWp</span>
+                                                <span className="text-sm text-on-surface-variant">kWp</span>
                                             </div>
                                             <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
                                         </div>
@@ -843,15 +843,15 @@ export function ProjectDetailSheet({
                                 <div className="mt-4 pt-3 border-t border-border-subtle space-y-2">
                                     <div className="flex items-center justify-between text-xs">
                                         <span className="text-on-surface-variant">
-                                            Avanço dos Marcos ({completedMilestones}/{checklist.length}):
+                                            Avanço dos marcos ({completedMilestones}/{checklist.length}):
                                         </span>
-                                        <span className="font-mono font-bold text-on-surface">
+                                        <span className="font-mono font-semibold text-on-surface">
                                             {computedProgress}%
                                         </span>
                                     </div>
                                     <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full rounded-full bg-primary transition-all duration-300"
+                                            className="h-full rounded-full bg-primary transition duration-300"
                                             style={{ width: `${computedProgress}%` }}
                                         />
                                     </div>
@@ -863,11 +863,11 @@ export function ProjectDetailSheet({
                             </article>
 
                             {/* Card Horizontal: Homologação */}
-                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
+                            <article className="bg-surface-container-low rounded-xl px-4 py-4 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
                                 <div className="min-w-0">
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
-                                        <span>HOMOLOGAÇÃO</span>
-                                        <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>Homologação</span>
+                                        <span className="text-[11px] font-sans px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle">
                                             {formData.distributor}
                                         </span>
                                     </div>
@@ -875,24 +875,24 @@ export function ProjectDetailSheet({
                                         {formData.homologation_protocol || 'Sem protocolo'}
                                     </p>
                                 </div>
-                                <span className="text-xs font-semibold text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-lg shrink-0">
+                                <span className="text-xs font-medium text-primary bg-primary/10 border border-primary/30 px-3 py-1 rounded-lg shrink-0">
                                     {formData.homologation_stage}
                                 </span>
                             </article>
 
                             {/* Card Horizontal: Cronograma de Campo */}
-                            <article className="bg-surface-container-low rounded-xl px-4 py-3.5 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
+                            <article className="bg-surface-container-low rounded-xl px-4 py-4 border border-border-subtle shadow-xs flex items-center justify-between gap-3 hover:border-border-glass transition-colors">
                                 <div className="min-w-0">
-                                    <div className="text-[11px] font-mono tracking-wider uppercase text-on-surface-variant mb-0.5">
-                                        EXECUÇÃO & EQUIPE
+                                    <div className="text-[11px] font-mono text-on-surface-variant mb-0.5">
+                                        Execução e equipe
                                     </div>
                                     <p className="text-xs font-medium text-on-surface truncate">
                                         {formData.field_team}
                                     </p>
                                 </div>
                                 <div className="text-right shrink-0 font-mono">
-                                    <span className="text-[10px] text-on-surface-variant block">Previsão Entrega</span>
-                                    <span className="text-xs font-semibold text-on-surface">
+                                    <span className="text-[11px] text-on-surface-variant block">Previsão entrega</span>
+                                    <span className="text-xs font-medium text-on-surface">
                                         {formData.expected_delivery || 'A definir'}
                                     </span>
                                 </div>
@@ -903,16 +903,16 @@ export function ProjectDetailSheet({
                             <article className="order-3 lg:order-none bg-surface-container-low rounded-xl p-4 border border-border-subtle shadow-xs flex flex-col gap-3 min-w-0">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                        <History className="size-3.5 text-primary shrink-0" />
-                                        <span className="text-[11px] font-mono tracking-wider uppercase text-on-surface font-semibold">
-                                            HISTÓRICO DA USINA
+                                        <History className="size-3.5 text-on-surface-variant shrink-0" />
+                                        <span className="text-[11px] font-mono text-on-surface font-medium">
+                                            Histórico da usina
                                         </span>
-                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                        <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-container-highest text-on-surface font-mono">
                                             {activities.length}
                                         </span>
                                     </div>
-                                    <span className="text-[10px] text-on-surface-variant">
-                                        Obra & Homologação
+                                    <span className="text-[11px] text-on-surface-variant">
+                                        Obra & homologação
                                     </span>
                                 </div>
 
@@ -938,7 +938,7 @@ export function ProjectDetailSheet({
                                         size="sm"
                                         onClick={handleAddLogNote}
                                         disabled={!newLogNote.trim() || isSubmittingLog}
-                                        className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                        className="h-8 px-3 text-xs gap-1 shrink-0"
                                         title="Salvar ocorrência no histórico"
                                     >
                                         <Send className="size-3" />
@@ -951,21 +951,21 @@ export function ProjectDetailSheet({
                                         Nenhuma movimentação registrada ainda. Edições e ocorrências aparecerão aqui automaticamente.
                                     </div>
                                 ) : (
-                                    <div className="space-y-2.5 max-h-64 overflow-y-auto overscroll-contain pr-1">
+                                    <div className="space-y-3 max-h-64 overflow-y-auto overscroll-contain pr-1">
                                         {activities.map((item) => (
                                             <div
                                                 key={item.id}
-                                                className="flex gap-2.5 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
+                                                className="flex gap-3 bg-surface-container-lowest rounded-lg p-3 border border-border-subtle text-xs"
                                             >
                                                 <div className="size-6 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 mt-0.5 border border-border-subtle">
                                                     {renderActivityIcon(item.type)}
                                                 </div>
                                                 <div className="space-y-1 flex-1 min-w-0">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span className="font-semibold text-on-surface text-[11px] truncate">
+                                                        <span className="font-medium text-on-surface text-[11px] truncate">
                                                             {item.author}
                                                         </span>
-                                                        <span className="text-on-surface-variant text-[10px] font-mono shrink-0">
+                                                        <span className="text-on-surface-variant text-[11px] font-mono shrink-0">
                                                             {formatActivityTimestamp(item)}
                                                         </span>
                                                     </div>
@@ -986,7 +986,7 @@ export function ProjectDetailSheet({
                                 role="tablist"
                                 aria-label="Seções de gestão da usina"
                                 onKeyDown={handleTabListKeyDown}
-                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle shadow-inner flex items-center gap-1 overflow-x-auto text-xs font-medium"
+                                className="bg-surface-container-low/80 p-1.5 rounded-xl border border-border-subtle flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-xs font-medium"
                             >
                                 <button
                                     ref={(el) => {
@@ -998,14 +998,14 @@ export function ProjectDetailSheet({
                                     aria-selected={activeTab === 'visao_geral'}
                                     tabIndex={activeTab === 'visao_geral' ? 0 : -1}
                                     onClick={() => setActiveTab('visao_geral')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${
                                         activeTab === 'visao_geral'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                     }`}
                                 >
                                     <Building2 className="size-3.5 shrink-0" />
-                                    <span>Visão Geral</span>
+                                    <span>Visão geral</span>
                                 </button>
 
                                 <button
@@ -1018,14 +1018,14 @@ export function ProjectDetailSheet({
                                     aria-selected={activeTab === 'engenharia'}
                                     tabIndex={activeTab === 'engenharia' ? 0 : -1}
                                     onClick={() => setActiveTab('engenharia')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${
                                         activeTab === 'engenharia'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                     }`}
                                 >
                                     <ShieldCheck className="size-3.5 shrink-0" />
-                                    <span>Engenharia & Homologação</span>
+                                    <span>Engenharia & homologação</span>
                                 </button>
 
                                 <button
@@ -1038,14 +1038,14 @@ export function ProjectDetailSheet({
                                     aria-selected={activeTab === 'obra'}
                                     tabIndex={activeTab === 'obra' ? 0 : -1}
                                     onClick={() => setActiveTab('obra')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${
                                         activeTab === 'obra'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                     }`}
                                 >
                                     <Wrench className="size-3.5 shrink-0" />
-                                    <span>Obra & Cronograma</span>
+                                    <span>Obra & cronograma</span>
                                 </button>
 
                                 <button
@@ -1058,15 +1058,15 @@ export function ProjectDetailSheet({
                                     aria-selected={activeTab === 'anexos'}
                                     tabIndex={activeTab === 'anexos' ? 0 : -1}
                                     onClick={() => setActiveTab('anexos')}
-                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                                    className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-3 py-2 rounded-lg transition cursor-pointer shrink-0 whitespace-nowrap ${
                                         activeTab === 'anexos'
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-primary'
+                                            ? 'bg-surface-container-high text-on-surface font-medium border border-border-subtle'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                     }`}
                                 >
                                     <Paperclip className="size-3.5 shrink-0" />
                                     <span>Anexos</span>
-                                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-surface-container-highest text-on-surface font-mono">
+                                    <span className="px-1.5 py-0.5 rounded-full text-[11px] bg-surface-container-highest text-on-surface font-mono">
                                         {attachments.length}
                                     </span>
                                 </button>
@@ -1077,17 +1077,17 @@ export function ProjectDetailSheet({
                                 <div role="tabpanel" aria-labelledby="project-tab-visao_geral" className="space-y-4">
                                     <section className="grid grid-cols-1 sm:grid-cols-2 items-stretch bg-surface-container-low rounded-xl border border-border-subtle shadow-xs overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-border-subtle">
                                         {/* Coluna Esquerda: Responsáveis & Sistema */}
-                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-3.5 min-w-0">
-                                            <div className="flex items-center pb-2.5 border-b border-border-subtle">
-                                                <div className="flex items-center gap-2 text-primary font-semibold text-sm min-w-0">
+                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-4 min-w-0">
+                                            <div className="flex items-center pb-3 border-b border-border-subtle">
+                                                <div className="flex items-center gap-2 text-primary font-medium text-sm min-w-0">
                                                     <HardHat className="size-4 shrink-0" />
-                                                    <h2>Responsáveis & Sistema</h2>
+                                                    <h2>Responsáveis & sistema</h2>
                                                 </div>
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Engenheiro Responsável
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Engenheiro responsável
                                                 </Label>
                                                 {editingField === 'responsible_engineer_name' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1111,7 +1111,7 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar o engenheiro responsável"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
-                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                        <p className="font-medium text-on-surface text-[15px] leading-snug truncate">
                                                             {formData.responsible_engineer_name || 'Não informado'}
                                                         </p>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1123,8 +1123,8 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Inversor Especificado
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Inversor especificado
                                                 </Label>
                                                 {editingField === 'inverter_spec' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1154,8 +1154,8 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Arranjo de Módulos
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Arranjo de módulos
                                                 </Label>
                                                 {editingField === 'module_spec' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1186,8 +1186,8 @@ export function ProjectDetailSheet({
                                                 )}
                                             </div>
 
-                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
-                                                <span className="text-on-surface-variant shrink-0">Equipe de Campo:</span>
+                                            <div className="pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Equipe de campo:</span>
                                                 <span className="text-on-surface font-medium bg-surface-container px-2 py-0.5 rounded border border-border-subtle truncate">
                                                     {formData.field_team || 'Não definida'}
                                                 </span>
@@ -1195,17 +1195,17 @@ export function ProjectDetailSheet({
                                         </div>
 
                                         {/* Coluna Direita: Local & Conexão */}
-                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-3.5 min-w-0">
-                                            <div className="flex items-center pb-2.5 border-b border-border-subtle">
-                                                <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
-                                                    <MapPin className="size-4 text-primary shrink-0" />
-                                                    <h2>Local & Conexão</h2>
+                                        <div className="p-5 grid grid-rows-[auto_1fr_1fr_1fr_auto] gap-4 min-w-0">
+                                            <div className="flex items-center pb-3 border-b border-border-subtle">
+                                                <div className="flex items-center gap-2 text-on-surface font-medium text-sm min-w-0">
+                                                    <MapPin className="size-4 text-on-surface-variant shrink-0" />
+                                                    <h2>Local & conexão</h2>
                                                 </div>
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Município e Estado
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Município e estado
                                                 </Label>
                                                 {editingField === 'city_state' ? (
                                                     <div className="flex items-center gap-1.5 animate-in fade-in">
@@ -1229,7 +1229,7 @@ export function ProjectDetailSheet({
                                                                     onKeyDown={handleFieldKeyDown}
                                                                     placeholder="UF"
                                                                     maxLength={2}
-                                                                    className="h-8 text-xs bg-surface-container-high text-center font-bold"
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-semibold"
                                                                 />
                                                             </div>
                                                         </div>
@@ -1241,7 +1241,7 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar município e estado"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
                                                     >
-                                                        <p className="font-semibold text-on-surface text-[15px] leading-snug truncate">
+                                                        <p className="font-medium text-on-surface text-[15px] leading-snug truncate">
                                                             {formData.city} — {formData.state}
                                                         </p>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1253,8 +1253,8 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <Label className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Tipo de Estrutura / Instalação
+                                                <Label className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Tipo de estrutura / instalação
                                                 </Label>
                                                 {editingField === 'installation_type' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1294,11 +1294,11 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             <div className="min-w-0 text-xs">
-                                                <span className="block text-[10px] font-mono uppercase tracking-wider text-on-surface-variant mb-1">
-                                                    Área de Implantação & Geração
+                                                <span className="block text-[11px] font-mono text-on-surface-variant mb-1">
+                                                    Área de implantação & geração
                                                 </span>
                                                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
-                                                    <span className="font-mono text-xs sm:text-sm font-bold text-on-surface">
+                                                    <span className="font-mono text-xs sm:text-sm font-semibold text-on-surface">
                                                         ~{estimatedAreaSqm} m²{' '}
                                                         <span className="font-normal text-on-surface-variant">útil</span>
                                                     </span>
@@ -1308,8 +1308,8 @@ export function ProjectDetailSheet({
                                                 </div>
                                             </div>
 
-                                            <div className="pt-2.5 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
-                                                <span className="text-on-surface-variant shrink-0">Unidade Consumidora:</span>
+                                            <div className="pt-3 border-t border-border-subtle flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="text-on-surface-variant shrink-0">Unidade consumidora:</span>
                                                 <button
                                                     type="button"
                                                     onClick={() => setActiveTab('engenharia')}
@@ -1324,9 +1324,9 @@ export function ProjectDetailSheet({
                                     {/* Notas Técnicas & Memorial da Obra */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle shadow-xs">
                                         <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm min-w-0">
-                                                <FileText className="size-4 text-primary shrink-0" />
-                                                <h2>Notas Técnicas & Diretrizes de Canteiro</h2>
+                                            <div className="flex items-center gap-2 text-on-surface font-medium text-sm min-w-0">
+                                                <FileText className="size-4 text-on-surface-variant shrink-0" />
+                                                <h2>Notas técnicas & diretrizes de canteiro</h2>
                                             </div>
                                             {editingField !== 'notes' && (
                                                 <Button
@@ -1343,7 +1343,7 @@ export function ProjectDetailSheet({
                                         </div>
 
                                         {editingField === 'notes' ? (
-                                            <div className="space-y-2.5 animate-in fade-in">
+                                            <div className="space-y-3 animate-in fade-in">
                                                 <RichTextEditor
                                                     autoFocus
                                                     value={formData.notes}
@@ -1354,16 +1354,16 @@ export function ProjectDetailSheet({
                                                     placeholder="Escreva diretrizes técnicas, observações do canteiro ou digite '1. ' / '- ' para listas automáticas..."
                                                 />
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="text-[10px] text-on-surface-variant">
+                                                    <span className="text-[11px] text-on-surface-variant">
                                                         Dica: digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para listas automáticas • Ctrl+Enter salva • Esc cancela
                                                     </span>
                                                     <div className="flex items-center gap-1.5">
                                                         <Button type="button" size="sm" variant="ghost" className="h-7 text-xs px-2" onClick={handleCancelEdits}>
                                                             Cancelar
                                                         </Button>
-                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-semibold gap-1" onClick={handleSaveEdits}>
+                                                        <Button type="button" size="sm" variant="sunrise" className="h-7 text-xs px-3 font-medium gap-1" onClick={handleSaveEdits}>
                                                             <Check className="size-3" />
-                                                            <span>Salvar Nota</span>
+                                                            <span>Salvar nota</span>
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -1400,9 +1400,9 @@ export function ProjectDetailSheet({
                                 <div role="tabpanel" aria-labelledby="project-tab-engenharia" className="space-y-4">
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
                                         <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
-                                                <ShieldCheck className="size-4 text-primary shrink-0" />
-                                                <h2>Governança de Homologação & Grid</h2>
+                                            <div className="flex items-center gap-2 text-on-surface font-medium text-sm">
+                                                <ShieldCheck className="size-4 text-on-surface-variant shrink-0" />
+                                                <h2>Governança de homologação & Grid</h2>
                                             </div>
                                             <span className="text-[11px] text-on-surface-variant font-mono">
                                                 Duplo clique para editar
@@ -1411,9 +1411,9 @@ export function ProjectDetailSheet({
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                             {/* Distribuidora */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Concessionária / Distribuidora
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Concessionária / distribuidora
                                                 </Label>
                                                 {editingField === 'distributor' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1437,7 +1437,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('distributor')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`font-semibold text-sm truncate ${formData.distributor ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-normal'}`}>
+                                                        <span className={`font-medium text-sm truncate ${formData.distributor ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-normal'}`}>
                                                             {formData.distributor || 'Não informada'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1446,9 +1446,9 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             {/* Protocolo */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Protocolo de Acesso
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Protocolo de acesso
                                                 </Label>
                                                 {editingField === 'homologation_protocol' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1468,7 +1468,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('homologation_protocol')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`font-mono font-semibold text-sm truncate ${formData.homologation_protocol ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-sans font-normal'}`}>
+                                                        <span className={`font-mono font-medium text-sm truncate ${formData.homologation_protocol ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-sans font-normal'}`}>
                                                             {formData.homologation_protocol || 'Pendente'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1477,9 +1477,9 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             {/* Número da UC */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Unidade Consumidora (UC)
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Unidade consumidora (UC)
                                                 </Label>
                                                 {editingField === 'consumer_unit_code' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in mt-1">
@@ -1499,7 +1499,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('consumer_unit_code')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-semibold text-on-surface text-sm truncate">
+                                                        <span className="font-mono font-medium text-on-surface text-sm truncate">
                                                             {formData.consumer_unit_code || 'Pendente'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1508,9 +1508,9 @@ export function ProjectDetailSheet({
                                             </div>
 
                                             {/* Etapa da Homologação */}
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Etapa na Distribuidora
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Etapa na distribuidora
                                                 </Label>
                                                 <select
                                                     value={formData.homologation_stage}
@@ -1533,12 +1533,12 @@ export function ProjectDetailSheet({
 
                                     {/* Checklist de Marcos Técnicos */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-3 shadow-xs">
-                                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
-                                                <FileCheck2 className="size-4 text-primary shrink-0" />
-                                                <h2>Checklist de Marcos Técnicos</h2>
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-subtle">
+                                            <div className="flex items-center gap-2 text-on-surface font-medium text-sm">
+                                                <FileCheck2 className="size-4 text-on-surface-variant shrink-0" />
+                                                <h2>Checklist de marcos técnicos</h2>
                                             </div>
-                                            <div className="flex items-center gap-2.5">
+                                            <div className="flex items-center gap-3">
                                                 <span className="text-xs font-mono text-on-surface-variant">
                                                     {completedMilestones}/{checklist.length} concluídos ({computedProgress}%)
                                                 </span>
@@ -1598,7 +1598,7 @@ export function ProjectDetailSheet({
                                                 size="sm"
                                                 onClick={handleAddMilestone}
                                                 disabled={!newMilestoneTitle.trim()}
-                                                className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                                                className="h-8 px-3 text-xs gap-1 shrink-0"
                                             >
                                                 <Plus className="size-3.5" />
                                                 <span>Adicionar</span>
@@ -1628,7 +1628,7 @@ export function ProjectDetailSheet({
                                                 {checklist.map((item) => (
                                                     <div
                                                         key={item.id}
-                                                        className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-lg border transition-colors ${
+                                                        className={`w-full flex items-center justify-between gap-2 p-3 rounded-lg border transition-colors ${
                                                             item.done
                                                                 ? 'bg-surface-container-lowest border-primary/30 text-on-surface'
                                                                 : 'bg-surface-container-lowest/60 border-border-subtle text-on-surface-variant hover:text-on-surface hover:border-border-glass'
@@ -1653,7 +1653,7 @@ export function ProjectDetailSheet({
                                                             </span>
                                                         </button>
                                                         <div className="flex items-center gap-1.5 shrink-0">
-                                                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
+                                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
                                                                 {item.stage}
                                                             </span>
                                                             <button
@@ -1679,9 +1679,9 @@ export function ProjectDetailSheet({
                                 <div role="tabpanel" aria-labelledby="project-tab-obra" className="space-y-4">
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-4 shadow-xs">
                                         <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
-                                            <div className="flex items-center gap-2 text-on-surface font-semibold text-sm">
-                                                <Calendar className="size-4 text-primary shrink-0" />
-                                                <h2>Cronograma & Equipe de Canteiro</h2>
+                                            <div className="flex items-center gap-2 text-on-surface font-medium text-sm">
+                                                <Calendar className="size-4 text-on-surface-variant shrink-0" />
+                                                <h2>Cronograma & equipe de canteiro</h2>
                                             </div>
                                             <span className="text-[11px] font-mono text-on-surface-variant">
                                                 Duplo clique para editar
@@ -1689,9 +1689,9 @@ export function ProjectDetailSheet({
                                         </div>
 
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Início Previsto
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Início previsto
                                                 </Label>
                                                 <Input
                                                     type="date"
@@ -1705,9 +1705,9 @@ export function ProjectDetailSheet({
                                                 />
                                             </div>
 
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Previsão de Entrega
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Previsão de entrega
                                                 </Label>
                                                 <Input
                                                     type="date"
@@ -1721,9 +1721,9 @@ export function ProjectDetailSheet({
                                                 />
                                             </div>
 
-                                            <div className="bg-surface-container-lowest p-3.5 rounded-lg border border-border-subtle min-w-0">
-                                                <Label className="text-on-surface-variant text-[10px] font-mono uppercase tracking-wider block mb-1.5">
-                                                    Equipe Alocada
+                                            <div className="bg-surface-container-lowest p-4 rounded-lg border border-border-subtle min-w-0">
+                                                <Label className="text-on-surface-variant text-[11px] font-mono block mb-1.5">
+                                                    Equipe alocada
                                                 </Label>
                                                 {editingField === 'field_team' ? (
                                                     <div className="flex items-center gap-1 animate-in fade-in">
@@ -1759,9 +1759,9 @@ export function ProjectDetailSheet({
 
                                     {/* Alteração de Status Operacional */}
                                     <article className="bg-surface-container-low rounded-xl p-5 border border-border-subtle space-y-3 shadow-xs">
-                                        <div className="flex items-center gap-2 text-on-surface font-semibold text-sm pb-2 border-b border-border-subtle">
-                                            <Clock className="size-4 text-primary shrink-0" />
-                                            <h2>Etapa Operacional no Kanban</h2>
+                                        <div className="flex items-center gap-2 text-on-surface font-medium text-sm pb-2 border-b border-border-subtle">
+                                            <Clock className="size-4 text-on-surface-variant shrink-0" />
+                                            <h2>Etapa operacional no Kanban</h2>
                                         </div>
                                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                             {macroStatuses.map((status) => (
@@ -1769,9 +1769,9 @@ export function ProjectDetailSheet({
                                                     key={status}
                                                     type="button"
                                                     onClick={() => onStatusChange?.(project.id, status)}
-                                                    className={`px-3 py-2.5 rounded-lg text-xs font-medium transition-all text-left border cursor-pointer ${
+                                                    className={`px-3 py-3 rounded-lg text-xs font-medium transition text-left border cursor-pointer ${
                                                         project.status === status
-                                                            ? 'bg-primary/15 border-primary text-primary font-semibold'
+                                                            ? 'bg-primary/15 border-primary text-primary font-medium'
                                                             : 'bg-surface-container-lowest border-border-subtle text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                                                     }`}
                                                 >
@@ -1788,8 +1788,8 @@ export function ProjectDetailSheet({
                                 <div role="tabpanel" aria-labelledby="project-tab-anexos" className="space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
-                                            <h4 className="text-xs font-semibold text-on-surface">
-                                                Documentos, ART, Projetos & Fotos de Obra
+                                            <h4 className="text-xs font-medium text-on-surface">
+                                                Documentos, ART, projetos & fotos de obra
                                             </h4>
                                             <p className="text-[11px] text-on-surface-variant">
                                                 Diagramas unifilares, parecer de acesso, RDOs, notas fiscais ou fotos em qualquer formato.
@@ -1803,7 +1803,7 @@ export function ProjectDetailSheet({
                                             className="h-8 text-xs gap-1.5 shadow-sm shrink-0"
                                         >
                                             <Upload className="size-3.5" />
-                                            <span>Anexar Arquivo</span>
+                                            <span>Anexar arquivo</span>
                                         </Button>
                                     </div>
 
@@ -1812,9 +1812,9 @@ export function ProjectDetailSheet({
                                         <button
                                             type="button"
                                             onClick={() => setSelectedCategory('auto')}
-                                            className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                                            className={`px-3 py-1 rounded-md border transition-colors cursor-pointer ${
                                                 selectedCategory === 'auto'
-                                                    ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                    ? 'bg-primary/15 text-primary border-primary/40 font-medium'
                                                     : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
                                             }`}
                                         >
@@ -1825,9 +1825,9 @@ export function ProjectDetailSheet({
                                                 key={category}
                                                 type="button"
                                                 onClick={() => setSelectedCategory(category)}
-                                                className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                                                className={`px-3 py-1 rounded-md border transition-colors cursor-pointer ${
                                                     selectedCategory === category
-                                                        ? 'bg-primary/15 text-primary border-primary/40 font-semibold'
+                                                        ? 'bg-primary/15 text-primary border-primary/40 font-medium'
                                                         : 'bg-surface-container-low text-on-surface-variant border-border-subtle hover:text-on-surface'
                                                 }`}
                                             >
@@ -1855,7 +1855,7 @@ export function ProjectDetailSheet({
                                             setIsDraggingFiles(false);
                                         }}
                                         onDrop={handleDropFiles}
-                                        className={`rounded-xl p-5 border border-dashed transition-all cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${
+                                        className={`rounded-xl p-5 border border-dashed transition cursor-pointer text-center flex flex-col items-center justify-center gap-2 ${
                                             isDraggingFiles
                                                 ? 'border-primary bg-primary/10 shadow-xs'
                                                 : 'border-border-glass/70 bg-surface-container-low/70 hover:border-primary/50 hover:bg-surface-container-low'
@@ -1873,7 +1873,7 @@ export function ProjectDetailSheet({
                                             <Upload className="size-4" />
                                         </div>
                                         <div className="space-y-0.5">
-                                            <p className="text-xs font-semibold text-on-surface">
+                                            <p className="text-xs font-medium text-on-surface">
                                                 Clique para selecionar ou arraste os documentos aqui
                                             </p>
                                             <p className="text-[11px] text-on-surface-variant">
@@ -1893,7 +1893,7 @@ export function ProjectDetailSheet({
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="space-y-2.5">
+                                        <div className="space-y-3">
                                             {attachments.map((item) => {
                                                 const isImage = item.type.startsWith('image/');
                                                 const isPdf =
@@ -1904,7 +1904,7 @@ export function ProjectDetailSheet({
                                                 return (
                                                     <div
                                                         key={item.id}
-                                                        className="bg-surface-container-low rounded-xl p-3.5 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
+                                                        className="bg-surface-container-low rounded-xl p-4 border border-border-subtle hover:border-border-glass transition-colors flex items-center justify-between gap-3"
                                                     >
                                                         <div className="flex items-center gap-3 min-w-0 flex-1">
                                                             {isImage && item.url ? (
@@ -1920,16 +1920,16 @@ export function ProjectDetailSheet({
                                                             )}
 
                                                             <div className="min-w-0 flex-1 space-y-1">
-                                                                <p className="text-xs font-semibold text-on-surface truncate" title={item.name}>
+                                                                <p className="text-xs font-medium text-on-surface truncate" title={item.name}>
                                                                     {item.name}
                                                                 </p>
-                                                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-on-surface-variant">
-                                                                    <span className="font-mono px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface border border-border-subtle">
+                                                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
+                                                                    <span className="font-mono px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface border border-border-subtle">
                                                                         {getAttachmentExtension(item.name)}
                                                                     </span>
                                                                     <span className="font-mono">{formatFileSize(item.size)}</span>
                                                                     <span className="text-border-glass">•</span>
-                                                                    <span className="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
+                                                                    <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle font-medium">
                                                                         {item.category}
                                                                     </span>
                                                                     <span className="text-border-glass">•</span>
@@ -1987,7 +1987,7 @@ export function ProjectDetailSheet({
                 </main>
 
                 {/* RODAPÉ FIXO */}
-                <footer className="px-6 sm:px-7 py-3.5 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <footer className="px-6 sm:px-7 py-4 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-xs text-on-surface-variant w-full sm:w-auto justify-between sm:justify-start">
                         <span>
                             Marcos técnicos: <strong className="font-mono text-on-surface">{completedMilestones}/{checklist.length}</strong>
@@ -1996,16 +1996,16 @@ export function ProjectDetailSheet({
                         <span className="font-mono">{computedProgress}% concluído</span>
                     </div>
 
-                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                         <Button
                             type="button"
                             variant="glass"
                             size="sm"
                             onClick={() => setActiveTab('anexos')}
-                            className="h-9 px-3.5 text-xs gap-1.5"
+                            className="h-9 px-4 text-xs gap-1.5"
                         >
                             <Paperclip className="size-3.5" />
-                            <span>Anexar Documento</span>
+                            <span>Anexar documento</span>
                         </Button>
 
                         {nextStatus && onStatusChange ? (
@@ -2014,7 +2014,7 @@ export function ProjectDetailSheet({
                                 variant="sunrise"
                                 size="sm"
                                 onClick={() => onStatusChange(project.id, nextStatus)}
-                                className="flex-1 sm:flex-initial h-9 px-5 text-xs font-bold gap-2"
+                                className="flex-1 sm:flex-initial h-9 px-5 text-xs font-semibold gap-2"
                             >
                                 <span>Avançar para {nextStatus}</span>
                                 <ArrowRight className="size-3.5" />
@@ -2025,9 +2025,9 @@ export function ProjectDetailSheet({
                                 variant="sunrise"
                                 size="sm"
                                 onClick={() => onOpenChange(false)}
-                                className="h-9 px-5 text-xs font-bold"
+                                className="h-9 px-5 text-xs font-semibold"
                             >
-                                Concluir Revisão
+                                Concluir revisão
                             </Button>
                         )}
                     </div>
@@ -2038,7 +2038,7 @@ export function ProjectDetailSheet({
             <Dialog open={Boolean(previewAttachment)} onOpenChange={(isOpen) => !isOpen && setPreviewAttachment(null)}>
                 <DialogContent className="sm:max-w-3xl bg-surface-container-lowest border border-border-glass text-on-surface">
                     <DialogHeader>
-                        <DialogTitle className="text-sm font-semibold flex items-center gap-2 truncate pr-6">
+                        <DialogTitle className="text-sm font-medium flex items-center gap-2 truncate pr-6">
                             {previewAttachment && renderAttachmentIcon(previewAttachment)}
                             <span className="truncate">{previewAttachment?.name}</span>
                         </DialogTitle>
@@ -2070,7 +2070,7 @@ export function ProjectDetailSheet({
             >
                 <DialogContent className="sm:max-w-md bg-surface-container-low border border-border-glass text-on-surface">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-headline font-semibold text-on-surface">
+                        <DialogTitle className="text-base font-headline font-medium text-on-surface">
                             Remover marco técnico?
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant leading-relaxed">
@@ -2111,7 +2111,7 @@ export function ProjectDetailSheet({
             <Dialog open={confirmRestoreDefaults} onOpenChange={setConfirmRestoreDefaults}>
                 <DialogContent className="sm:max-w-md bg-surface-container-low border border-border-glass text-on-surface">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-headline font-semibold text-on-surface">
+                        <DialogTitle className="text-base font-headline font-medium text-on-surface">
                             Restaurar marcos padrão?
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant leading-relaxed">

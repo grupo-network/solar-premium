@@ -374,8 +374,8 @@ export default function MaintenanceIndex({
                             onClick={() => setIsReportSheetOpen(true)}
                             className="gap-1.5"
                         >
-                            <ClipboardCheck className="size-4 text-emerald-400" />
-                            <span className="hidden sm:inline">Novo Laudo</span>
+                            <ClipboardCheck className="size-4" />
+                            <span className="hidden sm:inline">Novo laudo</span>
                         </Button>
 
                         <Button
@@ -384,20 +384,8 @@ export default function MaintenanceIndex({
                             onClick={() => setIsContractSheetOpen(true)}
                             className="gap-1.5"
                         >
-                            <FileText className="size-4 text-primary" />
-                            <span className="hidden sm:inline">Novo Contrato</span>
-                        </Button>
-
-                        <Button
-                            variant="glass"
-                            size="sm"
-                            onClick={() => {
-                                setIsTicketSheetOpen(true);
-                            }}
-                            className="gap-1.5"
-                        >
-                            <AlertTriangle className="size-4 text-warning" />
-                            <span className="hidden sm:inline">Novo Chamado</span>
+                            <FileText className="size-4" />
+                            <span className="hidden sm:inline">Novo contrato</span>
                         </Button>
 
                         <Button
@@ -407,7 +395,7 @@ export default function MaintenanceIndex({
                             className="gap-1.5"
                         >
                             <Plus className="size-4" />
-                            <span>Ação Rápida</span>
+                            <span>Novo chamado</span>
                         </Button>
                     </div>
                 }
@@ -461,14 +449,14 @@ export default function MaintenanceIndex({
                             setActiveTab('tickets');
                             setStatusFilter('todos');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                             activeTab === 'tickets'
-                                ? 'bg-primary text-on-primary shadow-sm'
+                                ? 'bg-surface-container-high text-on-surface'
                                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                         }`}
                     >
                         <AlertTriangle className="size-3.5" />
-                        <span>Chamados Corretivos ({tickets.filter((t) => t.status !== 'resolvido').length})</span>
+                        <span>Chamados corretivos ({tickets.filter((t) => t.status !== 'resolvido').length})</span>
                     </button>
 
                     <button
@@ -477,14 +465,14 @@ export default function MaintenanceIndex({
                             setActiveTab('visits');
                             setStatusFilter('todos');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                             activeTab === 'visits'
-                                ? 'bg-primary text-on-primary shadow-sm'
+                                ? 'bg-surface-container-high text-on-surface'
                                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                         }`}
                     >
                         <CalendarCheck className="size-3.5" />
-                        <span>Agenda Preventiva ({visits.length})</span>
+                        <span>Agenda preventiva ({visits.length})</span>
                     </button>
 
                     <button
@@ -493,9 +481,9 @@ export default function MaintenanceIndex({
                             setActiveTab('contracts');
                             setStatusFilter('todos');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                             activeTab === 'contracts'
-                                ? 'bg-primary text-on-primary shadow-sm'
+                                ? 'bg-surface-container-high text-on-surface'
                                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                         }`}
                     >
@@ -509,14 +497,14 @@ export default function MaintenanceIndex({
                             setActiveTab('reports');
                             setStatusFilter('todos');
                         }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition flex items-center gap-1.5 ${
                             activeTab === 'reports'
-                                ? 'bg-primary text-on-primary shadow-sm'
+                                ? 'bg-surface-container-high text-on-surface'
                                 : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                         }`}
                     >
                         <ClipboardCheck className="size-3.5" />
-                        <span>Laudos Técnicos ({reports.length})</span>
+                        <span>Laudos técnicos ({reports.length})</span>
                     </button>
                 </div>
 
@@ -540,11 +528,11 @@ export default function MaintenanceIndex({
                         <TableHeader>
                             <TableRow className="border-border-subtle hover:bg-transparent">
                                 <TableHead className="w-20 text-xs">ID</TableHead>
-                                <TableHead className="text-xs">Chamado / Resumo</TableHead>
-                                <TableHead className="text-xs">Usina Vinculada</TableHead>
+                                <TableHead className="text-xs">Chamado / resumo</TableHead>
+                                <TableHead className="text-xs">Usina vinculada</TableHead>
                                 <TableHead className="text-xs">Gravidade</TableHead>
                                 <TableHead className="text-xs">Prazo SLA</TableHead>
-                                <TableHead className="text-xs">Técnico Designado</TableHead>
+                                <TableHead className="text-xs">Técnico designado</TableHead>
                                 <TableHead className="text-xs">Status</TableHead>
                                 <TableHead className="text-xs text-right">Ações</TableHead>
                             </TableRow>
@@ -567,7 +555,7 @@ export default function MaintenanceIndex({
                                                 {ticket.ticket_number || `#${ticket.id}`}
                                             </TableCell>
                                             <TableCell className="text-xs">
-                                                <div className="font-semibold text-on-surface">{ticket.title}</div>
+                                                <div className="font-medium text-on-surface">{ticket.title}</div>
                                                 <div className="text-[11px] text-on-surface-variant line-clamp-1">
                                                     {ticket.description}
                                                 </div>
@@ -584,7 +572,7 @@ export default function MaintenanceIndex({
                                                             ? 'sunrise'
                                                             : 'secondary'
                                                     }
-                                                    className="capitalize text-[10px]"
+                                                    className="capitalize text-[11px]"
                                                 >
                                                     {ticket.priority}
                                                 </Badge>
@@ -631,13 +619,13 @@ export default function MaintenanceIndex({
                                                         variant="emerald"
                                                         size="sm"
                                                         onClick={() => setTicketToResolve(ticket)}
-                                                        className="h-7 text-xs px-2.5 gap-1"
+                                                        className="h-7 text-xs px-3 gap-1"
                                                     >
                                                         <CheckCircle2 className="size-3.5" />
                                                         <span>Concluir</span>
                                                     </Button>
                                                 ) : (
-                                                    <span className="text-[11px] text-emerald-400 font-medium flex items-center justify-end gap-1">
+                                                    <span className="text-[11px] text-tertiary font-medium flex items-center justify-end gap-1">
                                                         <CheckCircle2 className="size-3.5" />
                                                         Encerrado
                                                     </span>
@@ -659,11 +647,11 @@ export default function MaintenanceIndex({
                         <TableHeader>
                             <TableRow className="border-border-subtle hover:bg-transparent">
                                 <TableHead className="w-16 text-xs">ID</TableHead>
-                                <TableHead className="text-xs">Data Programada</TableHead>
-                                <TableHead className="text-xs">Usina Alvo</TableHead>
-                                <TableHead className="text-xs">Tipo de Visita</TableHead>
-                                <TableHead className="text-xs">Técnico Responsável</TableHead>
-                                <TableHead className="text-xs">Status da Agenda</TableHead>
+                                <TableHead className="text-xs">Data programada</TableHead>
+                                <TableHead className="text-xs">Usina alvo</TableHead>
+                                <TableHead className="text-xs">Tipo de visita</TableHead>
+                                <TableHead className="text-xs">Técnico responsável</TableHead>
+                                <TableHead className="text-xs">Status da agenda</TableHead>
                                 <TableHead className="text-xs">Notas</TableHead>
                                 <TableHead className="text-xs text-right">Ação</TableHead>
                             </TableRow>
@@ -678,15 +666,15 @@ export default function MaintenanceIndex({
                             ) : (
                                 filteredVisits.map((visit) => (
                                     <TableRow key={visit.id} className="border-border-subtle hover:bg-surface-container/50">
-                                        <TableCell className="text-xs font-mono text-primary">#{visit.id}</TableCell>
-                                        <TableCell className="text-xs font-semibold text-on-surface">
+                                        <TableCell className="text-xs font-mono text-on-surface-variant">#{visit.id}</TableCell>
+                                        <TableCell className="text-xs font-medium text-on-surface">
                                             {new Date(visit.scheduled_date + 'T00:00:00').toLocaleDateString('pt-BR')}
                                         </TableCell>
                                         <TableCell className="text-xs text-on-surface">
                                             {visit.project?.code} — {visit.project?.client_name}
                                         </TableCell>
                                         <TableCell className="text-xs capitalize">
-                                            <Badge variant={visit.type === 'preventiva' ? 'secondary' : 'sunrise'} className="text-[10px]">
+                                            <Badge variant={visit.type === 'preventiva' ? 'secondary' : 'sunrise'} className="text-[11px]">
                                                 {visit.type}
                                             </Badge>
                                         </TableCell>
@@ -736,7 +724,7 @@ export default function MaintenanceIndex({
                                                 </Button>
                                             )}
                                             {visit.status === 'realizada' && (
-                                                <span className="text-[11px] text-emerald-400 font-medium">Executada</span>
+                                                <span className="text-[11px] text-tertiary font-medium">Executada</span>
                                             )}
                                         </TableCell>
                                     </TableRow>
@@ -754,10 +742,10 @@ export default function MaintenanceIndex({
                         <TableHeader>
                             <TableRow className="border-border-subtle hover:bg-transparent">
                                 <TableHead className="w-28 text-xs">Contrato</TableHead>
-                                <TableHead className="text-xs">Usina / Cliente</TableHead>
+                                <TableHead className="text-xs">Usina / cliente</TableHead>
                                 <TableHead className="text-xs">Periodicidade</TableHead>
-                                <TableHead className="text-xs">Valor Recorrente</TableHead>
-                                <TableHead className="text-xs">Início da Vigência</TableHead>
+                                <TableHead className="text-xs">Valor recorrente</TableHead>
+                                <TableHead className="text-xs">Início da vigência</TableHead>
                                 <TableHead className="text-xs">Renovação</TableHead>
                                 <TableHead className="text-xs">Status</TableHead>
                             </TableRow>
@@ -779,17 +767,17 @@ export default function MaintenanceIndex({
                                                 {contract.contract_number}
                                             </TableCell>
                                             <TableCell className="text-xs">
-                                                <div className="font-semibold text-on-surface">{contract.client_name}</div>
+                                                <div className="font-medium text-on-surface">{contract.client_name}</div>
                                                 <div className="text-[11px] text-on-surface-variant">
                                                     {contract.project?.code} — {contract.project?.client_name}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="text-xs capitalize text-on-surface">
-                                                <Badge variant="secondary" className="text-[10px]">
+                                                <Badge variant="secondary" className="text-[11px]">
                                                     {contract.periodicity}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-xs font-semibold text-on-surface">
+                                            <TableCell className="text-xs font-medium text-on-surface">
                                                 {Number(contract.recurring_value).toLocaleString('pt-BR', {
                                                     style: 'currency',
                                                     currency: 'BRL',
@@ -804,8 +792,8 @@ export default function MaintenanceIndex({
                                                         {new Date(contract.renewal_date + 'T00:00:00').toLocaleDateString('pt-BR')}
                                                     </span>
                                                     {isRenewalNear && (
-                                                        <Badge variant="warning" className="text-[9px] px-1 py-0 font-medium">
-                                                            Renovação Próxima
+                                                        <Badge variant="warning" className="text-[11px] px-1 py-0 font-medium">
+                                                            Renovação próxima
                                                         </Badge>
                                                     )}
                                                 </div>
@@ -829,11 +817,11 @@ export default function MaintenanceIndex({
                         <TableHeader>
                             <TableRow className="border-border-subtle hover:bg-transparent">
                                 <TableHead className="w-16 text-xs">ID</TableHead>
-                                <TableHead className="text-xs">Data da Visita</TableHead>
-                                <TableHead className="text-xs">Usina Inspecionada</TableHead>
-                                <TableHead className="text-xs">Técnico Responsável</TableHead>
-                                <TableHead className="text-xs">Medições Voc / Isc / Isolamento</TableHead>
-                                <TableHead className="text-xs">Parecer Conclusivo</TableHead>
+                                <TableHead className="text-xs">Data da visita</TableHead>
+                                <TableHead className="text-xs">Usina inspecionada</TableHead>
+                                <TableHead className="text-xs">Técnico responsável</TableHead>
+                                <TableHead className="text-xs">Medições voc / isc / isolamento</TableHead>
+                                <TableHead className="text-xs">Parecer conclusivo</TableHead>
                                 <TableHead className="text-xs">Status</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -847,7 +835,7 @@ export default function MaintenanceIndex({
                             ) : (
                                 reports.map((report) => (
                                     <TableRow key={report.id} className="border-border-subtle hover:bg-surface-container/50">
-                                        <TableCell className="text-xs font-mono text-primary">#{report.id}</TableCell>
+                                        <TableCell className="text-xs font-mono text-on-surface-variant">#{report.id}</TableCell>
                                         <TableCell className="text-xs font-medium text-on-surface">
                                             {new Date(report.visit_date + 'T00:00:00').toLocaleDateString('pt-BR')}
                                         </TableCell>
@@ -904,9 +892,9 @@ export default function MaintenanceIndex({
             <Dialog open={!!ticketToResolve} onOpenChange={(open) => !open && setTicketToResolve(null)}>
                 <DialogContent className="sm:max-w-md bg-surface-container-high border-border-subtle text-on-surface">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-on-surface flex items-center gap-2">
-                            <CheckCircle2 className="size-4 text-emerald-400" />
-                            <span>Encerrar Chamado {ticketToResolve?.ticket_number}</span>
+                        <DialogTitle className="text-base font-semibold text-on-surface flex items-center gap-2">
+                            <CheckCircle2 className="size-4 text-tertiary" />
+                            <span>Encerrar chamado {ticketToResolve?.ticket_number}</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant">
                             Informe o parecer técnico de resolução para registrar no histórico da usina.
@@ -914,16 +902,16 @@ export default function MaintenanceIndex({
                     </DialogHeader>
 
                     <div className="space-y-3 py-3">
-                        <div className="p-2.5 rounded-lg bg-surface-container-low border border-border-subtle text-xs">
-                            <div className="font-semibold text-on-surface">{ticketToResolve?.title}</div>
+                        <div className="p-3 rounded-lg bg-surface-container-low border border-border-subtle text-xs">
+                            <div className="font-medium text-on-surface">{ticketToResolve?.title}</div>
                             <div className="text-on-surface-variant text-[11px] mt-0.5">
                                 {ticketToResolve?.project?.client_name}
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-on-surface-variant">
-                                Parecer Técnico de Resolução *
+                            <label className="text-xs font-medium text-on-surface-variant">
+                                Parecer técnico de resolução *
                             </label>
                             <textarea
                                 value={resolutionNotes}

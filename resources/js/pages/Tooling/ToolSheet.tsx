@@ -134,9 +134,9 @@ export function ToolSheet({
                     <div className="space-y-4 flex-1">
                         {/* ID numérico único do sistema */}
                         <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
-                            <span className="text-on-surface-variant">ID Numérico do Sistema</span>
+                            <span className="text-on-surface-variant">ID numérico do sistema</span>
                             {toolToEdit?.id ? (
-                                <span className="font-mono font-bold text-primary-container">
+                                <span className="font-mono font-semibold text-primary-container">
                                     #{toolToEdit.id}
                                 </span>
                             ) : (
@@ -148,8 +148,8 @@ export function ToolSheet({
 
                         {/* Nome da Ferramenta */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="toolName" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Nome / Identificação <span className="text-warning">*</span>
+                            <Label htmlFor="toolName" className="text-xs font-medium text-on-surface-variant ">
+                                Nome / identificação <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="toolName"
@@ -164,7 +164,7 @@ export function ToolSheet({
                         {/* Categoria e Número de Série */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="toolCategory" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                <Label htmlFor="toolCategory" className="text-xs font-medium text-on-surface-variant ">
                                     Categoria <span className="text-warning">*</span>
                                 </Label>
                                 <select
@@ -182,8 +182,8 @@ export function ToolSheet({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="serialNumber" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Nº de Série (Opcional)
+                                <Label htmlFor="serialNumber" className="text-xs font-medium text-on-surface-variant ">
+                                    Nº de série (opcional)
                                 </Label>
                                 <Input
                                     id="serialNumber"
@@ -198,8 +198,8 @@ export function ToolSheet({
                         {/* Status (quando editando) */}
                         {toolToEdit && (
                             <div className="space-y-1.5">
-                                <Label htmlFor="toolStatus" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Estado Operacional
+                                <Label htmlFor="toolStatus" className="text-xs font-medium text-on-surface-variant ">
+                                    Estado operacional
                                 </Label>
                                 <select
                                     id="toolStatus"
@@ -222,8 +222,8 @@ export function ToolSheet({
 
                         {/* Observações / Descrição Técnica */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Observações do Ativo
+                            <Label htmlFor="notes" className="text-xs font-medium text-on-surface-variant ">
+                                Observações do ativo
                             </Label>
                             <textarea
                                 id="notes"

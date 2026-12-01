@@ -17,12 +17,12 @@ import {
     Phone,
     Shield,
     Lock,
-    Sparkles,
     Check,
     ShieldCheck,
     Eye,
     EyeOff,
     LayoutGrid,
+    KeyRound,
 } from 'lucide-react';
 
 export interface AdminUser {
@@ -256,15 +256,15 @@ export function UserSheet({
                 {/* Cabeçalho */}
                 <SheetHeader className="p-6 pb-4 bg-surface-container-lowest border-b border-border-subtle shrink-0 pr-12">
                     <div className="flex items-center gap-2 mb-1.5">
-                        <span className="font-mono text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded border border-primary/20 flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-semibold text-primary bg-primary/10 px-3 py-1 rounded border border-primary/20 flex items-center gap-1.5">
                             <ShieldCheck className="size-3.5" />
-                            <span>SUPER ADMIN • GOVERNANÇA</span>
+                            <span>Super admin · governança</span>
                         </span>
-                        <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-border-subtle">
                             {isEditing ? 'Edição de Usuário' : 'Novo Cadastro'}
                         </span>
                     </div>
-                    <SheetTitle className="text-2xl font-headline font-semibold text-on-surface tracking-tight">
+                    <SheetTitle className="text-2xl font-headline font-medium text-on-surface tracking-tight">
                         {isEditing ? `Editar Usuário: ${userToEdit?.name}` : 'Provisionar Novo Usuário'}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-on-surface-variant">
@@ -279,15 +279,15 @@ export function UserSheet({
                     <div className="flex-1 overflow-y-auto p-6 space-y-5 scrollbar-thin">
                         {/* Seção 1: Dados Pessoais & Contato */}
                         <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                            <div className="flex items-center gap-2 text-primary font-semibold text-xs border-b border-border-subtle pb-2.5">
+                            <div className="flex items-center gap-2 text-primary font-medium text-xs border-b border-border-subtle pb-3">
                                 <User className="size-4" />
-                                <span>Identificação do Colaborador</span>
+                                <span>Identificação do colaborador</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label htmlFor="user-name" className="text-xs font-medium text-on-surface">
-                                        Nome Completo *
+                                        Nome completo *
                                     </Label>
                                     <Input
                                         id="user-name"
@@ -295,7 +295,7 @@ export function UserSheet({
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         placeholder="Ex: Carlos Eduardo Silveira"
-                                        className="h-9.5 text-xs bg-surface-container-high"
+                                        className="h-10 text-xs bg-surface-container-high"
                                     />
                                     {errors.name && <span className="text-[11px] text-destructive">{errors.name}</span>}
                                 </div>
@@ -303,7 +303,7 @@ export function UserSheet({
                                 <div className="space-y-1.5">
                                     <Label htmlFor="user-email" className="text-xs font-medium text-on-surface flex items-center gap-1.5">
                                         <Mail className="size-3 text-secondary" />
-                                        <span>E-mail Corporativo *</span>
+                                        <span>E-mail corporativo *</span>
                                     </Label>
                                     <Input
                                         id="user-email"
@@ -312,7 +312,7 @@ export function UserSheet({
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="carlos@solarpremium.com.br"
-                                        className="h-9.5 text-xs bg-surface-container-high"
+                                        className="h-10 text-xs bg-surface-container-high"
                                     />
                                     {errors.email && <span className="text-[11px] text-destructive">{errors.email}</span>}
                                 </div>
@@ -327,7 +327,7 @@ export function UserSheet({
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
                                         placeholder="(11) 98765-4321"
-                                        className="h-9.5 text-xs bg-surface-container-high font-mono"
+                                        className="h-10 text-xs bg-surface-container-high font-mono"
                                     />
                                     {errors.phone && <span className="text-[11px] text-destructive">{errors.phone}</span>}
                                 </div>
@@ -336,17 +336,17 @@ export function UserSheet({
 
                         {/* Seção 2: Perfis de Acesso com Checkboxes */}
                         <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
-                                <div className="flex items-center gap-2 text-secondary font-semibold text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+                                <div className="flex items-center gap-2 text-secondary font-medium text-xs">
                                     <Shield className="size-4" />
-                                    <span>Perfis de Acesso *</span>
+                                    <span>Perfis de acesso *</span>
                                 </div>
                                 <span className="text-[11px] font-mono text-on-surface-variant">
                                     {selectedRoles.length} selecionado(s)
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {availableRoles.map((roleOpt) => {
                                     const isSelected = selectedRoles.includes(roleOpt.value);
                                     const checkboxId = `role-checkbox-${roleOpt.value}`;
@@ -355,7 +355,7 @@ export function UserSheet({
                                         <label
                                             key={roleOpt.value}
                                             htmlFor={checkboxId}
-                                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+                                            className={`p-3 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
                                                 isSelected
                                                     ? 'bg-surface-container-high border-primary/50 shadow-xs ring-1 ring-primary/30'
                                                     : 'bg-surface-container-low border-border-subtle hover:border-border-glass hover:bg-surface-container'
@@ -371,13 +371,13 @@ export function UserSheet({
                                             />
                                             <div className="min-w-0 flex-1">
                                                 <span
-                                                    className={`text-xs font-semibold block ${
+                                                    className={`text-xs font-medium block ${
                                                         isSelected ? 'text-primary' : 'text-on-surface'
                                                     }`}
                                                 >
                                                     {roleOpt.label}
                                                 </span>
-                                                <p className="text-[10px] text-on-surface-variant mt-1 leading-snug">
+                                                <p className="text-[11px] text-on-surface-variant mt-1 leading-snug">
                                                     {roleOpt.description}
                                                 </p>
                                             </div>
@@ -394,10 +394,10 @@ export function UserSheet({
 
                         {/* Seção 3: Módulos com Acesso Liberado */}
                         <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5">
-                                <div className="flex items-center gap-2 text-primary font-semibold text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+                                <div className="flex items-center gap-2 text-primary font-medium text-xs">
                                     <LayoutGrid className="size-4" />
-                                    <span>Módulos com Acesso Liberado</span>
+                                    <span>Módulos com acesso liberado</span>
                                 </div>
                                 <div className="flex items-center gap-2 text-[11px]">
                                     <span className="font-mono text-on-surface-variant">
@@ -432,7 +432,7 @@ export function UserSheet({
                                 </p>
                             )}
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {availableModules.map((mod) => {
                                     const isChecked = isSuperAdminSelected || selectedModules.includes(mod.value);
                                     const checkboxId = `module-checkbox-${mod.value}`;
@@ -441,7 +441,7 @@ export function UserSheet({
                                         <label
                                             key={mod.value}
                                             htmlFor={checkboxId}
-                                            className={`p-3 rounded-xl border transition-all flex items-start gap-3 ${
+                                            className={`p-3 rounded-xl border transition flex items-start gap-3 ${
                                                 isSuperAdminSelected
                                                     ? 'cursor-not-allowed opacity-80'
                                                     : 'cursor-pointer'
@@ -463,17 +463,17 @@ export function UserSheet({
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <span
-                                                        className={`text-xs font-semibold truncate ${
+                                                        className={`text-xs font-medium truncate ${
                                                             isChecked ? 'text-on-surface' : 'text-on-surface-variant'
                                                         }`}
                                                     >
                                                         {mod.label}
                                                     </span>
-                                                    <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant border border-border-subtle/60 shrink-0">
+                                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant border border-border-subtle/60 shrink-0">
                                                         {mod.sector}
                                                     </span>
                                                 </div>
-                                                <p className="text-[10px] text-on-surface-variant mt-1 leading-snug">
+                                                <p className="text-[11px] text-on-surface-variant mt-1 leading-snug">
                                                     {mod.description}
                                                 </p>
                                             </div>
@@ -490,8 +490,8 @@ export function UserSheet({
 
                         {/* Seção 3: Credencial de Acesso (Senha) */}
                         <div className="bg-surface-container rounded-2xl p-5 border border-border-subtle space-y-4 shadow-xs">
-                            <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                                <div className="flex items-center gap-2 text-on-surface font-semibold text-xs">
+                            <div className="flex items-center justify-between border-b border-border-subtle pb-3">
+                                <div className="flex items-center gap-2 text-on-surface font-medium text-xs">
                                     <Lock className="size-4 text-tertiary" />
                                     <span>{isEditing ? 'Redefinir Senha (Opcional)' : 'Senha Inicial de Acesso *'}</span>
                                 </div>
@@ -500,10 +500,10 @@ export function UserSheet({
                                     variant="glass"
                                     size="sm"
                                     onClick={generateRandomPassword}
-                                    className="h-7 text-[11px] gap-1.5 text-primary hover:text-white"
+                                    className="h-7 text-xs gap-1.5"
                                 >
-                                    <Sparkles className="size-3 text-primary" />
-                                    <span>Gerar Senha Segura</span>
+                                    <KeyRound className="size-3.5" />
+                                    <span>Gerar senha</span>
                                 </Button>
                             </div>
 
@@ -520,7 +520,7 @@ export function UserSheet({
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder={isEditing ? 'Manter senha atual' : 'Defina uma senha forte'}
-                                        className="h-9.5 text-xs bg-surface-container-high pr-10 font-mono"
+                                        className="h-10 text-xs bg-surface-container-high pr-10 font-mono"
                                     />
                                     <button
                                         type="button"
@@ -538,7 +538,7 @@ export function UserSheet({
                         {/* Seção 4: Status Operacional */}
                         <div className="bg-surface-container rounded-2xl p-4.5 border border-border-subtle flex items-center justify-between text-xs">
                             <div>
-                                <span className="font-semibold text-on-surface block">Status do Usuário</span>
+                                <span className="font-medium text-on-surface block">Status do usuário</span>
                                 <span className="text-on-surface-variant text-[11px] block mt-0.5">
                                     Usuários inativos são bloqueados no login imediatamente.
                                 </span>
@@ -546,9 +546,9 @@ export function UserSheet({
                             <button
                                 type="button"
                                 onClick={() => setIsActive(!isActive)}
-                                className={`px-3 py-1.5 rounded-xl font-semibold text-xs border transition-all cursor-pointer ${
+                                className={`px-3 py-1.5 rounded-xl font-medium text-xs border transition cursor-pointer ${
                                     isActive
-                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                        ? 'bg-tertiary/10 text-tertiary border-tertiary/25'
                                         : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                                 }`}
                             >
@@ -573,7 +573,7 @@ export function UserSheet({
                             type="submit"
                             variant="sunrise"
                             size="sm"
-                            className="h-9 text-xs px-5 gap-1.5 shadow-sm font-semibold"
+                            className="h-9 text-xs px-5 gap-1.5 shadow-sm font-medium"
                             disabled={processing}
                         >
                             <Check className="size-3.5" />

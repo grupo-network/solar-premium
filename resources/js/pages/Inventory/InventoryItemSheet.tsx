@@ -358,12 +358,12 @@ export function InventoryItemSheet({
                     <div className="space-y-4 flex-1">
                         {/* Imagem / Thumbnail do Insumo */}
                         <div className="space-y-2">
-                            <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Foto do Insumo
+                            <Label className="text-xs font-medium text-on-surface-variant ">
+                                Foto do insumo
                             </Label>
 
                             {isWebcamOpen ? (
-                                <div className="rounded-xl border border-primary-container/50 bg-surface-container-low overflow-hidden space-y-2.5 p-3">
+                                <div className="rounded-xl border border-primary-container/50 bg-surface-container-low overflow-hidden space-y-3 p-3">
                                     <div className="relative aspect-square max-h-64 mx-auto rounded-lg overflow-hidden bg-black border border-border-subtle">
                                         <video
                                             ref={videoRef}
@@ -382,7 +382,7 @@ export function InventoryItemSheet({
                                             className="gap-1.5"
                                         >
                                             <Camera className="w-4 h-4" />
-                                            <span>Capturar Foto</span>
+                                            <span>Capturar foto</span>
                                         </Button>
                                         <Button
                                             type="button"
@@ -404,7 +404,7 @@ export function InventoryItemSheet({
                                     }}
                                     onDragLeave={() => setIsDragging(false)}
                                     onDrop={handleDrop}
-                                    className={`p-3 rounded-xl border transition-colors flex items-center gap-3.5 ${
+                                    className={`p-3 rounded-xl border transition-colors flex items-center gap-4 ${
                                         isDragging
                                             ? 'border-primary-container bg-primary-container/10'
                                             : 'border-border-subtle/70 bg-surface-container-low'
@@ -429,7 +429,7 @@ export function InventoryItemSheet({
                                         <div className="flex flex-wrap items-center gap-2">
                                             {/* Botão Tirar Foto: no celular abre câmera traseira nativa direto; no desktop abre webcam */}
                                             {isMobile ? (
-                                                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90 transition-colors">
+                                                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium shadow-xs hover:bg-primary/90 transition-colors">
                                                     <Camera className="w-3.5 h-3.5" />
                                                     <span>{activePreviewUrl ? 'Nova foto' : 'Tirar foto'}</span>
                                                     <input
@@ -447,7 +447,7 @@ export function InventoryItemSheet({
                                                         type="button"
                                                         onClick={handleStartDesktopCamera}
                                                         disabled={webcamStarting || optimizingImage}
-                                                        className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-60"
+                                                        className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-60"
                                                     >
                                                         {webcamStarting ? (
                                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -470,7 +470,7 @@ export function InventoryItemSheet({
                                             {/* Botão Galeria / Arquivo (sem capture, permite escolher foto já salva) */}
                                             <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-on-surface hover:border-primary-container/60 hover:text-primary-container transition-colors">
                                                 <Upload className="w-3.5 h-3.5" />
-                                                <span>Galeria / Arquivo</span>
+                                                <span>Galeria / arquivo</span>
                                                 <input
                                                     ref={fileInputRef}
                                                     type="file"
@@ -486,7 +486,7 @@ export function InventoryItemSheet({
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={handleRemoveImage}
-                                                    className="h-8 px-2.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                                                    className="h-8 px-3 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
                                                 >
                                                     <Trash2 className="w-3.5 h-3.5" />
                                                     Remover
@@ -508,8 +508,8 @@ export function InventoryItemSheet({
 
                         {/* Descrição Detalhada */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="item-desc" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Descrição Detalhada <span className="text-warning">*</span>
+                            <Label htmlFor="item-desc" className="text-xs font-medium text-on-surface-variant ">
+                                Descrição detalhada <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 ref={descriptionInputRef}
@@ -525,7 +525,7 @@ export function InventoryItemSheet({
                         {/* Categoria e Unidade de Medida */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="item-cat" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
+                                <Label htmlFor="item-cat" className="text-xs font-medium text-on-surface-variant ">
                                     Categoria <span className="text-warning">*</span>
                                 </Label>
                                 <select
@@ -543,8 +543,8 @@ export function InventoryItemSheet({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="item-unit" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Unidade de Medida <span className="text-warning">*</span>
+                                <Label htmlFor="item-unit" className="text-xs font-medium text-on-surface-variant ">
+                                    Unidade de medida <span className="text-warning">*</span>
                                 </Label>
                                 <select
                                     id="item-unit"
@@ -564,8 +564,8 @@ export function InventoryItemSheet({
                         {/* Estoque Mínimo e Custo Médio */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="item-min" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Estoque Mínimo
+                                <Label htmlFor="item-min" className="text-xs font-medium text-on-surface-variant ">
+                                    Estoque mínimo
                                 </Label>
                                 <Input
                                     id="item-min"
@@ -583,8 +583,8 @@ export function InventoryItemSheet({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="item-cost" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                    Custo Médio Unitário (R$)
+                                <Label htmlFor="item-cost" className="text-xs font-medium text-on-surface-variant ">
+                                    Custo médio unitário (R$)
                                 </Label>
                                 <Input
                                     id="item-cost"
@@ -601,8 +601,8 @@ export function InventoryItemSheet({
 
                         {/* Observações / Especificações */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="item-notes" className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                                Observações / Especificações
+                            <Label htmlFor="item-notes" className="text-xs font-medium text-on-surface-variant ">
+                                Observações / especificações
                             </Label>
                             <textarea
                                 id="item-notes"

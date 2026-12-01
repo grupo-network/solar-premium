@@ -106,7 +106,7 @@ export function ToolReturnModal({
                                 <RotateCcw className="w-4 h-4" />
                             </div>
                             <DialogTitle className="font-headline text-lg text-on-surface">
-                                Baixa de Devolução no Balcão
+                                Baixa de devolução no balcão
                             </DialogTitle>
                         </div>
                         <DialogDescription className="text-on-surface-variant text-xs font-sans">
@@ -124,17 +124,17 @@ export function ToolReturnModal({
                     {/* Resumo do Ativo */}
                     <div className="p-3 rounded-lg bg-surface-container-low border border-border-subtle/60 space-y-1">
                         <div className="flex items-center justify-between">
-                            <span className="font-mono text-xs font-semibold text-primary-container">
+                            <span className="font-mono text-xs font-medium text-primary-container">
                                 #{tool.id}
                             </span>
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-[11px]">
                                 {tool.category}
                             </Badge>
                         </div>
                         <p className="text-sm font-medium text-on-surface">{tool.name}</p>
                         {tool.current_term_number && (
                             <p className="text-[11px] text-on-surface-variant">
-                                Termo Atual: <span className="font-mono font-semibold text-secondary">{tool.current_term_number}</span>
+                                Termo atual: <span className="font-mono font-medium text-secondary">{tool.current_term_number}</span>
                                 {tool.current_holder_name && ` (${tool.current_holder_name})`}
                             </p>
                         )}
@@ -142,31 +142,31 @@ export function ToolReturnModal({
 
                     {/* Triagem do Estado de Retorno */}
                     <div className="space-y-2">
-                        <Label className="text-xs uppercase font-semibold text-on-surface-variant tracking-wider">
-                            Estado Físico na Devolução <span className="text-warning">*</span>
+                        <Label className="text-xs font-medium text-on-surface-variant ">
+                            Estado físico na devolução <span className="text-warning">*</span>
                         </Label>
 
                         <div className="grid grid-cols-2 gap-3">
                             <div
                                 onClick={() => setStatus('returned_intact')}
-                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col items-center text-center gap-2 ${
+                                className={`p-4 rounded-xl border cursor-pointer transition flex flex-col items-center text-center gap-2 ${
                                     status === 'returned_intact'
                                         ? 'bg-secondary/15 border-secondary text-secondary shadow-sm'
                                         : 'bg-surface-container-high/40 border-border-subtle/40 text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
-                                <ShieldCheck className="w-6 h-6 text-emerald-400" />
+                                <ShieldCheck className="w-6 h-6 text-tertiary" />
                                 <div>
-                                    <div className="text-xs font-semibold text-on-surface">Íntegro / Operacional</div>
-                                    <div className="text-[10px] text-on-surface-variant">
-                                        Retorna imediatamente para Disponível
+                                    <div className="text-xs font-medium text-on-surface">Íntegro / operacional</div>
+                                    <div className="text-[11px] text-on-surface-variant">
+                                        Retorna imediatamente para disponível
                                     </div>
                                 </div>
                             </div>
 
                             <div
                                 onClick={() => setStatus('returned_damaged')}
-                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col items-center text-center gap-2 ${
+                                className={`p-4 rounded-xl border cursor-pointer transition flex flex-col items-center text-center gap-2 ${
                                     status === 'returned_damaged'
                                         ? 'bg-destructive/15 border-destructive text-destructive shadow-sm'
                                         : 'bg-surface-container-high/40 border-border-subtle/40 text-on-surface-variant hover:text-on-surface'
@@ -174,8 +174,8 @@ export function ToolReturnModal({
                             >
                                 <AlertTriangle className="w-6 h-6 text-warning" />
                                 <div>
-                                    <div className="text-xs font-semibold text-on-surface">Avariado / Danificado</div>
-                                    <div className="text-[10px] text-on-surface-variant">
+                                    <div className="text-xs font-medium text-on-surface">Avariado / danificado</div>
+                                    <div className="text-[11px] text-on-surface-variant">
                                         Transfere para Em Manutenção
                                     </div>
                                 </div>
@@ -186,9 +186,9 @@ export function ToolReturnModal({
                     {/* Campo de Danos (obrigatório se avariado) */}
                     {status === 'returned_damaged' && (
                         <div className="space-y-1.5 animate-in fade-in-50 duration-200">
-                            <Label htmlFor="damageNotes" className="text-xs uppercase font-semibold text-destructive tracking-wider flex items-center gap-1">
+                            <Label htmlFor="damageNotes" className="text-xs font-medium text-destructive flex items-center gap-1">
                                 <AlertTriangle className="w-3.5 h-3.5" />
-                                Relatório de Avaria / Danos <span className="text-destructive">*</span>
+                                Relatório de avaria / danos <span className="text-destructive">*</span>
                             </Label>
                             <textarea
                                 id="damageNotes"
@@ -196,7 +196,7 @@ export function ToolReturnModal({
                                 placeholder="Descreva os danos observados (ex: cabo partido, display quebrado, mordente gasto)..."
                                 value={damageNotes}
                                 onChange={(e) => setDamageNotes(e.target.value)}
-                                className="w-full rounded-md bg-surface-container-high border border-destructive/40 text-on-surface text-xs p-2.5 focus:outline-none focus:ring-1 focus:ring-destructive resize-none"
+                                className="w-full rounded-md bg-surface-container-high border border-destructive/40 text-on-surface text-xs p-3 focus:outline-none focus:ring-1 focus:ring-destructive resize-none"
                                 required
                             />
                         </div>

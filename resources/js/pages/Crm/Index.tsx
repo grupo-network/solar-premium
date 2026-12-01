@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { ViewSwitcher, type ViewMode } from '@/components/ui/view-switcher';
+import { formatCompactBRL, formatDecimal } from '@/lib/format';
 import { OpportunityFolderCard } from './OpportunityFolderCard';
 import {
     Table,
@@ -37,22 +38,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
     Sun,
-    Zap,
-    ArrowUpRight,
-    TrendingUp,
     Search,
-    Building2,
     Plus,
-    ChevronRight,
     ChevronDown,
     Filter,
-    Sparkles,
-    CheckCircle2,
-    XCircle,
-    UserCheck,
-    Briefcase,
-    Calendar,
-    Phone,
     AlertCircle,
     Archive,
     ArchiveRestore,
@@ -99,8 +88,8 @@ const CRM_STAGES: CrmStageConfig[] = [
         id: 'Visita Técnica',
         title: 'Visita Técnica',
         subtitle: 'Vistoria e medição',
-        dotColor: 'bg-sky-400',
-        glowClass: 'shadow-[0_0_8px_#38bdf8]',
+        dotColor: 'bg-on-surface-variant',
+        glowClass: '',
         probability: 40,
     },
     {
@@ -108,7 +97,7 @@ const CRM_STAGES: CrmStageConfig[] = [
         title: 'Proposta Enviada',
         subtitle: 'Simulações A/B/C',
         dotColor: 'bg-warning',
-        glowClass: 'shadow-[0_0_8px_#ffb596]',
+        glowClass: '',
         probability: 60,
     },
     {
@@ -116,15 +105,15 @@ const CRM_STAGES: CrmStageConfig[] = [
         title: 'Negociação',
         subtitle: 'Condições e fechamento',
         dotColor: 'bg-primary',
-        glowClass: 'shadow-[0_0_8px_#ff6400]',
+        glowClass: '',
         probability: 80,
     },
     {
         id: 'Contrato Assinado',
         title: 'Contrato Assinado',
         subtitle: 'Convertido em Usina',
-        dotColor: 'bg-emerald-400',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
+        dotColor: 'bg-tertiary',
+        glowClass: '',
         probability: 100,
     },
     {
@@ -457,13 +446,13 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
 
         const conversionRate =
             nonArchived.length > 0
-                ? ((closed.length / nonArchived.length) * 100).toFixed(1)
-                : '0.0';
+                ? formatDecimal((closed.length / nonArchived.length) * 100, 1)
+                : formatDecimal(0, 1);
 
         const highPriorityCount = active.filter((o) => o.estimated_kwp >= 75.0).length;
 
         return {
-            totalKwp: totalKwpInNegotiation.toFixed(1),
+            totalKwp: formatDecimal(totalKwpInNegotiation, 1),
             pipelineValue: pipelineValue,
             conversionRate: `${conversionRate}%`,
             closedCount: closed.length,
@@ -729,13 +718,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
     };
 
     const formatCompactCurrency = (value: number) => {
-        if (value >= 1000000) {
-            return `R$ ${(value / 1000000).toFixed(1)}M`;
-        }
-        if (value >= 1000) {
-            return `R$ ${(value / 1000).toFixed(0)}k`;
-        }
-        return `R$ ${value.toFixed(0)}`;
+        return formatCompactBRL(value);
     };
 
     return (
@@ -752,65 +735,56 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                             className="h-8 px-3 text-xs gap-1.5 shadow-sm"
                         >
                             <Plus className="size-3.5" />
-                            <span>Nova Oportunidade</span>
+                            <span>Nova oportunidade</span>
                         </Button>
                     </div>
                 }
             />
 
             {/* Faixa de KPIs Executivos do Pipeline Comercial */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
                 <InsightCard
-                    label="POTÊNCIA EM NEGOCIAÇÃO"
-                    tag="DIMENSÃO"
+                    label="Potência em negociação"
                     value={metrics.totalKwp}
                     valueSuffix="kWp"
-                    footerLabel="Carteira ativa:"
-                    badgeText="+18.5% ciclo"
-                    badgeIcon={TrendingUp}
+                    footerLabel="Soma das oportunidades ativas"
                 />
 
                 <InsightCard
-                    label="PIPELINE COMERCIAL"
-                    tag="EST. TURNKEY"
+                    label="Pipeline comercial"
+                    tag="Est. turnkey"
                     value={formatCompactCurrency(metrics.pipelineValue).replace(/^R\$\s*/, '')}
                     valuePrefix="R$"
-                    footerLabel="Em negociação:"
-                    badgeText="+14.2%"
-                    badgeIcon={TrendingUp}
+                    footerLabel="Valor estimado em negociação"
                 />
 
                 <InsightCard
-                    label="TAXA DE CONVERSÃO"
-                    tag="FUNIL"
+                    label="Taxa de conversão"
                     value={metrics.conversionRate}
-                    footerLabel="Assinados / Total:"
+                    footerLabel="Contratos assinados"
                     badgeText={`${metrics.closedCount} de ${metrics.totalCount}`}
-                    badgeIcon={ArrowUpRight}
                 />
 
                 <InsightCard
-                    label="OPORTUNIDADES ATIVAS"
-                    tag="QUALIFICAÇÃO"
+                    label="Oportunidades ativas"
                     value={metrics.activeCount}
-                    footerLabel="Acima de 75 kWp:"
-                    badgeText={`${metrics.highPriorityCount} alta potência`}
-                    badgeIcon={Zap}
+                    footerLabel="Acima de 75 kWp"
+                    badgeText={`${metrics.highPriorityCount}`}
                 />
             </div>
 
             {/* Barra de Filtros Rápidos e Alternador de Visão */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-surface-container-low rounded-xl p-2.5 border border-border-subtle shrink-0 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-surface-container-low rounded-xl p-3 border border-border-subtle shrink-0 shadow-xs">
                 {/* Input de Busca */}
                 <div className="relative w-full sm:flex-1 sm:max-w-sm flex items-center bg-surface-container rounded-lg px-3 py-1 border border-border-subtle">
                     <Search className="size-3.5 text-on-surface-variant mr-2 shrink-0" />
                     <input
-                        placeholder="Buscar oportunidade, cliente, cidade..."
+                        placeholder="Buscar oportunidade"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="bg-transparent border-none outline-none text-xs text-on-surface placeholder:text-on-surface-variant/60 w-full"
                     />
-                    <span className="text-[10px] font-mono text-on-surface-variant bg-surface-container-high px-1 py-0.2 rounded">
+                    <span className="text-[11px] font-mono text-on-surface-variant bg-surface-container-high px-1 py-0.5 rounded">
                         /
                     </span>
                 </div>
@@ -840,7 +814,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                 : selectedListFilters[0]
                                             : `${selectedListFilters.length} filtros`}
                                     </span>
-                                    <span className="px-1.5 py-0.2 rounded-full bg-surface-container-high font-mono text-[10px] text-on-surface-variant">
+                                    <span className="px-1.5 py-0.5 rounded-full bg-surface-container-high font-mono text-[11px] text-on-surface-variant">
                                         {filteredOpportunities.length}
                                     </span>
                                     <ChevronDown className="size-3.5 opacity-70 shrink-0" />
@@ -848,7 +822,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
-                                    <span>Etapas e Status</span>
+                                    <span>Etapas e status</span>
                                     {selectedListFilters.length > 0 && (
                                         <button
                                             type="button"
@@ -948,11 +922,11 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                         onScroll={handleMainScroll}
                         className="overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                        <div className="flex gap-3.5 min-w-[1850px] 2xl:min-w-0 items-start">
+                        <div className="flex gap-4 min-w-[1850px] 2xl:min-w-0 items-start">
                             {CRM_STAGES.map((col) => {
                                 const stageOps = filteredOpportunities.filter((o) => o.stage === col.id);
                                 const stageValue = stageOps.reduce((acc, o) => acc + o.estimated_value, 0);
-                                const stagePower = stageOps.reduce((acc, o) => acc + o.estimated_kwp, 0).toFixed(1);
+                                const stagePower = formatDecimal(stageOps.reduce((acc, o) => acc + o.estimated_kwp, 0), 1);
                                 const isDropTarget = dragOverStage === col.id;
 
                                 return (
@@ -971,7 +945,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                 handleStageTransition(opId, col.id);
                                             }
                                         }}
-                                        className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] max-w-[350px] shadow-xs transition-all duration-150 overflow-hidden ${
+                                        className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] max-w-[350px] shadow-xs transition duration-150 overflow-hidden ${
                                             isDropTarget
                                                 ? 'border-primary shadow-md bg-surface-container-high/40 ring-1 ring-primary/40'
                                                 : 'border-border-subtle'
@@ -984,29 +958,29 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                     <span
                                                         className={`size-2 rounded-full shrink-0 ${col.dotColor} ${col.glowClass || ''} ${
                                                             col.id === 'Proposta Enviada' || col.id === 'Negociação'
-                                                                ? 'animate-pulse'
+                                                                ? ''
                                                                 : ''
                                                         }`}
                                                     />
-                                                    <span className="text-xs font-semibold text-on-surface truncate">
+                                                    <span className="text-xs font-medium text-on-surface truncate">
                                                         {col.title}
                                                     </span>
                                                 </div>
-                                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-bold border border-border-subtle">
+                                                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
                                                     {stageOps.length}
                                                 </span>
                                             </div>
 
                                             <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
-                                                <span className="truncate text-[10px] text-on-surface-variant/70">{col.subtitle}</span>
-                                                <span className="font-mono text-[10px] text-on-surface/70 font-semibold shrink-0">
+                                                <span className="truncate text-[11px] text-on-surface-variant/70">{col.subtitle}</span>
+                                                <span className="font-mono text-[11px] text-on-surface/70 font-medium shrink-0">
                                                     {formatCompactCurrency(stageValue)} • {stagePower} kWp
                                                 </span>
                                             </div>
                                         </div>
 
                                         {/* Área ROLÁVEL interna dos Cards (altura fixa, cards rolam internamente) */}
-                                        <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 scrollbar-thin">
+                                        <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin">
                                             {stageOps.length === 0 ? (
                                                 <div className="h-28 flex items-center justify-center text-xs text-on-surface-variant/40 border border-dashed border-border-subtle rounded-lg font-light">
                                                     <span>Sem oportunidades nesta etapa</span>
@@ -1057,13 +1031,13 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="min-w-[130px]">Código & Cliente</TableHead>
+                                <TableHead className="min-w-[130px]">Código & cliente</TableHead>
                                 <TableHead className="min-w-[120px]">Localização</TableHead>
-                                <TableHead className="min-w-[130px]">Consumo Médio</TableHead>
+                                <TableHead className="min-w-[130px]">Consumo médio</TableHead>
                                 <TableHead className="min-w-[110px]">Potência (kWp)</TableHead>
-                                <TableHead className="min-w-[130px]">Valor Estimado</TableHead>
+                                <TableHead className="min-w-[130px]">Valor estimado</TableHead>
                                 <TableHead className="min-w-[120px]">Origem</TableHead>
-                                <TableHead className="min-w-[140px]">Etapa do Funil</TableHead>
+                                <TableHead className="min-w-[140px]">Etapa do funil</TableHead>
                                 <TableHead className="min-w-[130px]">Consultor</TableHead>
                                 <TableHead className="text-right min-w-[130px]">Ações</TableHead>
                             </TableRow>
@@ -1087,12 +1061,12 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         }`}
                                     >
                                         <TableCell>
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="font-mono font-bold text-primary text-xs">
+                                            <div className="flex flex-col items-start gap-1">
+                                                <span className="font-mono font-medium text-on-surface text-xs whitespace-nowrap">
                                                     {op.code}
                                                 </span>
                                                 {op.is_archived && (
-                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning-container text-on-warning-container border border-warning-border">
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-warning-container text-on-warning-container border border-warning-border">
                                                         <Archive className="size-2.5" />
                                                         Arquivada
                                                     </span>
@@ -1108,14 +1082,14 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         <TableCell className="font-mono text-on-surface text-xs">
                                             {op.consumption_kwh > 0 ? `${op.consumption_kwh.toLocaleString('pt-BR')} kWh/mês` : '—'}
                                         </TableCell>
-                                        <TableCell className="font-mono font-semibold text-on-surface/85 text-xs">
-                                            {op.estimated_kwp > 0 ? `${op.estimated_kwp.toFixed(1)} kWp` : '—'}
+                                        <TableCell className="font-mono font-medium text-on-surface/85 text-xs">
+                                            {op.estimated_kwp > 0 ? `${formatDecimal(op.estimated_kwp, 1)} kWp` : '—'}
                                         </TableCell>
-                                        <TableCell className="font-mono text-on-surface font-semibold text-xs">
+                                        <TableCell className="font-mono text-on-surface font-medium text-xs">
                                             {op.estimated_value > 0 ? formatCurrency(op.estimated_value) : '—'}
                                         </TableCell>
                                         <TableCell>
-                                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
+                                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-surface-container text-on-surface-variant border border-border-subtle">
                                                 {op.lead_source}
                                             </span>
                                         </TableCell>
@@ -1162,7 +1136,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                         );
                                                     }}
                                                     trigger={
-                                                        <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-white h-7">
+                                                        <Button variant="glass" size="sm" className="gap-1 text-xs text-primary hover:text-on-surface h-7">
                                                             <Sun className="size-3 text-primary" />
                                                             <span>Proposta</span>
                                                         </Button>
@@ -1190,14 +1164,13 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
             >
                 <DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto bg-surface-container-high border-border-glass text-on-surface">
                     <DialogHeader>
-                        <div className="flex items-center gap-2 text-primary">
-                            <Sparkles className="size-5 shrink-0" />
+                        <div className="flex items-center gap-2">
                             <DialogTitle id="new-opportunity-dialog-title" className="font-headline text-lg">
-                                Nova Oportunidade Comercial
+                                Nova oportunidade
                             </DialogTitle>
                         </div>
                         <DialogDescription className="text-xs text-on-surface-variant">
-                            Campos com <span className="text-primary font-semibold">*</span> são obrigatórios. Os demais podem ficar em branco para preenchimento posterior.
+                            Campos com <span className="text-primary font-medium">*</span> são obrigatórios. Os demais podem ficar em branco para preenchimento posterior.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -1216,7 +1189,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                 {/* Nome da Oportunidade* */}
                                 <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="clientName" className="text-on-surface text-xs font-medium">
-                                        Nome da Oportunidade <span className="text-primary" aria-hidden="true">*</span>
+                                        Nome da oportunidade <span className="text-primary" aria-hidden="true">*</span>
                                     </Label>
                                     <Input
                                         ref={newClientNameRef}
@@ -1392,7 +1365,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                             onBlur={() => markBlur('state')}
                                             aria-invalid={showError('state') ? 'true' : 'false'}
                                             aria-describedby={showError('state') ? 'state-error' : undefined}
-                                            className={`h-9 text-xs bg-surface-container-low font-mono uppercase text-center ${showError('state') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
+                                            className={`h-9 text-xs bg-surface-container-low font-mono text-center ${showError('state') ? 'border-destructive focus-visible:ring-destructive/30' : ''}`}
                                         />
                                         <datalist id="crm-uf-options">
                                             {['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'].map((uf) => (
@@ -1476,7 +1449,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         Obs
                                     </Label>
                                     <span id="notes-hint" className="text-[11px] text-on-surface-variant">
-                                        Será exibido em Notas & Observações Internas da Negociação. Digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para criar listas automáticas.
+                                        Será exibido em notas & observações internas da negociação. Digite <code className="font-mono text-on-surface/80">1. </code> ou <code className="font-mono text-on-surface/80">- </code> para criar listas automáticas.
                                     </span>
                                     <RichTextEditor
                                         id="newOpportunityNotes"
@@ -1501,7 +1474,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         Cancelar
                                     </Button>
                                     <Button type="submit" variant="sunrise">
-                                        Criar Oportunidade
+                                        Criar oportunidade
                                     </Button>
                                 </DialogFooter>
                             </form>

@@ -101,7 +101,7 @@ function StringListEditor({
     return (
         <div className="bg-surface-container-low rounded-xl p-4 border border-border-subtle space-y-3">
             <div>
-                <h3 className="text-xs font-semibold text-on-surface">{title}</h3>
+                <h3 className="text-xs font-medium text-on-surface">{title}</h3>
                 <p className="text-[11px] text-on-surface-variant mt-0.5">{description}</p>
             </div>
 
@@ -124,7 +124,7 @@ function StringListEditor({
                     size="sm"
                     onClick={handleAdd}
                     disabled={!draft.trim()}
-                    className="h-8 px-2.5 text-xs gap-1 shrink-0"
+                    className="h-8 px-3 text-xs gap-1 shrink-0"
                 >
                     <Plus className="size-3.5" />
                     <span>Adicionar</span>
@@ -140,7 +140,7 @@ function StringListEditor({
                     {items.map((item, idx) => (
                         <div
                             key={`${item}-${idx}`}
-                            className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-surface-container-lowest border border-border-subtle text-xs text-on-surface"
+                            className="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-lg bg-surface-container-lowest border border-border-subtle text-xs text-on-surface"
                         >
                             <span>{item}</span>
                             <button
@@ -491,8 +491,8 @@ export function ProjectSettingsSheet({
                 side="right"
                 className="w-full sm:max-w-2xl lg:max-w-3xl h-full flex flex-col p-0 gap-0 overflow-hidden bg-surface-container-lowest border-l border-border-glass text-on-surface shadow-2xl"
             >
-                <SheetHeader className="px-6 pt-5 pb-4 bg-gradient-to-b from-surface-container-low to-surface-container-lowest border-b border-border-subtle shrink-0 pr-14">
-                    <div className="flex items-center gap-2.5">
+                <SheetHeader className="px-6 pt-5 pb-4 bg-surface-container-low border-b border-border-subtle shrink-0 pr-14">
+                    <div className="flex items-center gap-3">
                         <div className="size-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0">
                             <Settings className="size-4" />
                         </div>
@@ -523,9 +523,9 @@ export function ProjectSettingsSheet({
                                     key={tab.id}
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`flex-1 min-w-max flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                                    className={`flex-1 min-w-max flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap ${
                                         isActive
-                                            ? 'bg-surface-container text-primary font-semibold border border-primary/30 shadow-xs'
+                                            ? 'bg-surface-container text-primary font-medium border border-primary/30 shadow-xs'
                                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 border border-transparent'
                                     }`}
                                 >
@@ -553,8 +553,8 @@ export function ProjectSettingsSheet({
                         <div className="space-y-4">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
-                                    <h3 className="text-sm font-semibold text-on-surface">
-                                        Colunas do Quadro ({columns.length})
+                                    <h3 className="text-sm font-medium text-on-surface">
+                                        Colunas do quadro ({columns.length})
                                     </h3>
                                     <p className="text-xs text-on-surface-variant">
                                         Defina ordem, nome, subtítulo e cor de cada etapa. Ao renomear, as usinas da coluna acompanham automaticamente.
@@ -569,13 +569,13 @@ export function ProjectSettingsSheet({
                                     className="h-8 px-3 text-xs gap-1.5 shrink-0"
                                 >
                                     <Plus className="size-3.5" />
-                                    <span>Nova Coluna</span>
+                                    <span>Nova coluna</span>
                                 </Button>
                             </div>
 
                             {deletedColumnsWithProjects.length > 0 && (
-                                <div className="p-3.5 rounded-xl bg-warning-container border border-warning-border space-y-2.5 text-xs">
-                                    <div className="flex items-center gap-2 text-on-warning-container font-semibold">
+                                <div className="p-4 rounded-xl bg-warning-container border border-warning-border space-y-3 text-xs">
+                                    <div className="flex items-center gap-2 text-on-warning-container font-medium">
                                         <AlertTriangle className="size-4 shrink-0 text-warning" />
                                         <span>Mover usinas de colunas removidas</span>
                                     </div>
@@ -604,7 +604,7 @@ export function ProjectSettingsSheet({
                                                             [deletedTitle]: e.target.value,
                                                         }))
                                                     }
-                                                    className="h-8 rounded-lg bg-surface-container border border-border-subtle px-2.5 text-xs text-on-surface"
+                                                    className="h-8 rounded-lg bg-surface-container border border-border-subtle px-3 text-xs text-on-surface"
                                                 >
                                                     {columns.map((col) => (
                                                         <option key={col.uid} value={col.title}>
@@ -676,10 +676,10 @@ export function ProjectSettingsSheet({
                                                 </div>
                                             </div>
 
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 <div className="space-y-1">
-                                                    <Label className="text-[10px] font-mono uppercase text-on-surface-variant">
-                                                        Nome da Coluna *
+                                                    <Label className="text-[11px] font-mono text-on-surface-variant">
+                                                        Nome da coluna *
                                                     </Label>
                                                     <Input
                                                         value={col.title}
@@ -693,7 +693,7 @@ export function ProjectSettingsSheet({
                                                     />
                                                 </div>
                                                 <div className="space-y-1">
-                                                    <Label className="text-[10px] font-mono uppercase text-on-surface-variant">
+                                                    <Label className="text-[11px] font-mono text-on-surface-variant">
                                                         Subtítulo
                                                     </Label>
                                                     <Input
@@ -710,8 +710,8 @@ export function ProjectSettingsSheet({
                                             </div>
 
                                             <div className="space-y-1.5">
-                                                <Label className="text-[10px] font-mono uppercase text-on-surface-variant block">
-                                                    Cor do Indicador
+                                                <Label className="text-[11px] font-mono text-on-surface-variant block">
+                                                    Cor do indicador
                                                 </Label>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     {KANBAN_COLOR_LIST.map((colorOpt) => {
@@ -728,10 +728,10 @@ export function ProjectSettingsSheet({
                                                                         color: colorOpt.key as KanbanColumnColorKey,
                                                                     })
                                                                 }
-                                                                className={`size-6 rounded-full flex items-center justify-center transition-all cursor-pointer border ${
+                                                                className={`size-6 rounded-full flex items-center justify-center transition cursor-pointer border ${
                                                                     selected
                                                                         ? 'border-primary ring-2 ring-primary/40 scale-110 bg-surface-container-high'
-                                                                        : 'border-border-subtle hover:scale-105 bg-surface-container-lowest'
+                                                                        : 'border-border-subtle  bg-surface-container-lowest'
                                                                 }`}
                                                             >
                                                                 <span
@@ -753,17 +753,17 @@ export function ProjectSettingsSheet({
                     {activeTab === 'checklist' && (
                         <div className="space-y-4">
                             <div>
-                                <h3 className="text-sm font-semibold text-on-surface">
-                                    Marcos Técnicos Padrão ({checklist.length})
+                                <h3 className="text-sm font-medium text-on-surface">
+                                    Marcos técnicos padrão ({checklist.length})
                                 </h3>
                                 <p className="text-xs text-on-surface-variant mt-0.5">
                                     Todos os novos projetos cadastrados receberão esta lista de marcos <strong>desmarcados</strong>. Dentro de cada usina você também poderá adicionar, editar ou remover marcos livremente.
                                 </p>
                             </div>
 
-                            <div className="bg-surface-container-low rounded-xl p-3.5 border border-border-subtle space-y-2">
-                                <Label className="text-[10px] font-mono uppercase text-on-surface-variant">
-                                    Adicionar Novo Marco Padrão
+                            <div className="bg-surface-container-low rounded-xl p-4 border border-border-subtle space-y-2">
+                                <Label className="text-[11px] font-mono text-on-surface-variant">
+                                    Adicionar novo marco padrão
                                 </Label>
                                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                                     <Input
@@ -886,7 +886,7 @@ export function ProjectSettingsSheet({
 
                     {/* ABA 3: LISTAS & OPÇÕES */}
                     {activeTab === 'lists' && (
-                        <div className="space-y-3.5">
+                        <div className="space-y-4">
                             <StringListEditor
                                 title="Etapas de Homologação"
                                 description="Opções disponíveis no seletor 'Etapa na Distribuidora' dentro dos detalhes da usina."
@@ -936,8 +936,8 @@ export function ProjectSettingsSheet({
                     {activeTab === 'card' && (
                         <div className="space-y-4">
                             <div>
-                                <h3 className="text-sm font-semibold text-on-surface">
-                                    Informações Visíveis no Card do Kanban
+                                <h3 className="text-sm font-medium text-on-surface">
+                                    Informações visíveis no card do Kanban
                                 </h3>
                                 <p className="text-xs text-on-surface-variant mt-0.5">
                                     Escolha quais campos aparecem nos cartões do quadro para manter a visão mais limpa ou mais detalhada.
@@ -957,10 +957,10 @@ export function ProjectSettingsSheet({
                                                     [item.key]: !prev[item.key],
                                                 }))
                                             }
-                                            className="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container-low border border-border-subtle hover:border-border-glass transition-colors cursor-pointer"
+                                            className="w-full text-left flex items-center justify-between gap-3 p-4 rounded-xl bg-surface-container-low border border-border-subtle hover:border-border-glass transition-colors cursor-pointer"
                                         >
                                             <div className="min-w-0">
-                                                <div className="text-xs font-semibold text-on-surface">
+                                                <div className="text-xs font-medium text-on-surface">
                                                     {item.label}
                                                 </div>
                                                 <div className="text-[11px] text-on-surface-variant mt-0.5">
@@ -985,13 +985,13 @@ export function ProjectSettingsSheet({
                 </div>
 
                 {/* Rodapé fixo */}
-                <footer className="px-6 py-3.5 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-wrap items-center justify-between gap-2">
+                <footer className="px-6 py-4 border-t border-border-subtle bg-surface-container-lowest shrink-0 flex flex-wrap items-center justify-between gap-2">
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={handleRestoreDefaults}
-                        className="h-8 px-2.5 text-xs text-on-surface-variant hover:text-on-surface gap-1.5"
+                        className="h-8 px-3 text-xs text-on-surface-variant hover:text-on-surface gap-1.5"
                     >
                         <RotateCcw className="size-3.5" />
                         <span>Restaurar padrões</span>
@@ -1014,7 +1014,7 @@ export function ProjectSettingsSheet({
                             size="sm"
                             onClick={handleSave}
                             disabled={isSaving}
-                            className="h-8 px-4 text-xs font-semibold gap-1.5"
+                            className="h-8 px-4 text-xs font-medium gap-1.5"
                         >
                             {isSaving ? (
                                 <>
@@ -1024,7 +1024,7 @@ export function ProjectSettingsSheet({
                             ) : (
                                 <>
                                     <Check className="size-3.5" />
-                                    <span>Salvar Configurações</span>
+                                    <span>Salvar configurações</span>
                                 </>
                             )}
                         </Button>

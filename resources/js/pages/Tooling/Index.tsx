@@ -11,10 +11,6 @@ import { ToolSheet, type ToolFormData } from './ToolSheet';
 import { ResponsibilityTermSheet, type ResponsibilityTermFormData } from './ResponsibilityTermSheet';
 import { ToolReturnModal } from './ToolReturnModal';
 import {
-    Wrench,
-    ShieldCheck,
-    HardHat,
-    AlertTriangle,
     Plus,
     FileText,
 } from 'lucide-react';
@@ -293,7 +289,7 @@ export default function ToolingIndex({
                     title="Ferramentaria & Custódia"
                     description="Controle de ferramentas técnicas, emissão de termos com impressão de PDF e devoluções."
                     actions={
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-3">
                             <Button
                                 variant="glass"
                                 size="sm"
@@ -304,7 +300,7 @@ export default function ToolingIndex({
                                 className="gap-1.5"
                             >
                                 <Plus className="w-4 h-4" />
-                                <span>Nova Ferramenta</span>
+                                <span>Nova ferramenta</span>
                             </Button>
 
                             <Button
@@ -317,53 +313,41 @@ export default function ToolingIndex({
                                 className="gap-1.5"
                             >
                                 <FileText className="w-4 h-4" />
-                                <span>Novo Termo de Retirada</span>
+                                <span>Novo termo de retirada</span>
                             </Button>
                         </div>
                     }
                 />
 
                 {/* Faixa Executiva de KPIs */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <InsightCard
-                        label="FERRAMENTAS TOTAIS"
-                        tag="ATIVOS"
+                        label="Ferramentas totais"
                         value={kpis.total}
-                        footerLabel="Ferramentas registradas:"
-                        badgeText="Inventário"
-                        badgeIcon={Wrench}
+                        footerLabel="Ferramentas cadastradas"
                     />
 
                     <InsightCard
-                        label="DISPONÍVEIS NO GALPÃO"
-                        tag="ALMOXARIFADO"
+                        label="Disponíveis no galpão"
                         value={kpis.available}
-                        footerLabel="Prontas para retirada:"
-                        badgeText="Liberadas"
-                        badgeIcon={ShieldCheck}
+                        footerLabel="Prontas para retirada"
                     />
 
                     <InsightCard
-                        label="EM CAMPO / OBRAS"
-                        tag="CUSTÓDIA"
+                        label="Em campo / obras"
                         value={kpis.inField}
-                        footerLabel="Sob responsabilidade:"
-                        badgeText="Com termo"
-                        badgeIcon={HardHat}
+                        footerLabel="Com termo de responsabilidade"
                     />
 
                     <InsightCard
-                        label="EM MANUTENÇÃO"
-                        tag="TRIAGEM"
+                        label="Em manutenção"
                         value={kpis.maintenance}
                         accentDot={kpis.maintenance > 0}
                         footerLabel={
                             kpis.maintenance > 0
-                                ? 'Avariadas / conserto:'
-                                : 'Estado:'
+                                ? 'Avariadas ou em conserto'
+                                : 'Nenhuma em conserto'
                         }
-                        badgeText={kpis.maintenance > 0 ? 'Atenção' : 'Normal'}
-                        badgeIcon={AlertTriangle}
                     />
                 </div>
 

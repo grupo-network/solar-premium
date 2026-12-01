@@ -34,17 +34,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    Zap,
     Search,
     ChevronDown,
     Filter,
-    HardHat,
     Plus,
-    FileCheck,
-    ArrowRight,
     Settings,
 } from 'lucide-react';
-import { SolarPanel } from '@/components/icons/solar-panel';
+import { formatDecimal } from '@/lib/format';
 import {
     DEFAULT_PROJECT_SETTINGS,
     getKanbanColorVisual,
@@ -358,7 +354,7 @@ export function ProjectDataGrid({
         const inEngineering = scopedProjects.filter((p) => p.status === 'Engenharia').length;
         const inConstruction = scopedProjects.filter((p) => p.status === 'Em Obra').length;
 
-        return { total, totalPower: totalPower.toFixed(1), inEngineering, inConstruction };
+        return { total, totalPower: formatDecimal(totalPower, 1), inEngineering, inConstruction };
     }, [scopedProjects]);
 
     const handleStatusTransition = async (projectId: number, newStatusVal: string) => {
@@ -517,53 +513,42 @@ export function ProjectDataGrid({
                         className="h-8 px-3 text-xs gap-1.5 shadow-sm"
                     >
                         <Plus className="size-3.5" />
-                        <span>Novo Projeto</span>
+                        <span>Novo projeto</span>
                     </Button>
                 }
             />
 
             {/* Faixa de KPIs Executivos Compacta */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
                 <InsightCard
-                    label="USINAS ATIVAS"
-                    tag="CARTEIRA"
+                    label="Usinas ativas"
                     value={metrics.total}
-                    footerLabel="Responsável técnico:"
-                    badgeText="100% alocadas"
-                    badgeIcon={SolarPanel}
+                    footerLabel="Usinas no quadro"
                 />
 
                 <InsightCard
-                    label="POTÊNCIA EM CARTEIRA"
-                    tag="NOMINAL DC"
+                    label="Potência em carteira"
+                    tag="Nominal DC"
                     value={metrics.totalPower}
                     valueSuffix="kWp"
-                    footerLabel="Capacidade total:"
-                    badgeText="+50 kWp"
-                    badgeIcon={Zap}
+                    footerLabel="Soma da potência das usinas"
                 />
 
                 <InsightCard
-                    label="EM ENGENHARIA"
-                    tag="PROJETOS"
+                    label="Em engenharia"
                     value={metrics.inEngineering}
-                    footerLabel="Executivo & ART:"
-                    badgeText="No prazo"
-                    badgeIcon={FileCheck}
+                    footerLabel="Projeto executivo e ART"
                 />
 
                 <InsightCard
-                    label="EM CONSTRUÇÃO"
-                    tag="CAMPO"
+                    label="Em construção"
                     value={metrics.inConstruction}
-                    footerLabel="Canteiro de obras:"
-                    badgeText="RDO ativo"
-                    badgeIcon={HardHat}
+                    footerLabel="Usinas em canteiro"
                 />
             </div>
 
             {/* Barra de Filtros e Seleção de Visão Compacta */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-surface-container-low rounded-xl p-2.5 border border-border-subtle shrink-0 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-surface-container-low rounded-xl p-3 border border-border-subtle shrink-0 shadow-xs">
                 {/* Input de Busca */}
                 <div className="relative w-full sm:w-80 flex items-center bg-surface-container rounded-lg px-3 py-1 border border-border-subtle">
                     <Search className="size-3.5 text-on-surface-variant mr-2 shrink-0" />
@@ -573,7 +558,7 @@ export function ProjectDataGrid({
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="bg-transparent border-none outline-none text-xs text-on-surface placeholder:text-on-surface-variant/60 w-full"
                     />
-                    <span className="text-[10px] font-mono text-on-surface-variant bg-surface-container-high px-1 py-0.2 rounded">
+                    <span className="text-[11px] font-mono text-on-surface-variant bg-surface-container-high px-1 py-0.5 rounded">
                         /
                     </span>
                 </div>
@@ -601,7 +586,7 @@ export function ProjectDataGrid({
                                               ? selectedListFilters[0]
                                               : `${selectedListFilters.length} filtros`}
                                     </span>
-                                    <span className="px-1.5 py-0.2 rounded-full bg-surface-container-high font-mono text-[10px] text-on-surface-variant">
+                                    <span className="px-1.5 py-0.5 rounded-full bg-surface-container-high font-mono text-[11px] text-on-surface-variant">
                                         {filteredProjects.length}
                                     </span>
                                     <ChevronDown className="size-3.5 opacity-70 shrink-0" />
@@ -609,7 +594,7 @@ export function ProjectDataGrid({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-60">
                                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
-                                    <span>Etapas da Usina</span>
+                                    <span>Etapas da usina</span>
                                     {selectedListFilters.length > 0 && (
                                         <button
                                             type="button"
@@ -704,12 +689,13 @@ export function ProjectDataGrid({
                         onScroll={handleMainScroll}
                         className="overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                        <div className="flex gap-3.5 min-w-[1220px] xl:min-w-0 items-start">
+                        <div className="flex gap-4 min-w-[1220px] xl:min-w-0 items-start">
                             {kanbanColumns.map((col) => {
                             const stageProjects = filteredProjects.filter((p) => p.status === col.title);
-                            const stagePower = stageProjects
-                                .reduce((acc, p) => acc + (p.power_kwp || 0), 0)
-                                .toFixed(1);
+                            const stagePower = formatDecimal(
+                                stageProjects.reduce((acc, p) => acc + (p.power_kwp || 0), 0),
+                                1,
+                            );
                             const isDropTarget = dragOverColumn === col.title;
                             const visual = getKanbanColorVisual(col.color);
 
@@ -729,7 +715,7 @@ export function ProjectDataGrid({
                                             handleStatusTransition(pId, col.title);
                                         }
                                     }}
-                                    className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] shadow-xs transition-all duration-150 overflow-hidden ${
+                                    className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] shadow-xs transition duration-150 overflow-hidden ${
                                         isDropTarget
                                             ? 'border-primary shadow-md bg-surface-container-high/40 ring-1 ring-primary/40'
                                             : 'border-border-subtle'
@@ -742,31 +728,31 @@ export function ProjectDataGrid({
                                                 <span
                                                     className={`size-2 rounded-full shrink-0 ${visual.dotClass} ${visual.glowClass || ''} ${
                                                         col.color === 'primary' || col.color === 'tertiary'
-                                                            ? 'animate-pulse'
+                                                            ? ''
                                                             : ''
                                                     }`}
                                                 />
-                                                <span className="text-xs font-semibold text-on-surface truncate">
+                                                <span className="text-xs font-medium text-on-surface truncate">
                                                     {col.title}
                                                 </span>
                                             </div>
-                                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-bold border border-border-subtle">
+                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
                                                 {stageProjects.length}
                                             </span>
                                         </div>
 
                                         <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
-                                            <span className="truncate text-[10px] text-on-surface-variant/70">
+                                            <span className="truncate text-[11px] text-on-surface-variant/70">
                                                 {col.subtitle || 'Etapa do fluxo'}
                                             </span>
-                                            <span className="font-mono text-[10px] text-on-surface/70 font-semibold shrink-0">
+                                            <span className="font-mono text-[11px] text-on-surface/70 font-medium shrink-0">
                                                 {stagePower} kWp
                                             </span>
                                         </div>
                                     </div>
 
                                     {/* Área ROLÁVEL interna dos Cards (altura fixa na coluna, o que rola são os cards) */}
-                                    <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 scrollbar-thin">
+                                    <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin">
                                         {stageProjects.length === 0 ? (
                                             <div className="h-28 flex items-center justify-center text-xs text-on-surface-variant/40 border border-dashed border-border-subtle rounded-lg font-light">
                                                 <span>Sem usinas nesta etapa</span>
@@ -830,11 +816,11 @@ export function ProjectDataGrid({
                                 <TableHead className="w-10 text-center">
                                     <span className="sr-only">Seleção</span>
                                 </TableHead>
-                                <TableHead className="min-w-[140px]">Código & Usina</TableHead>
-                                <TableHead className="min-w-[120px]">Unidade Consumidora</TableHead>
+                                <TableHead className="min-w-[140px]">Código & usina</TableHead>
+                                <TableHead className="min-w-[120px]">Unidade consumidora</TableHead>
                                 <TableHead className="min-w-[100px]">Potência (kWp)</TableHead>
-                                <TableHead className="min-w-[150px]">Engenheiro Responsável</TableHead>
-                                <TableHead className="min-w-[130px]">Status Macro</TableHead>
+                                <TableHead className="min-w-[150px]">Engenheiro responsável</TableHead>
+                                <TableHead className="min-w-[130px]">Status macro</TableHead>
                                 <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -861,14 +847,14 @@ export function ProjectDataGrid({
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="font-mono font-semibold text-primary text-xs">
+                                            <div className="font-mono font-medium text-primary text-xs">
                                                 {project.code}
                                             </div>
                                             <div className="font-medium text-on-surface text-xs leading-snug">
                                                 {project.client_name}
                                             </div>
                                             {project.city && (
-                                                <span className="text-[10px] text-on-surface-variant font-light">
+                                                <span className="text-[11px] text-on-surface-variant font-light">
                                                     {project.city}/{project.state}
                                                 </span>
                                             )}
@@ -880,15 +866,15 @@ export function ProjectDataGrid({
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-baseline gap-1">
-                                                <span className="font-semibold text-on-surface text-xs">
+                                                <span className="font-medium text-on-surface text-xs">
                                                     {project.power_kwp}
                                                 </span>
-                                                <span className="text-[10px] text-on-surface-variant font-light">kWp</span>
+                                                <span className="text-[11px] text-on-surface-variant font-light">kWp</span>
                                             </div>
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-1.5">
-                                                <div className="size-5 rounded-full bg-secondary-container text-secondary text-[9px] font-semibold flex items-center justify-center border border-secondary/30">
+                                                <div className="size-5 rounded-full bg-secondary-container text-secondary text-[11px] font-medium flex items-center justify-center border border-secondary/30">
                                                     {getEngineerInitials(project.responsible_engineer?.name)}
                                                 </div>
                                                 <span className="text-xs text-on-surface">
@@ -1019,8 +1005,8 @@ export function ProjectDataGrid({
             >
                 <DialogContent className="max-w-md bg-surface-container-low border-border-subtle">
                     <DialogHeader>
-                        <DialogTitle className="text-base font-headline font-semibold text-on-surface">
-                            Cadastrar Nova Usina Fotovoltaica
+                        <DialogTitle className="text-base font-headline font-medium text-on-surface">
+                            Cadastrar nova usina fotovoltaica
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant">
                             Insira os dados técnicos iniciais para inclusão no fluxo de execução Kanban.
@@ -1030,7 +1016,7 @@ export function ProjectDataGrid({
                     <div className="space-y-3 my-2">
                         <div>
                             <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                Nome do Cliente ou Usina *
+                                Nome do cliente ou usina *
                             </label>
                             <Input
                                 placeholder="Ex: Cerâmica São Bento"
@@ -1041,7 +1027,7 @@ export function ProjectDataGrid({
 
                         <div>
                             <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                Engenheiro Responsável
+                                Engenheiro responsável
                             </label>
                             <Input
                                 placeholder="Ex: Eng. Carlos Eduardo"
@@ -1050,10 +1036,10 @@ export function ProjectDataGrid({
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                    Código (Opcional)
+                                    Código (opcional)
                                 </label>
                                 <Input
                                     placeholder="Ex: USI-0009"
@@ -1076,7 +1062,7 @@ export function ProjectDataGrid({
 
                         <div>
                             <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                Unidade Consumidora (UC)
+                                Unidade consumidora (UC)
                             </label>
                             <Input
                                 placeholder="Ex: UC-99112233"
@@ -1085,7 +1071,7 @@ export function ProjectDataGrid({
                             />
                         </div>
 
-                        <div className="grid grid-cols-12 gap-2.5">
+                        <div className="grid grid-cols-12 gap-3">
                             <div className="col-span-8">
                                 <label className="text-xs font-medium text-on-surface-variant block mb-1">
                                     Cidade
@@ -1103,7 +1089,7 @@ export function ProjectDataGrid({
                                 <select
                                     value={newState}
                                     onChange={(e) => setNewState(e.target.value)}
-                                    className="w-full h-9 bg-surface-container rounded-md px-2.5 text-xs font-mono font-semibold text-on-surface border border-border-subtle focus:outline-none focus:ring-1 focus:ring-primary-container"
+                                    className="w-full h-9 bg-surface-container rounded-md px-3 text-xs font-mono font-medium text-on-surface border border-border-subtle focus:outline-none focus:ring-1 focus:ring-primary-container"
                                 >
                                     {BRAZIL_STATES.map((uf) => (
                                         <option key={uf} value={uf}>
@@ -1116,7 +1102,7 @@ export function ProjectDataGrid({
 
                         <div>
                             <label className="text-xs font-medium text-on-surface-variant block mb-1">
-                                Etapa Inicial
+                                Etapa inicial
                             </label>
                             <select
                                 value={newStatus}
@@ -1146,7 +1132,7 @@ export function ProjectDataGrid({
                             onClick={handleCreateProject}
                             disabled={!newClient}
                         >
-                            Salvar Projeto
+                            Salvar projeto
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -285,7 +285,7 @@ export function InventoryImportModal({
                         </div>
                         <div className="min-w-0">
                             <DialogTitle className="font-headline text-lg text-on-surface">
-                                Importação de Insumos em Lote
+                                Importação de insumos em lote
                             </DialogTitle>
                             <DialogDescription className="text-xs text-on-surface-variant">
                                 Carregue uma planilha CSV com os insumos (incluindo opcionalmente as colunas <code className="font-mono text-primary-container">notes</code> para observações e <code className="font-mono text-primary-container">image_url</code> para o link da foto).
@@ -308,7 +308,7 @@ export function InventoryImportModal({
                     <div className="space-y-4 py-2 min-w-0">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <label className="text-xs font-medium text-on-surface-variant">
-                                Arquivo de Planilha (.CSV)
+                                Arquivo de planilha (.CSV)
                             </label>
                             <div className="flex flex-wrap items-center gap-2">
                                 <a
@@ -317,11 +317,11 @@ export function InventoryImportModal({
                                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container-lowest border border-border-subtle text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
                                 >
                                     <Download className="w-3.5 h-3.5" />
-                                    Baixar Modelo (.CSV)
+                                    Baixar modelo (.CSV)
                                 </a>
                                 <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-surface-container border border-border-subtle text-xs font-medium text-primary-container hover:bg-surface-container-high transition-colors">
                                     <Upload className="w-3.5 h-3.5" />
-                                    Escolher Arquivo
+                                    Escolher arquivo
                                     <input
                                         type="file"
                                         accept=".csv,text/csv,text/plain"
@@ -366,14 +366,14 @@ export function InventoryImportModal({
                             onClick={() => parseCsvText(rawText)}
                             className="w-full"
                         >
-                            Processar e Pré-Visualizar Linhas
+                            Processar e Pré-Visualizar linhas
                         </Button>
                     </div>
                 ) : (
                     <div className="space-y-3 py-2 min-w-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs p-3 rounded-lg bg-surface-container-lowest border border-border-subtle">
                             <span className="text-on-surface-variant">
-                                Total Identificado: <strong className="text-on-surface">{parsedRows.length} linhas</strong>
+                                Total identificado: <strong className="text-on-surface">{parsedRows.length} linhas</strong>
                                 {hasImagesToProcess && (
                                     <span className="ml-2 text-primary-container">
                                         · {validRows.filter((r) => Boolean(r.image_url)).length} com link de imagem
@@ -381,7 +381,7 @@ export function InventoryImportModal({
                                 )}
                             </span>
                             <div className="flex items-center gap-3">
-                                <span className="text-emerald-400 flex items-center gap-1">
+                                <span className="text-tertiary flex items-center gap-1">
                                     <CheckCircle2 className="w-3.5 h-3.5" /> {validRows.length} válidos
                                 </span>
                                 {parsedRows.some((r) => !r.isValid) && (
@@ -405,8 +405,8 @@ export function InventoryImportModal({
                                         <TableHead className="h-9 px-3 text-on-surface-variant">Descrição</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant">Categoria</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-center">Unid</TableHead>
-                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Saldo Atual</TableHead>
-                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Est. Mín</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Saldo atual</TableHead>
+                                        <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Est. mín</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-right whitespace-nowrap">Custo (R$)</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant">Observações</TableHead>
                                         <TableHead className="h-9 px-3 text-on-surface-variant text-center">Status</TableHead>
@@ -436,32 +436,32 @@ export function InventoryImportModal({
                                                     </span>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 max-w-[200px] truncate" title={row.description}>
+                                            <TableCell className="px-3 py-3 max-w-[200px] truncate" title={row.description}>
                                                 {row.description || '-'}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-on-surface-variant">
+                                            <TableCell className="px-3 py-3 text-on-surface-variant">
                                                 {row.category}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-center font-mono uppercase">
+                                            <TableCell className="px-3 py-3 text-center font-mono ">
                                                 {row.unit}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-right font-mono font-semibold text-emerald-400 whitespace-nowrap">
+                                            <TableCell className="px-3 py-3 text-right font-mono font-medium text-tertiary whitespace-nowrap">
                                                 {row.current_quantity}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
+                                            <TableCell className="px-3 py-3 text-right font-mono whitespace-nowrap">
                                                 {row.minimum_quantity}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-right font-mono whitespace-nowrap">
+                                            <TableCell className="px-3 py-3 text-right font-mono whitespace-nowrap">
                                                 {row.average_unit_cost.toFixed(2)}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 max-w-[180px] truncate text-on-surface-variant" title={row.notes || ''}>
+                                            <TableCell className="px-3 py-3 max-w-[180px] truncate text-on-surface-variant" title={row.notes || ''}>
                                                 {row.notes || '—'}
                                             </TableCell>
-                                            <TableCell className="px-3 py-2.5 text-center whitespace-nowrap">
+                                            <TableCell className="px-3 py-3 text-center whitespace-nowrap">
                                                 {row.isValid ? (
-                                                    <span className="text-[10px] text-emerald-400 font-semibold">OK</span>
+                                                    <span className="text-[11px] text-tertiary font-medium">OK</span>
                                                 ) : (
-                                                    <span className="text-[10px] text-destructive font-semibold">
+                                                    <span className="text-[11px] text-destructive font-medium">
                                                         {row.error}
                                                     </span>
                                                 )}
@@ -483,7 +483,7 @@ export function InventoryImportModal({
                             onClick={() => setHasParsed(false)}
                             disabled={loading}
                         >
-                            Voltar ao Editor
+                            Voltar ao editor
                         </Button>
                     ) : (
                         <div className="hidden sm:block" />

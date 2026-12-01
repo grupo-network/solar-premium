@@ -17,9 +17,6 @@ import {
     type InventoryImportBatchRow,
 } from './InventoryImportModal';
 import {
-    Boxes,
-    AlertTriangle,
-    Coins,
     Plus,
     ArrowUpRight,
     FileSpreadsheet,
@@ -324,8 +321,8 @@ export default function InventoryIndex({
                             onClick={() => setIsImportModalOpen(true)}
                             className="gap-1.5"
                         >
-                            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                            <span className="hidden sm:inline">Importar Planilha</span>
+                            <FileSpreadsheet className="w-4 h-4 text-tertiary" />
+                            <span className="hidden sm:inline">Importar planilha</span>
                         </Button>
 
                         <Button
@@ -338,7 +335,7 @@ export default function InventoryIndex({
                             className="gap-1.5"
                         >
                             <ArrowUpRight className="w-4 h-4 text-warning" />
-                            <span className="hidden sm:inline">Registrar Movimentação</span>
+                            <span className="hidden sm:inline">Registrar movimentação</span>
                         </Button>
 
                         <Button
@@ -351,7 +348,7 @@ export default function InventoryIndex({
                             className="gap-1.5"
                         >
                             <Plus className="w-4 h-4" />
-                            <span>Novo Insumo</span>
+                            <span>Novo insumo</span>
                         </Button>
                     </div>
                 }
@@ -364,7 +361,7 @@ export default function InventoryIndex({
                     className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
                         importNotice.tone === 'warning'
                             ? 'bg-warning/10 border-warning/30 text-warning'
-                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                            : 'bg-tertiary/10 border-tertiary/25 text-tertiary'
                     }`}
                 >
                     <div className="space-y-1">
@@ -389,51 +386,42 @@ export default function InventoryIndex({
             )}
 
             {/* Faixa Executiva de KPIs */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <InsightCard
-                    label="CATÁLOGO DE INSUMOS"
-                    tag="ITENS"
+                    label="Catálogo de insumos"
                     value={kpis.totalItems}
                     footerLabel="Itens cadastrados"
                 />
 
                 <InsightCard
-                    label="SALDO EM ESTOQUE"
-                    tag="FÍSICO"
+                    label="Saldo em estoque"
                     value={kpis.totalBalanceQty.toLocaleString('pt-BR', {
                         maximumFractionDigits: 1,
                     })}
                     valueSuffix="un"
-                    footerLabel="Volume estocado:"
-                    badgeText="Inventário"
-                    badgeIcon={Boxes}
+                    footerLabel="Soma dos saldos atuais"
                 />
 
                 <InsightCard
-                    label="ESTOQUE CRÍTICO"
-                    tag="ALERTA"
+                    label="Estoque crítico"
                     value={kpis.criticalCount}
                     accentDot={kpis.criticalCount > 0}
                     footerLabel={
                         kpis.criticalCount > 0
-                            ? 'Saldo ≤ mínimo:'
-                            : 'Níveis:'
+                            ? 'Saldo igual ou abaixo do mínimo'
+                            : 'Nenhum item abaixo do mínimo'
                     }
-                    badgeText={kpis.criticalCount > 0 ? 'Atenção' : 'Normal'}
-                    badgeIcon={AlertTriangle}
                 />
 
                 <InsightCard
-                    label="VALOR IMOBILIZADO"
-                    tag="CUSTO MÉDIO"
+                    label="Valor imobilizado"
+                    tag="Custo médio"
                     valuePrefix="R$"
                     value={kpis.totalInvested.toLocaleString('pt-BR', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                     })}
-                    footerLabel="Capital em estoque:"
-                    badgeText="Ponderado"
-                    badgeIcon={Coins}
+                    footerLabel="Saldo × custo médio ponderado"
                 />
             </div>
 

@@ -124,8 +124,8 @@ export function SupportTicketSheet({
                             <AlertTriangle className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-bold text-on-surface">
-                                Abertura de Chamado Corretivo
+                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                                Abertura de chamado corretivo
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
                                 Registro de anomalia técnica com determinação automática de SLA.
@@ -143,8 +143,8 @@ export function SupportTicketSheet({
 
                 <form onSubmit={handleSubmit} className="space-y-4 py-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="ticket_project_id" className="text-xs font-semibold text-on-surface-variant">
-                            Usina Afetada *
+                        <Label htmlFor="ticket_project_id" className="text-xs font-medium text-on-surface-variant">
+                            Usina afetada *
                         </Label>
                         <select
                             id="ticket_project_id"
@@ -163,8 +163,8 @@ export function SupportTicketSheet({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="ticket_title" className="text-xs font-semibold text-on-surface-variant">
-                            Título / Resumo do Problema *
+                        <Label htmlFor="ticket_title" className="text-xs font-medium text-on-surface-variant">
+                            Título / resumo do problema *
                         </Label>
                         <Input
                             id="ticket_title"
@@ -178,8 +178,8 @@ export function SupportTicketSheet({
 
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                            <Label htmlFor="ticket_origin" className="text-xs font-semibold text-on-surface-variant">
-                                Canal de Entrada *
+                            <Label htmlFor="ticket_origin" className="text-xs font-medium text-on-surface-variant">
+                                Canal de entrada *
                             </Label>
                             <select
                                 id="ticket_origin"
@@ -195,8 +195,8 @@ export function SupportTicketSheet({
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="ticket_priority" className="text-xs font-semibold text-on-surface-variant">
-                                Gravidade / Prioridade *
+                            <Label htmlFor="ticket_priority" className="text-xs font-medium text-on-surface-variant">
+                                Gravidade / prioridade *
                             </Label>
                             <select
                                 id="ticket_priority"
@@ -213,10 +213,10 @@ export function SupportTicketSheet({
                     </div>
 
                     {/* Dica de SLA */}
-                    <div className="p-3 rounded-lg bg-surface-container-low border border-border-subtle flex items-start gap-2.5">
+                    <div className="p-3 rounded-lg bg-surface-container-low border border-border-subtle flex items-start gap-3">
                         <Clock className="size-4 text-primary shrink-0 mt-0.5" />
                         <div>
-                            <p className="text-xs font-semibold text-on-surface">
+                            <p className="text-xs font-medium text-on-surface">
                                 SLA: {PRIORITY_SLAS[priority]?.hours} horas úteis
                             </p>
                             <p className="text-[11px] text-on-surface-variant">
@@ -226,8 +226,8 @@ export function SupportTicketSheet({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="ticket_assigned_to" className="text-xs font-semibold text-on-surface-variant">
-                            Técnico Responsável Designado
+                        <Label htmlFor="ticket_assigned_to" className="text-xs font-medium text-on-surface-variant">
+                            Técnico responsável designado
                         </Label>
                         <Input
                             id="ticket_assigned_to"
@@ -239,8 +239,8 @@ export function SupportTicketSheet({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="ticket_description" className="text-xs font-semibold text-on-surface-variant">
-                            Descrição Detalhada do Relato do Cliente *
+                        <Label htmlFor="ticket_description" className="text-xs font-medium text-on-surface-variant">
+                            Descrição detalhada do relato do cliente *
                         </Label>
                         <textarea
                             id="ticket_description"

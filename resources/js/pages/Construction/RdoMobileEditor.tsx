@@ -88,8 +88,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
     );
     const [headcount, setHeadcount] = useState<number>(initialProject?.latest_report?.headcount ?? 14);
     const [completedServices, setCompletedServices] = useState(
-        initialProject?.latest_report?.completed_services ??
-            'Montagem de 120 módulos fotovoltaicos na fileira A e fixação de eletrocalhas.'
+        initialProject?.latest_report?.completed_services ?? ''
     );
     const [photos, setPhotos] = useState<RdoPhotoItem[]>(
         initialProject?.latest_report?.photos && initialProject.latest_report.photos.length > 0
@@ -262,7 +261,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
     };
 
     return (
-        <div className="space-y-3.5 max-w-2xl mx-auto p-4 pb-12">
+        <div className="space-y-4 max-w-2xl mx-auto p-4 pb-12">
             <PageHeader
                 title="Diário de Obra (RDO)"
                 actions={
@@ -275,12 +274,12 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                         {isOnline ? (
                             <>
                                 <Wifi className="size-3.5 text-tertiary" />
-                                <span className="text-tertiary font-semibold">Online</span>
+                                <span className="text-tertiary font-medium">Online</span>
                             </>
                         ) : (
                             <>
                                 <WifiOff className="size-3.5 text-warning" />
-                                <span className="text-warning font-semibold">Offline</span>
+                                <span className="text-warning font-medium">Offline</span>
                             </>
                         )}
                     </Button>
@@ -298,26 +297,26 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
             {/* Progresso Físico da Obra */}
             <div className="px-4">
-                <Card className="bg-gradient-to-r from-warning-container/70 via-warning-container/30 to-transparent border-warning-border">
+                <Card variant="low">
                     <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                                <HardHat className="h-4 w-4 text-warning" />
-                                Avanço Físico Ponderado da Usina
+                            <CardTitle className="text-sm font-medium flex items-center gap-2">
+                                <HardHat className="h-4 w-4 text-on-surface-variant" />
+                                Avanço físico ponderado da usina
                             </CardTitle>
-                            <span className="text-lg font-bold font-mono text-warning">{totalProgress}%</span>
+                            <span className="font-headline text-2xl font-normal text-on-surface tabular-nums">{totalProgress}%</span>
                         </div>
                     </CardHeader>
                     <CardContent className="pt-0">
-                        <div className="w-full bg-muted rounded-full h-2 overflow-hidden mb-3">
+                        <div className="w-full bg-surface-container-highest rounded-full h-2 overflow-hidden mb-3">
                             <div
-                                className="bg-warning h-2 rounded-full transition-all duration-500"
+                                className="bg-primary h-2 rounded-full"
                                 style={{ width: `${totalProgress}%` }}
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                             {milestones.map((m) => (
-                                <div key={m.id} className="flex justify-between items-center bg-card/60 p-1.5 rounded border border-border/40">
+                                <div key={m.id} className="flex justify-between items-center bg-surface-container px-2 py-1.5 rounded-md border border-border-subtle">
                                     <span className="truncate pr-1">{m.title}</span>
                                     <span className="font-mono font-medium text-foreground">{m.progress_percentage}%</span>
                                 </div>
@@ -333,7 +332,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                     <CardContent className="pt-4 space-y-4">
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="reportDate">Data do Diário</Label>
+                                <Label htmlFor="reportDate">Data do diário</Label>
                                 <Input
                                     id="reportDate"
                                     type="date"
@@ -343,7 +342,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="headcount">Contingente (Efetivo)</Label>
+                                <Label htmlFor="headcount">Contingente (efetivo)</Label>
                                 <div className="flex items-center gap-2">
                                     <Button
                                         type="button"
@@ -358,7 +357,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                         id="headcount"
                                         type="number"
                                         min="1"
-                                        className="text-center font-bold"
+                                        className="text-center font-semibold"
                                         value={headcount}
                                         onChange={(e) => setHeadcount(parseInt(e.target.value) || 1)}
                                     />
@@ -377,7 +376,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
                         {/* Seletor de Clima Matutino e Vespertino */}
                         <div className="space-y-2">
-                            <Label>Condições Climáticas</Label>
+                            <Label>Condições climáticas</Label>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
                                     <span className="text-[11px] text-muted-foreground">Manhã</span>
@@ -387,9 +386,9 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                                 key={`m-${w}`}
                                                 type="button"
                                                 size="sm"
-                                                variant={weatherMorning === w ? 'default' : 'outline'}
+                                                variant={weatherMorning === w ? 'glass' : 'outline'}
                                                 className={`h-8 px-1 text-[11px] ${
-                                                    weatherMorning === w && w === 'Ensolarado' ? 'bg-amber-500 text-slate-950 hover:bg-amber-600' : ''
+                                                    ''
                                                 }`}
                                                 onClick={() => setWeatherMorning(w)}
                                             >
@@ -410,9 +409,9 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                                 key={`a-${w}`}
                                                 type="button"
                                                 size="sm"
-                                                variant={weatherAfternoon === w ? 'default' : 'outline'}
+                                                variant={weatherAfternoon === w ? 'glass' : 'outline'}
                                                 className={`h-8 px-1 text-[11px] ${
-                                                    weatherAfternoon === w && w === 'Ensolarado' ? 'bg-amber-500 text-slate-950 hover:bg-amber-600' : ''
+                                                    ''
                                                 }`}
                                                 onClick={() => setWeatherAfternoon(w)}
                                             >
@@ -429,12 +428,12 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
                         {/* Descrição dos Serviços Executados */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="services">Serviços Executados no Canteiro</Label>
+                            <Label htmlFor="services">Serviços executados no canteiro</Label>
                             <textarea
                                 id="services"
                                 rows={3}
                                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus:ring-1 focus:ring-ring"
-                                placeholder="Descreva as atividades diárias, montagem, aterramento ou cabeamento..."
+                                placeholder="Ex.: montagem de 120 módulos na fileira A e fixação de eletrocalhas"
                                 value={completedServices}
                                 onChange={(e) => setCompletedServices(e.target.value)}
                             />
@@ -443,7 +442,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                         {/* Upload de Fotos de Campo */}
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <Label>Fotografias de Campo ({photos.length})</Label>
+                                <Label>Fotografias de campo ({photos.length})</Label>
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
@@ -456,7 +455,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                             <Camera className="h-3.5 w-3.5 text-primary flex-shrink-0" />
                                             <span className="truncate">{photo.name}</span>
                                         </div>
-                                        <span className="text-[10px] text-muted-foreground mt-1">
+                                        <span className="text-[11px] text-muted-foreground mt-1">
                                             {photo.sizeKb} KB • {photo.caption}
                                         </span>
                                         <Button
@@ -473,7 +472,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
 
                                 <label className="border border-dashed border-border hover:border-primary/50 cursor-pointer rounded-lg p-3 flex flex-col items-center justify-center text-center text-xs text-muted-foreground hover:bg-muted/20 transition-colors">
                                     <Camera className="h-5 w-5 text-muted-foreground mb-1" />
-                                    <span>Tirar Foto / Anexar</span>
+                                    <span>Tirar foto / anexar</span>
                                     <input
                                         type="file"
                                         accept="image/*"
@@ -498,7 +497,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                             {syncStatus === 'submitting'
                                 ? 'Enviando...'
                                 : isOnline
-                                ? 'Submeter RDO para Aprovação'
+                                ? 'Enviar RDO para aprovação'
                                 : 'Salvar Rascunho Offline'}
                         </Button>
                     </CardContent>
@@ -508,9 +507,9 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                 <Card className="border-border/80">
                     <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                            <CardTitle className="text-sm font-medium flex items-center gap-2">
                                 <FileCheck className="h-4 w-4 text-primary" />
-                                Parecer do Engenheiro Responsável
+                                Parecer do engenheiro responsável
                             </CardTitle>
                             <Badge
                                 variant={
@@ -520,7 +519,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                         ? 'destructive'
                                         : 'secondary'
                                 }
-                                className={reviewStatus === 'Aprovado' ? 'bg-emerald-600' : ''}
+                                className={reviewStatus === 'Aprovado' ? 'border-tertiary/25 bg-tertiary/10 text-tertiary' : ''}
                             >
                                 {reviewStatus}
                             </Badge>
@@ -528,7 +527,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                     </CardHeader>
                     <CardContent className="space-y-3 pt-2">
                         <div className="space-y-1.5">
-                            <Label htmlFor="reviewNotes">Parecer Técnico Textual</Label>
+                            <Label htmlFor="reviewNotes">Parecer técnico textual</Label>
                             <textarea
                                 id="reviewNotes"
                                 rows={2}
@@ -548,13 +547,13 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                 onClick={handleRequestAdjustment}
                             >
                                 <AlertCircle className="h-3.5 w-3.5 mr-1" />
-                                Solicitar Ajuste
+                                Solicitar ajuste
                             </Button>
 
                             <Button
                                 type="button"
                                 size="sm"
-                                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                                className="flex-1"
                                 onClick={handleApprove}
                             >
                                 <CheckCircle2 className="h-3.5 w-3.5 mr-1" />

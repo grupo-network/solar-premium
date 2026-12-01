@@ -178,7 +178,7 @@ export function ResponsibilityTermSheet({
                                 <FileText className="w-4 h-4" />
                             </div>
                             <SheetTitle className="font-headline text-xl text-on-surface">
-                                Emitir Termo de Responsabilidade
+                                Emitir termo de responsabilidade
                             </SheetTitle>
                         </div>
                         <SheetDescription className="text-on-surface-variant text-sm font-sans">
@@ -196,14 +196,14 @@ export function ResponsibilityTermSheet({
                     <div className="space-y-5 flex-1">
                         {/* Dados do Solicitante / Encarregado */}
                         <div className="p-4 rounded-xl bg-surface-container-low border border-border-subtle/60 space-y-3">
-                            <h4 className="text-xs uppercase tracking-wider font-semibold text-primary-container">
-                                1. Encarregado Solicitante
+                            <h4 className="text-xs font-medium text-primary-container">
+                                1. Encarregado solicitante
                             </h4>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="space-y-1">
-                                    <Label htmlFor="reqName" className="text-xs font-semibold text-on-surface-variant">
-                                        Nome Completo <span className="text-warning">*</span>
+                                    <Label htmlFor="reqName" className="text-xs font-medium text-on-surface-variant">
+                                        Nome completo <span className="text-warning">*</span>
                                     </Label>
                                     <Input
                                         id="reqName"
@@ -216,8 +216,8 @@ export function ResponsibilityTermSheet({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label htmlFor="reqDoc" className="text-xs font-semibold text-on-surface-variant">
-                                        CPF / Matrícula
+                                    <Label htmlFor="reqDoc" className="text-xs font-medium text-on-surface-variant">
+                                        CPF / matrícula
                                     </Label>
                                     <Input
                                         id="reqDoc"
@@ -232,55 +232,55 @@ export function ResponsibilityTermSheet({
 
                         {/* Destino da Retirada */}
                         <div className="p-4 rounded-xl bg-surface-container-low border border-border-subtle/60 space-y-3">
-                            <h4 className="text-xs uppercase tracking-wider font-semibold text-primary-container">
-                                2. Destino das Ferramentas
+                            <h4 className="text-xs font-medium text-primary-container">
+                                2. Destino das ferramentas
                             </h4>
 
                             <div className="grid grid-cols-3 gap-2">
                                 <button
                                     type="button"
                                     onClick={() => setDestinationType('project')}
-                                    className={`p-3 rounded-lg border text-left transition-all flex flex-col items-center justify-center gap-1.5 ${
+                                    className={`p-3 rounded-lg border text-left transition flex flex-col items-center justify-center gap-1.5 ${
                                         destinationType === 'project'
                                             ? 'bg-primary-container/20 border-primary-container text-on-surface shadow-sm'
                                             : 'bg-surface-container-high border-border-subtle text-on-surface-variant hover:text-on-surface'
                                     }`}
                                 >
                                     <Building2 className="w-5 h-5 text-secondary" />
-                                    <span className="text-xs font-semibold">Usina Ativa</span>
+                                    <span className="text-xs font-medium">Usina ativa</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => setDestinationType('internal')}
-                                    className={`p-3 rounded-lg border text-left transition-all flex flex-col items-center justify-center gap-1.5 ${
+                                    className={`p-3 rounded-lg border text-left transition flex flex-col items-center justify-center gap-1.5 ${
                                         destinationType === 'internal'
                                             ? 'bg-primary-container/20 border-primary-container text-on-surface shadow-sm'
                                             : 'bg-surface-container-high border-border-subtle text-on-surface-variant hover:text-on-surface'
                                     }`}
                                 >
                                     <Warehouse className="w-5 h-5 text-primary-container" />
-                                    <span className="text-xs font-semibold">Galpão Interno</span>
+                                    <span className="text-xs font-medium">Galpão interno</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => setDestinationType('other')}
-                                    className={`p-3 rounded-lg border text-left transition-all flex flex-col items-center justify-center gap-1.5 ${
+                                    className={`p-3 rounded-lg border text-left transition flex flex-col items-center justify-center gap-1.5 ${
                                         destinationType === 'other'
                                             ? 'bg-primary-container/20 border-primary-container text-on-surface shadow-sm'
                                             : 'bg-surface-container-high border-border-subtle text-on-surface-variant hover:text-on-surface'
                                     }`}
                                 >
                                     <Compass className="w-5 h-5 text-tertiary" />
-                                    <span className="text-xs font-semibold">Outro Fim</span>
+                                    <span className="text-xs font-medium">Outro fim</span>
                                 </button>
                             </div>
 
                             {destinationType === 'project' && (
                                 <div className="space-y-1 pt-1">
-                                    <Label htmlFor="destProject" className="text-xs font-semibold text-on-surface-variant">
-                                        Selecione o Projeto / Usina <span className="text-warning">*</span>
+                                    <Label htmlFor="destProject" className="text-xs font-medium text-on-surface-variant">
+                                        Selecione o projeto / usina <span className="text-warning">*</span>
                                     </Label>
                                     {projects.length === 0 ? (
                                         <p className="text-xs text-on-warning-container bg-warning-container border border-warning-border rounded-md px-3 py-2">
@@ -309,8 +309,8 @@ export function ResponsibilityTermSheet({
 
                             {destinationType === 'other' && (
                                 <div className="space-y-1 pt-1">
-                                    <Label htmlFor="destNotes" className="text-xs font-semibold text-on-surface-variant">
-                                        Justificativa do Destino <span className="text-warning">*</span>
+                                    <Label htmlFor="destNotes" className="text-xs font-medium text-on-surface-variant">
+                                        Justificativa do destino <span className="text-warning">*</span>
                                     </Label>
                                     <Input
                                         id="destNotes"
@@ -324,8 +324,8 @@ export function ResponsibilityTermSheet({
                             )}
 
                             <div className="space-y-1 pt-1">
-                                <Label htmlFor="expectedReturn" className="text-xs font-semibold text-on-surface-variant">
-                                    Previsão de Devolução
+                                <Label htmlFor="expectedReturn" className="text-xs font-medium text-on-surface-variant">
+                                    Previsão de devolução
                                 </Label>
                                 <Input
                                     id="expectedReturn"
@@ -341,10 +341,10 @@ export function ResponsibilityTermSheet({
                         <div className="p-4 rounded-xl bg-surface-container-low border border-border-subtle/60 space-y-3">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <h4 className="text-xs uppercase tracking-wider font-semibold text-primary-container">
-                                        3. Ferramentas Selecionadas
+                                    <h4 className="text-xs font-medium text-primary-container">
+                                        3. Ferramentas selecionadas
                                     </h4>
-                                    <Badge variant="sunrise" className="text-[10px] px-2 py-0">
+                                    <Badge variant="sunrise" className="text-[11px] px-2 py-0">
                                         {selectedToolIds.length} selecionada(s)
                                     </Badge>
                                 </div>
@@ -399,7 +399,7 @@ export function ResponsibilityTermSheet({
                                             >
                                                 <div className="flex items-center gap-2">
                                                     <div
-                                                        className={`size-4 rounded flex items-center justify-center border transition-all ${
+                                                        className={`size-4 rounded flex items-center justify-center border transition ${
                                                             isSelected
                                                                 ? 'bg-primary-container border-primary-container text-surface'
                                                                 : 'border-border-subtle bg-surface-container-lowest'
@@ -408,13 +408,13 @@ export function ResponsibilityTermSheet({
                                                         {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                                                     </div>
                                                     <div>
-                                                        <span className="font-mono font-semibold text-primary-container mr-2">
+                                                        <span className="font-mono font-medium text-primary-container mr-2">
                                                             #{tool.id}
                                                         </span>
                                                         <span className="text-on-surface font-medium">{tool.name}</span>
                                                     </div>
                                                 </div>
-                                                <span className="text-[10px] text-on-surface-variant/70">
+                                                <span className="text-[11px] text-on-surface-variant/70">
                                                     {tool.category}
                                                 </span>
                                             </div>

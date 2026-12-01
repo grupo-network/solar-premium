@@ -178,42 +178,42 @@ export default function UsersIndex({
         switch (role) {
             case 'super_admin':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-warning-container text-on-warning-container border border-warning-border">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <ShieldCheck className="size-3.5" />
-                        Super Admin
+                        Super admin
                     </span>
                 );
             case 'engineer':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <Wrench className="size-3.5" />
                         Engenharia
                     </span>
                 );
             case 'commercial':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/30">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <Briefcase className="size-3.5" />
                         Comercial
                     </span>
                 );
             case 'field_operator':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-400 border border-sky-500/30">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <Wrench className="size-3.5" />
-                        Operador Campo
+                        Operador de campo
                     </span>
                 );
             case 'administrative':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/30">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <Users className="size-3.5" />
                         Administrativo
                     </span>
                 );
             default:
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant border border-border-subtle">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-surface-container text-on-surface-variant border border-border-subtle">
                         <Users className="size-3.5" />
                         Colaborador
                     </span>
@@ -244,12 +244,9 @@ export default function UsersIndex({
                 badge="Super Admin"
                 badgeVariant="warning"
                 actions={
-                    <Button
-                        onClick={handleOpenCreate}
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-[0_0_15px_rgba(255,100,0,0.25)] flex items-center gap-2"
-                    >
+                    <Button variant="sunrise" size="sm" onClick={handleOpenCreate}>
                         <Plus className="size-4" />
-                        Novo Usuário
+                        Novo usuário
                     </Button>
                 }
             />
@@ -319,25 +316,25 @@ export default function UsersIndex({
                 <Table>
                     <TableHeader className="bg-surface-container-high/40">
                         <TableRow className="border-border-subtle hover:bg-transparent">
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
                                 Colaborador
                             </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                                Função / Perfil
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
+                                Função / perfil
                             </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
                                 Telefone
                             </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
                                 Segurança (2FA)
                             </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
                                 Status
                             </TableHead>
-                            <TableHead className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-xs font-medium text-on-surface-variant">
                                 Cadastrado em
                             </TableHead>
-                            <TableHead className="text-right text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                            <TableHead className="text-right text-xs font-medium text-on-surface-variant">
                                 Ações
                             </TableHead>
                         </TableRow>
@@ -369,7 +366,7 @@ export default function UsersIndex({
                                         {/* Colaborador */}
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="size-9 rounded-full bg-surface-container-highest border border-border-subtle flex items-center justify-center font-bold text-xs text-primary shrink-0 shadow-inner">
+                                                <div className="size-9 rounded-full bg-surface-container-highest border border-border-subtle flex items-center justify-center font-semibold text-xs text-primary shrink-0 ">
                                                     {getInitials(user.name)}
                                                 </div>
                                                 <div className="space-y-0.5 truncate">
@@ -378,7 +375,7 @@ export default function UsersIndex({
                                                             {user.name}
                                                         </span>
                                                         {isCurrentUser && (
-                                                            <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-primary/20 text-primary border border-primary/30">
+                                                            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-primary/20 text-primary border border-primary/30">
                                                                 Você
                                                             </span>
                                                         )}
@@ -493,11 +490,11 @@ export default function UsersIndex({
                             <AlertTriangle className="size-5" />
                         </div>
                         <DialogTitle className="text-lg font-headline text-on-surface">
-                            Confirmar Exclusão de Usuário
+                            Confirmar exclusão de usuário
                         </DialogTitle>
                         <DialogDescription className="text-xs text-on-surface-variant">
                             Você tem certeza que deseja remover permanentemente o acesso do usuário{' '}
-                            <strong className="text-on-surface font-semibold">{userToDelete?.name}</strong>{' '}
+                            <strong className="text-on-surface font-medium">{userToDelete?.name}</strong>{' '}
                             ({userToDelete?.email})? Esta ação não pode ser desfeita.
                         </DialogDescription>
                     </DialogHeader>
