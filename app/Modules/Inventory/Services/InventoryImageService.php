@@ -36,8 +36,11 @@ class InventoryImageService
      *     size_bytes: int
      * }
      */
-    public function storeFromUploadedFile(UploadedFile $file, string $slugBase = 'insumo'): array
-    {
+    public function storeFromUploadedFile(
+        UploadedFile $file,
+        string $slugBase = 'insumo',
+        string $directory = self::STORAGE_DIRECTORY
+    ): array {
         $realPath = $file->getRealPath();
         $binary = is_string($realPath) && $realPath !== '' ? @file_get_contents($realPath) : false;
 
@@ -53,7 +56,7 @@ class InventoryImageService
         $safeSlug = Str::slug($slugBase) ?: 'insumo';
         $stored = $this->r2Storage->storeContents(
             $webpBinary,
-            self::STORAGE_DIRECTORY,
+            $directory,
             "{$safeSlug}.webp",
             'image/webp'
         );
@@ -78,8 +81,11 @@ class InventoryImageService
      *     size_bytes: int
      * }
      */
-    public function storeFromUrl(string $url, string $slugBase = 'insumo'): array
-    {
+    public function storeFromUrl(
+        string $url,
+        string $slugBase = 'insumo',
+        string $directory = self::STORAGE_DIRECTORY
+    ): array {
         $trimmedUrl = trim($url);
         $this->assertSafeImageUrl($trimmedUrl);
 
@@ -113,7 +119,7 @@ class InventoryImageService
         $safeSlug = Str::slug($slugBase) ?: 'insumo';
         $stored = $this->r2Storage->storeContents(
             $webpBinary,
-            self::STORAGE_DIRECTORY,
+            $directory,
             "{$safeSlug}.webp",
             'image/webp'
         );

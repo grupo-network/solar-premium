@@ -21,11 +21,17 @@ class ResponsibilityTermItem extends Model
         'returned_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<ResponsibilityTerm, $this>
+     */
     public function term(): BelongsTo
     {
         return $this->belongsTo(ResponsibilityTerm::class, 'responsibility_term_id');
     }
 
+    /**
+     * @return BelongsTo<Tool, $this>
+     */
     public function tool(): BelongsTo
     {
         return $this->belongsTo(Tool::class, 'tool_id');

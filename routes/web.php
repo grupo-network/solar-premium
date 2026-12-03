@@ -137,6 +137,8 @@ Route::prefix('api')->group(function () {
     Route::get('tools', [ToolController::class, 'index'])->name('api.tools.index');
     Route::post('tools', [ToolController::class, 'store'])->name('api.tools.store');
     Route::put('tools/{tool}', [ToolController::class, 'update'])->name('api.tools.update');
+    Route::get('tools/movements', [ToolController::class, 'movements'])->name('api.tools.movements.index');
+    Route::get('tools/{tool}/thumbnail', [ToolController::class, 'thumbnail'])->name('api.tools.thumbnail');
     Route::get('tools/terms', [ResponsibilityTermController::class, 'index'])->name('api.tools.terms.index');
     Route::post('tools/terms', [ResponsibilityTermController::class, 'store'])->name('api.tools.terms.store');
     Route::get('tools/terms/{term}/pdf', [ResponsibilityTermController::class, 'downloadPdf'])->name('api.tools.terms.pdf');

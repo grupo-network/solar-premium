@@ -17,15 +17,55 @@ class InventoryMovementController extends Controller
     ) {}
 
     /**
-     * Listagem histórica de movimentações de estoque.
+     * Listagem histórica em timeline de movimentações de estoque com filtros opcionais.
      */
     public function index(Request $request): JsonResponse
     {
-        $movements = InventoryMovement::with(['item', 'user', 'project'])
-            ->latest()
-            ->paginate(50);
+        $query = InventoryMovement::query()
+            ->with(['item', 'user', 'project'])
+            ->latest();
 
-        return response()->json($movements);
+        if ($request->filled('inventory_item_id')) {
+            $query->where('inventory_item_id', (int) $request->query('inventory_item_id'));
+        }
+
+        if ($request->filled('type') && in_array($request->query('type'), ['entry', 'exit'], true)) {
+            $query->where('type', (string) $request->query('type'));
+        }
+
+        if ($request->filled('destination_type') && in_array($request->query('destination_type'), ['project', 'internal', 'other'], true)) {
+            $query->where('destination_type', (string) $request->query('destination_type'));
+        }
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->query('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('supplier', 'like', "%{$search}%")
+                    ->orWhere('invoice_number', 'like', "%{$search}%")
+                    ->orWhere('other_destination_notes', 'like', "%{$search}%")
+                    ->orWhereHas('item', function ($itemQuery) use ($search) {
+                        $itemQuery->where('description', 'like', "%{$search}%")
+                            ->orWhere('category', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('project', function ($projectQuery) use ($search) {
+                        $projectQuery->where('code', 'like', "%{$search}%")
+                            ->orWhere('client_name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $limit = max(1, min(200, (int) $request->query('limit', 100)));
+
+        $movements = $query
+            ->limit($limit)
+            ->get()
+            ->map(fn (InventoryMovement $movement): array => self::serializeMovement($movement))
+            ->values();
+
+        return response()->json([
+            'data' => $movements,
+            'total' => $movements->count(),
+        ]);
     }
 
     /**
@@ -68,10 +108,14 @@ class InventoryMovementController extends Controller
                 );
             }
 
+            if ($movement instanceof InventoryMovement) {
+                $movement->load(['item', 'user', 'project']);
+            }
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'message' => 'Movimentação realizada com sucesso.',
-                    'movement' => $movement,
+                    'movement' => $movement instanceof InventoryMovement ? self::serializeMovement($movement) : null,
                 ], 201);
             }
 
@@ -83,5 +127,55 @@ class InventoryMovementController extends Controller
 
             return back()->withErrors(['quantity' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Padroniza um evento de movimentação do almoxarifado para a timeline vertical.
+     *
+     * @return array{
+     *     id: int,
+     *     inventory_item_id: int,
+     *     item_description: string,
+     *     item_category: string,
+     *     item_unit: string,
+     *     item_thumbnail_url: ?string,
+     *     type: string,
+     *     quantity: float,
+     *     unit_cost: float,
+     *     total_cost: float,
+     *     destination_type: string,
+     *     project_id: ?int,
+     *     project_code: ?string,
+     *     project_client_name: ?string,
+     *     other_destination_notes: ?string,
+     *     supplier: ?string,
+     *     invoice_number: ?string,
+     *     user_name: ?string,
+     *     occurred_at: string
+     * }
+     */
+    public static function serializeMovement(InventoryMovement $movement): array
+    {
+        return [
+            'id' => (int) $movement->id,
+            'inventory_item_id' => (int) $movement->inventory_item_id,
+            'item_description' => $movement->item->description ?? 'Insumo removido',
+            'item_category' => $movement->item->category ?? 'Geral',
+            'item_unit' => $movement->item->unit ?? 'un',
+            'item_thumbnail_url' => $movement->item?->thumbnailUrl(),
+            'type' => (string) $movement->type,
+            'quantity' => (float) $movement->quantity,
+            'unit_cost' => (float) $movement->unit_cost,
+            'total_cost' => (float) $movement->total_cost,
+            'destination_type' => (string) ($movement->destination_type ?: 'internal'),
+            'project_id' => $movement->project_id ? (int) $movement->project_id : null,
+            'project_code' => $movement->project?->code,
+            'project_client_name' => $movement->project?->client_name,
+            'other_destination_notes' => $movement->other_destination_notes,
+            'supplier' => $movement->supplier,
+            'invoice_number' => $movement->invoice_number,
+            'user_name' => $movement->user?->name,
+            'occurred_at' => $movement->created_at?->toIso8601String() ?? now()->toIso8601String(),
+        ];
     }
 }

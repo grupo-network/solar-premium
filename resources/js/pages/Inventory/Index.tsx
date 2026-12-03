@@ -1,8 +1,15 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/page-header';
 import { InsightCard } from '@/components/ui/insight-card';
 import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription,
+} from '@/components/ui/sheet';
 import {
     InventoryDataGrid,
     type InventoryItemData,
@@ -17,14 +24,22 @@ import {
     type InventoryImportBatchRow,
 } from './InventoryImportModal';
 import {
+    InventoryMovementTimeline,
+    type InventoryMovementEvent,
+} from './InventoryMovementTimeline';
+import {
+    Package,
     Plus,
     ArrowUpRight,
     FileSpreadsheet,
     X,
+    History,
+    LayoutList,
 } from 'lucide-react';
 
 interface InventoryIndexProps {
     initialItems?: InventoryItemData[];
+    initialMovements?: InventoryMovementEvent[];
     projects?: Array<{ id: number; code: string; client_name: string }>;
 }
 
@@ -48,36 +63,6 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
         minimum_quantity: 50.0,
         average_unit_cost: 3.8,
         created_at: '2026-09-28',
-    },
-    {
-        id: 3,
-        description: 'Disjuntor Bipolar DC 32A 1000V Curva C',
-        category: 'Disjuntores e Proteção',
-        unit: 'un',
-        current_quantity: 6.0,
-        minimum_quantity: 10.0,
-        average_unit_cost: 65.0,
-        created_at: '2026-09-29',
-    },
-    {
-        id: 4,
-        description: 'Kit Estrutura Fixação Telha Colonial Alumínio 6005-T6',
-        category: 'Estruturas de Fixação',
-        unit: 'un',
-        current_quantity: 80.0,
-        minimum_quantity: 20.0,
-        average_unit_cost: 165.0,
-        created_at: '2026-09-29',
-    },
-    {
-        id: 5,
-        description: 'Fita Isolante de Auto Fusão 19mm x 10m',
-        category: 'Consumíveis Gerais',
-        unit: 'rl',
-        current_quantity: 35.0,
-        minimum_quantity: 0.0,
-        average_unit_cost: 18.0,
-        created_at: '2026-09-30',
     },
 ];
 
@@ -111,11 +96,15 @@ function extractValidationError(json: any, fallback: string): string {
 
 export default function InventoryIndex({
     initialItems,
+    initialMovements = [],
     projects = DEFAULT_PROJECTS,
 }: InventoryIndexProps) {
     const [items, setItems] = useState<InventoryItemData[]>(() =>
         sortItemsByDescription(initialItems !== undefined ? initialItems : DEFAULT_ITEMS)
     );
+    const [movements, setMovements] = useState<InventoryMovementEvent[]>(initialMovements);
+    const [loadingMovements, setLoadingMovements] = useState(false);
+    const [activeView, setActiveView] = useState<'catalog' | 'timeline'>('catalog');
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);
     const [itemToEdit, setItemToEdit] = useState<InventoryItemData | null>(null);
@@ -129,6 +118,56 @@ export default function InventoryIndex({
         message: string;
         details?: string[];
     } | null>(null);
+
+    // Drawer de histórico individual de um insumo
+    const [historyItem, setHistoryItem] = useState<InventoryItemData | null>(null);
+    const [itemHistoryEvents, setItemHistoryEvents] = useState<InventoryMovementEvent[]>([]);
+    const [loadingItemHistory, setLoadingItemHistory] = useState(false);
+
+    const refreshMovements = useCallback(async () => {
+        setLoadingMovements(true);
+        try {
+            const res = await fetch('/api/inventory/movements?limit=150', {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (Array.isArray(json?.data)) {
+                    setMovements(json.data);
+                }
+            }
+        } catch {
+            // Mantém lista atual em caso de falha de rede
+        } finally {
+            setLoadingMovements(false);
+        }
+    }, []);
+
+    const handleOpenItemHistory = async (item: InventoryItemData) => {
+        setHistoryItem(item);
+        setItemHistoryEvents(movements.filter((m) => m.inventory_item_id === item.id));
+        setLoadingItemHistory(true);
+        try {
+            const res = await fetch(
+                `/api/inventory/movements?inventory_item_id=${item.id}&limit=100`,
+                {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                }
+            );
+            if (res.ok) {
+                const json = await res.json();
+                if (Array.isArray(json?.data)) {
+                    setItemHistoryEvents(json.data);
+                }
+            }
+        } catch {
+            // Mantém fallback local já filtrado
+        } finally {
+            setLoadingItemHistory(false);
+        }
+    };
 
     // KPIs Agregados
     const kpis = useMemo(() => {
@@ -207,19 +246,27 @@ export default function InventoryIndex({
     };
 
     const handleConfirmMovement = async (payload: any) => {
-        try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
-            await fetch('/api/inventory/movements', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                },
-                body: JSON.stringify(payload),
-            });
-        } catch (e) {
-            console.warn('Backend call fallback', e);
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+        const res = await fetch('/api/inventory/movements', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken || '',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok) {
+            throw new Error(extractValidationError(json, 'Não foi possível registrar a movimentação.'));
+        }
+
+        if (json?.movement) {
+            setMovements((prev) => [json.movement, ...prev]);
+        } else {
+            void refreshMovements();
         }
 
         // Atualização imediata do saldo local
@@ -360,7 +407,7 @@ export default function InventoryIndex({
                     role="status"
                     className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
                         importNotice.tone === 'warning'
-                            ? 'bg-warning/10 border-warning/30 text-warning'
+                            ? 'bg-warning-container border-warning-border text-on-warning-container'
                             : 'bg-tertiary/10 border-tertiary/25 text-tertiary'
                     }`}
                 >
@@ -425,18 +472,97 @@ export default function InventoryIndex({
                 />
             </div>
 
-            {/* DataGrid de Insumos em Largura Total */}
-            <InventoryDataGrid
-                items={items}
-                onOpenNewMovement={(itemId) => {
-                    setPreselectedItemId(itemId);
-                    setIsMovementSheetOpen(true);
-                }}
-                onEditItem={(item) => {
-                    setItemToEdit(item);
-                    setIsItemSheetOpen(true);
-                }}
-            />
+            {/* Alternador Catálogo ↔ Histórico em Timeline Vertical */}
+            <div className="inline-flex items-center gap-0.5 bg-surface-container-low p-1 rounded-lg border border-border-subtle">
+                <button
+                    type="button"
+                    onClick={() => setActiveView('catalog')}
+                    className={`h-8 px-3 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer select-none ${
+                        activeView === 'catalog'
+                            ? 'bg-surface-container-high text-on-surface'
+                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50'
+                    }`}
+                >
+                    <LayoutList className="w-3.5 h-3.5" />
+                    <span>Catálogo ({items.length})</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setActiveView('timeline');
+                        void refreshMovements();
+                    }}
+                    className={`h-8 px-3 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer select-none ${
+                        activeView === 'timeline'
+                            ? 'bg-surface-container-high text-on-surface'
+                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50'
+                    }`}
+                >
+                    <History className="w-3.5 h-3.5" />
+                    <span>Histórico de movimentações ({movements.length})</span>
+                </button>
+            </div>
+
+            {/* Conteúdo Principal */}
+            {activeView === 'catalog' ? (
+                <InventoryDataGrid
+                    items={items}
+                    onOpenNewMovement={(itemId) => {
+                        setPreselectedItemId(itemId);
+                        setIsMovementSheetOpen(true);
+                    }}
+                    onEditItem={(item) => {
+                        setItemToEdit(item);
+                        setIsItemSheetOpen(true);
+                    }}
+                    onViewHistory={handleOpenItemHistory}
+                />
+            ) : (
+                <InventoryMovementTimeline
+                    movements={movements}
+                    loading={loadingMovements}
+                    onRefresh={() => void refreshMovements()}
+                />
+            )}
+
+            {/* Painel Lateral: Histórico Individual do Insumo */}
+            <Sheet open={Boolean(historyItem)} onOpenChange={(open) => !open && setHistoryItem(null)}>
+                <SheetContent
+                    side="right"
+                    className="w-full sm:max-w-xl bg-surface border-l border-border-subtle p-6 overflow-y-auto"
+                >
+                    <SheetHeader className="text-left space-y-2 border-b border-border-subtle/60 pb-4 mb-4">
+                        <div className="flex items-center gap-3">
+                            <div className="size-11 rounded-lg overflow-hidden border border-border-subtle bg-surface-container-lowest shrink-0 flex items-center justify-center">
+                                {historyItem?.thumbnail_url ? (
+                                    <img
+                                        src={historyItem.thumbnail_url}
+                                        alt={historyItem.description}
+                                        className="w-full h-full object-cover"
+                                    />
+                                ) : (
+                                    <Package className="w-5 h-5 text-on-surface-variant" />
+                                )}
+                            </div>
+                            <div className="min-w-0">
+                                <SheetTitle className="font-headline text-lg text-on-surface truncate">
+                                    {historyItem?.description}
+                                </SheetTitle>
+                                <SheetDescription className="text-xs text-on-surface-variant">
+                                    Timeline de entradas e saídas · {historyItem?.category} · Saldo atual:{' '}
+                                    {historyItem?.current_quantity} {historyItem?.unit}
+                                </SheetDescription>
+                            </div>
+                        </div>
+                    </SheetHeader>
+
+                    <InventoryMovementTimeline
+                        movements={itemHistoryEvents}
+                        loading={loadingItemHistory}
+                        compact
+                    />
+                </SheetContent>
+            </Sheet>
 
             {/* Painel Lateral de Cadastro/Edição de Insumo */}
             <InventoryItemSheet

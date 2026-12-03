@@ -25,6 +25,7 @@ import {
     Package,
     AlertTriangle,
     ZoomIn,
+    History,
     ChevronLeft,
     ChevronRight,
     ChevronsLeft,
@@ -78,12 +79,14 @@ interface InventoryDataGridProps {
     items: InventoryItemData[];
     onOpenNewMovement: (itemId: number) => void;
     onEditItem: (item: InventoryItemData) => void;
+    onViewHistory: (item: InventoryItemData) => void;
 }
 
 export function InventoryDataGrid({
     items,
     onOpenNewMovement,
     onEditItem,
+    onViewHistory,
 }: InventoryDataGridProps) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('todos');
@@ -419,6 +422,15 @@ export function InventoryDataGrid({
                                                     onClick={() => onOpenNewMovement(item.id)}
                                                 >
                                                     <ArrowUpRight className="w-3.5 h-3.5 text-primary-container" />
+                                                </Button>
+                                                <Button
+                                                    variant="glass"
+                                                    size="icon"
+                                                    className="w-7 h-7"
+                                                    title="Histórico de Movimentações"
+                                                    onClick={() => onViewHistory(item)}
+                                                >
+                                                    <History className="w-3.5 h-3.5 text-on-surface-variant" />
                                                 </Button>
                                                 <Button
                                                     variant="glass"

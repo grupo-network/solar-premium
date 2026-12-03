@@ -31,16 +31,25 @@ class InventoryMovement extends Model
         'total_cost' => 'float',
     ];
 
+    /**
+     * @return BelongsTo<InventoryItem, $this>
+     */
     public function item(): BelongsTo
     {
         return $this->belongsTo(InventoryItem::class, 'inventory_item_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<Project, $this>
+     */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);

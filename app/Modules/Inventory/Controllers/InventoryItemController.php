@@ -4,6 +4,7 @@ namespace App\Modules\Inventory\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\InventoryItem;
+use App\Modules\Inventory\Models\InventoryMovement;
 use App\Modules\Inventory\Services\InventoryImageService;
 use App\Modules\Inventory\Services\InventoryStockService;
 use App\Modules\Projects\Models\Project;
@@ -42,8 +43,17 @@ class InventoryItemController extends Controller
             ->orderBy('code')
             ->get();
 
+        $movements = InventoryMovement::query()
+            ->with(['item', 'user', 'project'])
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn (InventoryMovement $movement): array => InventoryMovementController::serializeMovement($movement))
+            ->values();
+
         return Inertia::render('Inventory/Index', [
             'initialItems' => $items,
+            'initialMovements' => $movements,
             'projects' => $projects,
         ]);
     }

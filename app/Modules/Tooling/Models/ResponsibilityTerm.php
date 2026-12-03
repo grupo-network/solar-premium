@@ -34,26 +34,41 @@ class ResponsibilityTerm extends Model
         'expected_return_at' => 'datetime',
     ];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issuer_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requester_id');
     }
 
+    /**
+     * @return BelongsTo<Project, $this>
+     */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id');
     }
 
+    /**
+     * @return HasMany<ResponsibilityTermItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(ResponsibilityTermItem::class, 'responsibility_term_id');
     }
 
+    /**
+     * @return HasManyThrough<Tool, ResponsibilityTermItem, $this>
+     */
     public function tools(): HasManyThrough
     {
         return $this->hasManyThrough(
