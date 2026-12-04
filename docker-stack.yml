@@ -1,6 +1,6 @@
 services:
   app:
-    image: "${SOLAR_IMAGE:-solar-premium:latest}"
+    image: "${SOLAR_IMAGE:-ghcr.io/grupo-network/solar-premium:latest}"
     networks:
       - net
     environment:
