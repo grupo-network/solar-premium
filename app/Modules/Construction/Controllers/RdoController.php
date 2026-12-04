@@ -321,7 +321,11 @@ class RdoController extends Controller
                     'sizeKb' => (int) ($photo->size_kb ?? 0),
                     'caption' => $photo->caption ?? '',
                     'storage_disk' => $photo->storage_disk,
-                    'previewUrl' => "/api/construction/rdo/{$report->id}/photos/{$photo->id}?inline=1",
+                    'previewUrl' => $this->r2Storage->resolveDirectUrl(
+                        $photo->storage_disk ?: 'r2',
+                        $photo->photo_path,
+                        $photo->updated_at?->getTimestamp() ?? 0
+                    ) ?? "/api/construction/rdo/{$report->id}/photos/{$photo->id}?inline=1",
                 ])
                 ->values()
                 ->all(),

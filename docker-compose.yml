@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: solar-premium:latest
+    container_name: solar-premium-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      TELESCOPE_ENABLED: "false"
+      SESSION_DRIVER: cookie
+      CACHE_STORE: file
+      LOG_CHANNEL: stderr
+      PORT: "80"
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - solar_storage_logs:/app/storage/logs
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:80/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  solar_storage_logs:

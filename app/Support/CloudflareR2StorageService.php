@@ -209,7 +209,57 @@ class CloudflareR2StorageService
     }
 
     /**
-     * Entrega um arquivo do Cloudflare R2 via URL temporária assinada (evita limite de 4,5 MB na Vercel)
+     * Resolve uma URL direta do Cloudflare R2 para ativos inline (thumbnails/fotos),
+     * eliminando chamadas ao backend PHP em produção.
+     *
+     * Prioriza R2_PUBLIC_URL (CDN pública com cache total) e, caso o bucket seja privado,
+     * gera uma URL temporária assinada localmente (sem round-trip de rede ao R2).
+     */
+    public function resolveDirectUrl(
+        ?string $disk,
+        ?string $path,
+        ?int $version = null,
+        int $signedTtlMinutes = 360
+    ): ?string {
+        if (! filled($path)) {
+            return null;
+        }
+
+        if (($disk ?: 'local') !== 'r2' || $this->isR2Faked()) {
+            return null;
+        }
+
+        $normalizedPath = ltrim((string) $path, '/');
+        $publicUrl = trim((string) config('filesystems.disks.r2.url', ''));
+
+        if ($publicUrl !== '') {
+            $encodedPath = implode('/', array_map('rawurlencode', explode('/', $normalizedPath)));
+            $url = rtrim($publicUrl, '/').'/'.$encodedPath;
+
+            if ($version !== null && $version > 0) {
+                $url .= '?v='.$version;
+            }
+
+            return $url;
+        }
+
+        if (! $this->isR2Configured()) {
+            return null;
+        }
+
+        try {
+            return Storage::disk('r2')->temporaryUrl(
+                $normalizedPath,
+                now()->addMinutes($signedTtlMinutes)
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Entrega um arquivo do Cloudflare R2 via URL pública ou temporária assinada
+     * (evita round-trip HEAD desnecessário e o limite de payload em funções serverless)
      * ou faz streaming direto quando armazenado em disco local / ambiente de teste.
      */
     public function streamResponse(
@@ -219,35 +269,49 @@ class CloudflareR2StorageService
         ?string $mimeType = null,
         bool $inline = false
     ): StreamedResponse|RedirectResponse {
-        $resolvedDisk = $this->resolveStoredDisk($disk);
+        $disposition = ($inline ? 'inline' : 'attachment').'; filename="'.addslashes($filename).'"';
 
-        if (! Storage::disk($resolvedDisk)->exists($path)) {
-            abort(404, 'Arquivo não encontrado no storage.');
+        if ($disk === 'r2' && ! $this->isR2Faked()) {
+            $publicUrl = trim((string) config('filesystems.disks.r2.url', ''));
+
+            if ($inline && $publicUrl !== '') {
+                $encodedPath = implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
+
+                return redirect()
+                    ->away(rtrim($publicUrl, '/').'/'.$encodedPath)
+                    ->header('Cache-Control', 'public, max-age=3600');
+            }
         }
 
-        $disposition = ($inline ? 'inline' : 'attachment').'; filename="'.addslashes($filename).'"';
+        $resolvedDisk = $this->resolveStoredDisk($disk);
 
         if ($resolvedDisk === 'r2' && $this->isR2Configured() && ! $this->isR2Faked()) {
             try {
                 $signedUrl = Storage::disk('r2')->temporaryUrl(
                     $path,
-                    now()->addMinutes(10),
+                    now()->addMinutes(30),
                     array_filter([
                         'ResponseContentDisposition' => $disposition,
                         'ResponseContentType' => $mimeType,
                     ])
                 );
 
-                return redirect()->away($signedUrl);
+                return redirect()
+                    ->away($signedUrl)
+                    ->header('Cache-Control', 'private, max-age=1200');
             } catch (Throwable) {
                 // Fallback para streaming caso o endpoint não suporte temporaryUrl
             }
         }
 
+        if (! Storage::disk($resolvedDisk)->exists($path)) {
+            abort(404, 'Arquivo não encontrado no storage.');
+        }
+
         $headers = [
             'Content-Type' => $mimeType ?: (Storage::disk($resolvedDisk)->mimeType($path) ?: 'application/octet-stream'),
             'Content-Disposition' => $disposition,
-            'Cache-Control' => 'private, max-age=300',
+            'Cache-Control' => 'private, max-age=3600',
         ];
 
         return Storage::disk($resolvedDisk)->response($path, $filename, $headers);

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventory\Models;
 
+use App\Support\CloudflareR2StorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -30,6 +31,7 @@ class InventoryItem extends Model
 
     /**
      * Retorna a URL de exibição da thumbnail quando houver imagem armazenada.
+     * Prioriza entrega direta pelo Cloudflare R2 para evitar chamadas ao PHP.
      */
     public function thumbnailUrl(): ?string
     {
@@ -37,7 +39,17 @@ class InventoryItem extends Model
             return null;
         }
 
-        $version = $this->updated_at->timestamp ?? 0;
+        $version = $this->updated_at?->getTimestamp() ?? 0;
+
+        $directUrl = app(CloudflareR2StorageService::class)->resolveDirectUrl(
+            $this->thumbnail_disk,
+            $this->thumbnail_path,
+            $version
+        );
+
+        if ($directUrl !== null) {
+            return $directUrl;
+        }
 
         return "/api/inventory/items/{$this->id}/thumbnail?v={$version}";
     }

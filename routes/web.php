@@ -22,16 +22,18 @@ Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
-// Acesso Direto de Demonstração Visual (Apenas para Testes no Navegador)
-Route::prefix('demo')->group(function () {
-    Route::get('projects', [ProjectController::class, 'page'])->name('demo.projects');
-    Route::get('crm', [CrmController::class, 'page'])->name('demo.crm');
-    Route::get('rdo', [RdoController::class, 'page'])->name('demo.rdo');
-    Route::get('inventory', [InventoryItemController::class, 'page'])->name('demo.inventory');
-    Route::get('tools', [ToolController::class, 'page'])->name('demo.tools');
-    Route::get('maintenance', [MaintenanceController::class, 'index'])->name('demo.maintenance');
-    Route::get('users', [UserManagementController::class, 'index'])->name('demo.users');
-});
+// Acesso Direto de Demonstração Visual (Restrito a ambiente local/testes — desabilitado em produção)
+if (! app()->isProduction()) {
+    Route::prefix('demo')->group(function () {
+        Route::get('projects', [ProjectController::class, 'page'])->name('demo.projects');
+        Route::get('crm', [CrmController::class, 'page'])->name('demo.crm');
+        Route::get('rdo', [RdoController::class, 'page'])->name('demo.rdo');
+        Route::get('inventory', [InventoryItemController::class, 'page'])->name('demo.inventory');
+        Route::get('tools', [ToolController::class, 'page'])->name('demo.tools');
+        Route::get('maintenance', [MaintenanceController::class, 'index'])->name('demo.maintenance');
+        Route::get('users', [UserManagementController::class, 'index'])->name('demo.users');
+    });
+}
 
 // Redirecionamento 301 Permanente de Rotas Legadas com Slug do Time para URLs Limpas
 Route::get('{current_team}/{path}', function (string $currentTeam, string $path) {

@@ -1,3 +1,7 @@
+@php
+  $proposalAssetsDir = public_path('proposal-assets');
+  $proposalAssetExists = static fn (string $file): bool => is_file($proposalAssetsDir.DIRECTORY_SEPARATOR.$file);
+@endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1576,7 +1580,9 @@
           </g>
         </svg>
 
+        @if($proposalAssetExists('hero-solar.jpg'))
         <img class="cover-photo" src="/proposal-assets/hero-solar.jpg" alt="Usina Solar Fotovoltaica" onerror="this.style.display='none'" />
+        @endif
         <div class="cover-photo-wash"></div>
       </div>
 
@@ -1649,8 +1655,10 @@
             </div>
             <div class="sec-line"></div>
             <div class="trust-pill">
-              <div class="trust-pill-icon">
+              <div class="trust-pill-icon @if(! $proposalAssetExists('selo-satisfacao.png')) asset-is-fallback @endif">
+                @if($proposalAssetExists('selo-satisfacao.png'))
                 <img src="/proposal-assets/selo-satisfacao.png" alt="100% Cliente Satisfeito" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+                @endif
                 <div class="asset-fallback">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="12" cy="12" r="10" fill="#0C2E2D"/>
@@ -1664,8 +1672,10 @@
 
           <div class="portfolio-grid">
             <article class="proj-card">
-              <div class="proj-img-wrap">
+              <div class="proj-img-wrap @if(! $proposalAssetExists('proj-111kwp.jpg')) asset-is-fallback @endif">
+                @if($proposalAssetExists('proj-111kwp.jpg'))
                 <img src="/proposal-assets/proj-111kwp.jpg" alt="Projeto 111,4 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+                @endif
                 <div class="asset-fallback">
                   <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                     <rect width="320" height="140" fill="#0C2E2D"/>
@@ -1688,8 +1698,10 @@
             </article>
 
             <article class="proj-card">
-              <div class="proj-img-wrap">
+              <div class="proj-img-wrap @if(! $proposalAssetExists('proj-32kwp.jpg')) asset-is-fallback @endif">
+                @if($proposalAssetExists('proj-32kwp.jpg'))
                 <img src="/proposal-assets/proj-32kwp.jpg" alt="Projeto 32 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+                @endif
                 <div class="asset-fallback">
                   <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                     <rect width="320" height="140" fill="#123D3B"/>
@@ -1708,8 +1720,10 @@
             </article>
 
             <article class="proj-card">
-              <div class="proj-img-wrap">
+              <div class="proj-img-wrap @if(! $proposalAssetExists('proj-8kwp.jpg')) asset-is-fallback @endif">
+                @if($proposalAssetExists('proj-8kwp.jpg'))
                 <img src="/proposal-assets/proj-8kwp.jpg" alt="Projeto 8 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+                @endif
                 <div class="asset-fallback">
                   <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                     <rect width="320" height="140" fill="#0F3534"/>
@@ -1729,8 +1743,10 @@
             </article>
 
             <article class="proj-card">
-              <div class="proj-img-wrap">
+              <div class="proj-img-wrap @if(! $proposalAssetExists('proj-4kwp.jpg')) asset-is-fallback @endif">
+                @if($proposalAssetExists('proj-4kwp.jpg'))
                 <img src="/proposal-assets/proj-4kwp.jpg" alt="Projeto 4 kWp" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+                @endif
                 <div class="asset-fallback">
                   <svg viewBox="0 0 320 140" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                     <rect width="320" height="140" fill="#143F3D"/>
@@ -1761,8 +1777,10 @@
           </div>
 
           <div class="how-box">
-            <div class="diagram-frame">
+            <div class="diagram-frame @if(! $proposalAssetExists('diagrama-ongrid.jpg')) asset-is-fallback @endif">
+              @if($proposalAssetExists('diagrama-ongrid.jpg'))
               <img src="/proposal-assets/diagrama-ongrid.jpg" alt="Diagrama de Funcionamento On-Grid" onerror="this.parentElement.classList.add('asset-is-fallback')" />
+              @endif
               <div class="asset-fallback">
                 <svg viewBox="0 0 340 160" width="100%" height="145" xmlns="http://www.w3.org/2000/svg">
                   <!-- Sol -->
@@ -1925,8 +1943,10 @@
                   <span class="eq-desc" data-dynamic="descModulo">Captação solar de alta eficiência</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-modulo.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-modulo.png'))
                     <img src="/proposal-assets/eq-modulo.png" alt="Módulo Fotovoltaico" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="34" height="24" viewBox="0 0 34 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="2" y="2" width="30" height="20" rx="2.5" fill="#0C2E2D"/>
@@ -1943,8 +1963,10 @@
                   <span class="eq-desc" data-dynamic="descInversor">Conversão CC/CA e sincronismo com a rede</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-inversor.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-inversor.png'))
                     <img src="/proposal-assets/eq-inversor.png" alt="Inversor" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="28" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="3" y="2" width="22" height="20" rx="3" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.6"/>
@@ -1962,8 +1984,10 @@
                   <span class="eq-desc">Proteção contra surtos e seccionamento CC</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-stringbox.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-stringbox.png'))
                     <img src="/proposal-assets/eq-stringbox.png" alt="String Box" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="28" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="4" y="3" width="20" height="18" rx="2.5" fill="#FFF4EB" stroke="#FF740D" stroke-width="1.5"/>
@@ -1980,8 +2004,10 @@
                   <span class="eq-desc">Transformador (quando aplicável à rede)</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-trafo.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-trafo.png'))
                     <img src="/proposal-assets/eq-trafo.png" alt="Trafo" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="28" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="5" y="6" width="18" height="14" rx="2" fill="#E9EEED" stroke="#44536A" stroke-width="1.5"/>
@@ -1998,8 +2024,10 @@
                   <span class="eq-desc">Acompanhamento de geração via aplicativo e web</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-monitoramento.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-monitoramento.png'))
                     <img src="/proposal-assets/eq-monitoramento.png" alt="Monitoramento" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="26" height="24" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="6" y="2" width="14" height="20" rx="2.5" fill="#0C2E2D"/>
@@ -2016,8 +2044,10 @@
                   <span class="eq-desc">Perfis em alumínio, cabos solares e conectores</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-estrutura.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-estrutura.png'))
                     <img src="/proposal-assets/eq-estrutura.png" alt="Estruturas de Fixação" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="30" height="24" viewBox="0 0 30 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M3 18L15 6L27 18" stroke="#0C2E2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2034,8 +2064,10 @@
                   <span class="eq-desc">Montagem eletromecânica e comissionamento</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-instalacao.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-instalacao.png'))
                     <img src="/proposal-assets/eq-instalacao.png" alt="Serviços de Instalação" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="26" height="24" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M6 15C6 10.6 9.1 7 13 7C16.9 7 20 10.6 20 15H6Z" fill="#FF740D"/>
@@ -2052,8 +2084,10 @@
                   <span class="eq-desc">ART, homologação e trâmite junto à concessionária</span>
                 </td>
                 <td>
-                  <div class="eq-thumb">
+                  <div class="eq-thumb @if(! $proposalAssetExists('eq-projeto.png')) asset-is-fallback @endif">
+                    @if($proposalAssetExists('eq-projeto.png'))
                     <img src="/proposal-assets/eq-projeto.png" alt="Projeto de Engenharia" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                    @endif
                     <div class="asset-fallback">
                       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="4" y="2" width="16" height="20" rx="2" fill="#F4F6F5" stroke="#0C2E2D" stroke-width="1.5"/>
@@ -2281,8 +2315,10 @@
           @endphp
           <div class="banks-grid">
             @foreach($banks as $bank)
-              <div class="bank-card">
+              <div class="bank-card @if(! $proposalAssetExists($bank['img'])) asset-is-fallback @endif">
+                @if($proposalAssetExists($bank['img']))
                 <img src="/proposal-assets/{{ $bank['img'] }}" alt="{{ $bank['name'] }}" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                @endif
                 <div class="asset-fallback">
                   <span class="brand-wordmark">{{ $bank['name'] }}<small>{{ $bank['sub'] }}</small></span>
                 </div>
@@ -2406,8 +2442,10 @@
           <div class="suppliers-group-label">Módulos Fotovoltaicos</div>
           <div class="logos-grid-6">
             @foreach($moduleSuppliers as $sup)
-              <div class="logo-tile">
+              <div class="logo-tile @if(! $proposalAssetExists($sup['img'])) asset-is-fallback @endif">
+                @if($proposalAssetExists($sup['img']))
                 <img src="/proposal-assets/{{ $sup['img'] }}" alt="{{ $sup['name'] }}" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                @endif
                 <div class="asset-fallback">
                   <span class="brand-wordmark">{{ $sup['name'] }}</span>
                 </div>
@@ -2418,8 +2456,10 @@
           <div class="suppliers-group-label">Inversores de Frequência</div>
           <div class="logos-grid-inv">
             @foreach($inverterSuppliers as $sup)
-              <div class="logo-tile">
+              <div class="logo-tile @if(! $proposalAssetExists($sup['img'])) asset-is-fallback @endif">
+                @if($proposalAssetExists($sup['img']))
                 <img src="/proposal-assets/{{ $sup['img'] }}" alt="{{ $sup['name'] }}" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                @endif
                 <div class="asset-fallback">
                   <span class="brand-wordmark">{{ $sup['name'] }}</span>
                 </div>
@@ -2497,8 +2537,10 @@
 
           <div class="reg-grid">
             <div class="reg-card">
-              <div class="reg-icon-box">
+              <div class="reg-icon-box @if(! $proposalAssetExists('reg-aneel.png')) asset-is-fallback @endif">
+                @if($proposalAssetExists('reg-aneel.png'))
                 <img src="/proposal-assets/reg-aneel.png" alt="ANEEL" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                @endif
                 <div class="asset-fallback">
                   <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:8pt;color:#0C2E2D;letter-spacing:-0.02em;">ANEEL</span>
                 </div>
@@ -2544,8 +2586,10 @@
             </div>
 
             <div class="reg-card">
-              <div class="reg-icon-box">
+              <div class="reg-icon-box @if(! $proposalAssetExists('reg-inmetro.png')) asset-is-fallback @endif">
+                @if($proposalAssetExists('reg-inmetro.png'))
                 <img src="/proposal-assets/reg-inmetro.png" alt="INMETRO" onerror="this.parentElement.classList.add('asset-is-fallback')"/>
+                @endif
                 <div class="asset-fallback">
                   <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:6.8pt;color:#0C2E2D;">INMETRO</span>
                 </div>

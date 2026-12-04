@@ -52,7 +52,8 @@ RUN mkdir -p storage/framework/cache/data \
     && php artisan package:discover --ansi \
     && npm install --no-audit --no-fund \
     && npm run build \
-    && rm -rf node_modules .env
+    && php artisan view:cache --no-interaction \
+    && rm -rf node_modules .env public/hot
 
 # =====================================================================
 # Imagem final enxuta para execucao stateless na Vercel
@@ -67,7 +68,8 @@ RUN install-php-extensions pdo_pgsql pgsql gd bcmath intl zip opcache \
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/99-solar-premium.ini"
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/entrypoint.sh /usr/local/bin/solar-entrypoint.sh
-RUN chmod +x /usr/local/bin/solar-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/solar-entrypoint.sh \
+    && chmod +x /usr/local/bin/solar-entrypoint.sh
 
 COPY --from=builder /app /app
 
@@ -82,9 +84,10 @@ RUN mkdir -p storage/framework/cache/data \
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
+    TELESCOPE_ENABLED=false \
     LOG_CHANNEL=stderr \
-    SESSION_DRIVER=database \
-    CACHE_STORE=database \
+    SESSION_DRIVER=cookie \
+    CACHE_STORE=file \
     QUEUE_CONNECTION=database \
     FILESYSTEM_UPLOADS_DISK=r2 \
     SERVER_NAME=:80 \

@@ -16,7 +16,10 @@ return [
     |
     */
 
-    'enabled' => env('TELESCOPE_ENABLED', true),
+    'enabled' => filter_var(
+        env('TELESCOPE_ENABLED', env('APP_ENV', 'local') === 'local'),
+        FILTER_VALIDATE_BOOLEAN,
+    ),
 
     /*
     |--------------------------------------------------------------------------

@@ -10,7 +10,10 @@
     encode zstd br gzip
 
     @build path /build/*
-    header @build Cache-Control "public, max-age=31536000, immutable"
+    header @build Cache-Control "public, max-age=31536000, s-maxage=31536000, immutable"
+
+    @static path /images/* /favicon.ico /favicon.svg /apple-touch-icon.png /robots.txt
+    header @static Cache-Control "public, max-age=604800, s-maxage=604800"
 
     php_server
 }

@@ -158,7 +158,7 @@ export function AppSidebar() {
                     <SidebarMenu className="flex-1">
                         <SidebarMenuItem>
                             <SidebarMenuButton size="lg" asChild className="group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:size-8">
-                                <Link href={dashboardUrl} prefetch>
+                                <Link href={dashboardUrl}>
                                     <AppLogo />
                                 </Link>
                             </SidebarMenuButton>

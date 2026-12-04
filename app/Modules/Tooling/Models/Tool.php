@@ -3,6 +3,7 @@
 namespace App\Modules\Tooling\Models;
 
 use App\Models\User;
+use App\Support\CloudflareR2StorageService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,7 @@ class Tool extends Model
 
     /**
      * Retorna a URL de exibição da thumbnail quando houver foto armazenada.
+     * Prioriza entrega direta pelo Cloudflare R2 para evitar chamadas ao PHP.
      */
     public function thumbnailUrl(): ?string
     {
@@ -33,7 +35,17 @@ class Tool extends Model
             return null;
         }
 
-        $version = $this->updated_at->timestamp ?? 0;
+        $version = $this->updated_at?->getTimestamp() ?? 0;
+
+        $directUrl = app(CloudflareR2StorageService::class)->resolveDirectUrl(
+            $this->thumbnail_disk,
+            $this->thumbnail_path,
+            $version
+        );
+
+        if ($directUrl !== null) {
+            return $directUrl;
+        }
 
         return "/api/tools/{$this->id}/thumbnail?v={$version}";
     }
