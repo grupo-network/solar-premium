@@ -6,6 +6,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ---
 
+## [1.2.1] — 2026-12-06
+
+### Resumo do lançamento
+
+Polimento visual e de consistência nas telas ativas conforme o Design System 3.0.0 (*Nocturnal Canopy*): remoção de glows neon, cores cruas residuais, itálicos em estados vazios, formatação numérica fora do padrão brasileiro e ruídos de copy.
+
+### Alterado
+
+- **Superfícies, Cores e Sombras** (`resources/js/types/projects.ts`, `resources/js/components/kanban/kanban-card.tsx`, `resources/js/pages/Engineering/HomologationBoard.tsx`, `resources/js/components/app-header.tsx`, `appearance-tabs.tsx`, `delete-user.tsx`, `input-error.tsx`, `nav-footer.tsx`, `team-invitation-alert.tsx`, `resources/js/layouts/auth/auth-split-layout.tsx`, `resources/js/pages/teams/edit.tsx`, `resources/js/pages/Admin/Users/UserSheet.tsx`, `resources/js/pages/Crm/Index.tsx`):
+  - Removidos glows neon (`shadow-[0_0_8px_*]`) e cores cruas fora da paleta (`emerald-*`, `sky-*`, `indigo-*`, `rose-*`, `neutral-*`, `red-*`, `blue-*`, `zinc-*`), substituídos pelos tokens semânticos do tema.
+  - Removidas sombras pesadas e bordas `border-white/20` dos cards de homologação, padronizando controles em `rounded-lg` e contadores Kanban em `rounded-md tabular-nums`.
+- **Espaçamento e Ícones** (`resources/js/components/app-sidebar.tsx`, `resources/js/pages/Inventory/Index.tsx`, `InventoryDataGrid.tsx`, `InventoryMovementTimeline.tsx`, `resources/js/pages/Tooling/ToolingMovementTimeline.tsx`, `resources/js/pages/Projects/ProjectDataGrid.tsx`, `ProjectFolderCard.tsx`, `resources/js/pages/Crm/OpportunityFolderCard.tsx`):
+  - Ajustados valores fora da grade de 4px e substituído o caractere `✕` pelo ícone `<X />` com `aria-label` na busca do Almoxarifado.
+  - Contida a cor de ícones no cromo secundário para `text-on-surface-variant`.
+- **Tipografia, Números e Copy** (`resources/js/pages/Crm/OpportunityDetailSheet.tsx`, `ProposalSimulatorSheet.tsx`, `resources/js/pages/Projects/ProjectDetailSheet.tsx`, `ProjectSettingsSheet.tsx`, `resources/js/pages/Inventory/InventoryImportModal.tsx`, `InventoryMovementSheet.tsx`, `resources/js/pages/Maintenance/*`, `resources/js/pages/Tooling/*`, `resources/js/pages/Admin/Users/Index.tsx`, `resources/js/pages/Construction/RdoMobileEditor.tsx`):
+  - Removidos `italic` em estados vazios, `.toFixed()` direto na interface (substituído por `formatDecimal` em pt-BR), pontos de exclamação em alertas/mensagens, textos abaixo de `11px` na barra lateral recolhida e reticências (`...`) em placeholders.
+  - Padronizados títulos em `Newsreader` peso `400` (`font-headline font-normal`) e pesos de interface para `font-medium`.
+
+---
+
 ## [1.2.0] — 2026-12-06
 
 ### Resumo do lançamento
