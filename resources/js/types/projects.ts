@@ -78,6 +78,7 @@ export interface ProjectItem {
     consumer_unit_code?: string;
     power_kwp: number;
     status: string;
+    is_archived?: boolean;
     responsible_engineer?: { id: number; name: string } | null;
     responsible_engineer_id?: number | null;
     responsible_engineer_name?: string;

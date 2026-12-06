@@ -291,6 +291,9 @@ export default function InventoryIndex({
         formData.append('category', data.category);
         formData.append('unit', data.unit);
         formData.append('location', data.location || activeLocation);
+        if (!isEditing && data.current_quantity !== undefined) {
+            formData.append('current_quantity', String(data.current_quantity));
+        }
         formData.append('minimum_quantity', String(data.minimum_quantity ?? 0));
         formData.append('average_unit_cost', String(data.average_unit_cost ?? 0));
 
@@ -338,6 +341,9 @@ export default function InventoryIndex({
                 location: json.item.location === 'external' ? 'external' : 'internal',
             };
             setItems((prev) => sortItemsByDescription([createdItem, ...prev]));
+            if (json?.movement) {
+                setMovements((prev) => [json.movement, ...prev]);
+            }
         }
     };
 

@@ -367,6 +367,7 @@ class ProjectController extends Controller
             'expected_delivery' => ['sometimes', 'nullable', 'date'],
             'notes' => ['sometimes', 'nullable', 'string'],
             'checklist' => ['sometimes', 'nullable', 'array'],
+            'is_archived' => ['sometimes', 'boolean'],
         ]);
 
         if (isset($validated['state']) && is_string($validated['state'])) {
@@ -513,6 +514,34 @@ class ProjectController extends Controller
 
         return response()->json([
             ...$result,
+            'project' => $this->serializeProject($project->fresh(self::PROJECT_RELATIONS)),
+        ]);
+    }
+
+    /**
+     * Arquiva ou desarquiva uma usina/projeto.
+     */
+    public function toggleArchive(Request $request, Project $project): JsonResponse
+    {
+        $validated = $request->validate([
+            'is_archived' => ['required', 'boolean'],
+        ]);
+
+        $project->update([
+            'is_archived' => (bool) $validated['is_archived'],
+        ]);
+
+        ProjectActivity::create([
+            'project_id' => $project->id,
+            'user_id' => $request->user()?->id,
+            'type' => 'archive',
+            'description' => $project->is_archived
+                ? 'Usina arquivada e ocultada do Kanban.'
+                : 'Usina desarquivada e restaurada ao Kanban.',
+        ]);
+
+        return response()->json([
+            'message' => $project->is_archived ? 'Usina arquivada.' : 'Usina desarquivada.',
             'project' => $this->serializeProject($project->fresh(self::PROJECT_RELATIONS)),
         ]);
     }
@@ -966,6 +995,7 @@ class ProjectController extends Controller
             'consumer_unit_code' => $project->consumer_unit_code ?? '',
             'power_kwp' => (float) $project->power_kwp,
             'status' => $project->status,
+            'is_archived' => (bool) $project->is_archived,
             'responsible_engineer' => $engineerName !== null ? [
                 'id' => $project->responsible_engineer_id ?? 0,
                 'name' => $engineerName,

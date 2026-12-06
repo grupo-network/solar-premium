@@ -243,3 +243,28 @@ test('importa observacoes em lote e preserva observacoes existentes quando colun
     expect((float) $item->current_quantity)->toBe(500.0);
     expect($item->notes)->toBe('Cobre estanhado com proteção UV');
 });
+
+test('cadastra novo insumo ja definindo estoque atual inicial e registra entrada na timeline', function () {
+    $user = User::factory()->create(['role' => 'administrative']);
+
+    $response = $this->actingAs($user)->postJson('/api/inventory/items', [
+        'description' => 'Terminal Ilhós 6mm',
+        'category' => 'Conectores e Terminais',
+        'unit' => 'un',
+        'location' => 'external',
+        'current_quantity' => 75,
+        'minimum_quantity' => 20,
+        'average_unit_cost' => 0.85,
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('item.location', 'external')
+        ->assertJsonPath('item.current_quantity', 75)
+        ->assertJsonPath('movement.type', 'entry')
+        ->assertJsonPath('movement.location', 'external')
+        ->assertJsonPath('movement.quantity', 75)
+        ->assertJsonPath('movement.supplier', 'Saldo inicial no cadastro');
+
+    $itemId = $response->json('item.id');
+    expect((float) InventoryItem::findOrFail($itemId)->current_quantity)->toBe(75.0);
+});

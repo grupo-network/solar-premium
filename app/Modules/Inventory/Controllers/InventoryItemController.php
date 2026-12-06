@@ -116,15 +116,16 @@ class InventoryItemController extends Controller
     }
 
     /**
-     * Cadastro de novo insumo de estoque.
+     * Cadastro de novo insumo de estoque (com suporte opcional a estoque inicial).
      */
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(Request $request, InventoryStockService $stockService): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'description' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'unit' => 'required|string|max:20',
             'location' => 'nullable|in:internal,external',
+            'current_quantity' => 'nullable|numeric|min:0',
             'minimum_quantity' => 'nullable|numeric|min:0',
             'average_unit_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
@@ -138,6 +139,9 @@ class InventoryItemController extends Controller
             (string) $validated['description']
         );
 
+        $initialQuantity = (float) ($validated['current_quantity'] ?? 0.0);
+        $unitCost = (float) ($validated['average_unit_cost'] ?? 0.0);
+
         $item = InventoryItem::create([
             'description' => $validated['description'],
             'category' => $validated['category'],
@@ -145,10 +149,26 @@ class InventoryItemController extends Controller
             'location' => $validated['location'] ?? InventoryItem::LOCATION_INTERNAL,
             'current_quantity' => 0.0,
             'minimum_quantity' => (float) ($validated['minimum_quantity'] ?? 0.0),
-            'average_unit_cost' => (float) ($validated['average_unit_cost'] ?? 0.0),
+            'average_unit_cost' => $unitCost,
             'notes' => $validated['notes'] ?? null,
             ...$thumbnailAttributes,
         ]);
+
+        $initialMovement = null;
+        if ($initialQuantity > 0) {
+            $initialMovement = $stockService->applyStockEntry(
+                $item->id,
+                $initialQuantity,
+                $unitCost,
+                [
+                    'supplier' => 'Saldo inicial no cadastro',
+                ]
+            );
+
+            if ($initialMovement instanceof InventoryMovement) {
+                $initialMovement->load(['item', 'user', 'project']);
+            }
+        }
 
         $freshItem = $item->fresh() ?? $item;
 
@@ -156,6 +176,9 @@ class InventoryItemController extends Controller
             return response()->json([
                 'message' => 'Insumo cadastrado com sucesso.',
                 'item' => self::serializeItem($freshItem),
+                'movement' => $initialMovement instanceof InventoryMovement
+                    ? InventoryMovementController::serializeMovement($initialMovement)
+                    : null,
             ], 201);
         }
 

@@ -11,12 +11,14 @@ use App\Modules\Maintenance\Controllers\MaintenanceController;
 use App\Modules\Projects\Controllers\ProjectController;
 use App\Modules\Tooling\Controllers\ResponsibilityTermController;
 use App\Modules\Tooling\Controllers\ToolController;
+use App\Support\AccessControl;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// Redirecionamento da Raiz (Visitantes para /login, Autenticados para /dashboard)
-Route::get('/', function () {
-    if (auth()->check()) {
-        return redirect()->route('dashboard');
+// Redirecionamento da Raiz (Visitantes para /login, Autenticados para o primeiro módulo acessível)
+Route::get('/', function (Request $request) {
+    if ($request->user()) {
+        return redirect(AccessControl::homePathForUser($request->user()));
     }
 
     return redirect()->route('login');
@@ -112,6 +114,7 @@ Route::prefix('api')->group(function () {
     Route::post('projects', [ProjectController::class, 'store'])->name('api.projects.store');
     Route::put('projects/{project}', [ProjectController::class, 'update'])->name('api.projects.update');
     Route::patch('projects/{project}/status', [ProjectController::class, 'transition'])->name('api.projects.status');
+    Route::patch('projects/{project}/archive', [ProjectController::class, 'toggleArchive'])->name('api.projects.archive');
     Route::post('projects/{project}/activities', [ProjectController::class, 'storeActivity'])->name('api.projects.activities.store');
     Route::post('projects/{project}/attachments/presign', [ProjectController::class, 'presignAttachment'])->name('api.projects.attachments.presign');
     Route::post('projects/{project}/attachments/confirm', [ProjectController::class, 'confirmAttachment'])->name('api.projects.attachments.confirm');

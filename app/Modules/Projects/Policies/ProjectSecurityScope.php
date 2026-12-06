@@ -45,6 +45,6 @@ class ProjectSecurityScope
     {
         $role = $user->role ?? '';
 
-        return in_array($role, ['admin', 'operations_manager', 'director'], true);
+        return in_array($role, ['super_admin', 'admin', 'operations_manager', 'director'], true);
     }
 }

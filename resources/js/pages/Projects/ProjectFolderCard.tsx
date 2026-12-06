@@ -9,10 +9,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+    Archive,
     ArrowRight,
     ArrowUpRight,
     Building2,
-    Check,
     HardHat,
     MoreHorizontal,
     Users,
@@ -28,11 +28,10 @@ interface ProjectFolderCardProps
     project: ProjectItem;
     progressPercentage: number;
     nextStage?: string | null;
-    allStatuses: string[];
     cardDisplay?: ProjectCardDisplayConfig;
     onOpenDetails: () => void;
     onAdvanceStage?: () => void;
-    onSelectStatus: (status: string) => void;
+    onArchive?: () => void;
 }
 
 function getEngineerInitials(name?: string): string {
@@ -58,11 +57,10 @@ export function ProjectFolderCard({
     project,
     progressPercentage,
     nextStage,
-    allStatuses,
     cardDisplay = DEFAULT_PROJECT_SETTINGS.card_display,
     onOpenDetails,
     onAdvanceStage,
-    onSelectStatus,
+    onArchive,
     className,
     ...props
 }: ProjectFolderCardProps) {
@@ -128,30 +126,28 @@ export function ProjectFolderCard({
                                 <span>Abrir detalhes</span>
                             </DropdownMenuItem>
                             {nextStage && onAdvanceStage && (
-                                <DropdownMenuItem onClick={onAdvanceStage}>
-                                    <ArrowRight className="size-3.5 mr-2 text-on-surface-variant" />
-                                    <span>Avançar para {nextStage}</span>
-                                </DropdownMenuItem>
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={onAdvanceStage}>
+                                        <ArrowRight className="size-3.5 mr-2 text-on-surface-variant" />
+                                        <span>Avançar para {nextStage}</span>
+                                    </DropdownMenuItem>
+                                </>
                             )}
-                            <DropdownMenuSeparator />
-                            {allStatuses.map((status) => (
-                                <DropdownMenuItem
-                                    key={status}
-                                    disabled={project.status === status}
-                                    onClick={() => onSelectStatus(status)}
-                                    className="text-xs"
-                                >
-                                    <Check
-                                        className={cn(
-                                            'size-3.5 mr-2',
-                                            project.status === status
-                                                ? 'opacity-100 text-primary'
-                                                : 'opacity-0',
-                                        )}
-                                    />
-                                    <span>{status}</span>
-                                </DropdownMenuItem>
-                            ))}
+                            {onArchive && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onArchive();
+                                        }}
+                                    >
+                                        <Archive className="size-3.5 mr-2 text-warning" />
+                                        <span>Arquivar</span>
+                                    </DropdownMenuItem>
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>

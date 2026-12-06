@@ -32,6 +32,7 @@ export interface InventoryItemFormData {
     category: string;
     unit: string;
     location?: InventoryLocation;
+    current_quantity?: number;
     minimum_quantity: number;
     average_unit_cost: number;
     notes?: string;
@@ -77,6 +78,7 @@ export function InventoryItemSheet({
     const [category, setCategory] = useState(CATEGORIES[0]);
     const [unit, setUnit] = useState('un');
     const [location, setLocation] = useState<InventoryLocation>(defaultLocation);
+    const [currentQuantity, setCurrentQuantity] = useState('0');
     const [minimumQuantity, setMinimumQuantity] = useState('0');
     const [averageUnitCost, setAverageUnitCost] = useState('0.00');
     const [notes, setNotes] = useState('');
@@ -148,6 +150,7 @@ export function InventoryItemSheet({
             setCategory(itemToEdit.category || CATEGORIES[0]);
             setUnit(itemToEdit.unit || 'un');
             setLocation(itemToEdit.location || 'internal');
+            setCurrentQuantity(String(itemToEdit.current_quantity ?? 0));
             setMinimumQuantity(String(itemToEdit.minimum_quantity ?? 0));
             setAverageUnitCost(String(itemToEdit.average_unit_cost ?? 0));
             setNotes(itemToEdit.notes || '');
@@ -157,6 +160,7 @@ export function InventoryItemSheet({
             setCategory(CATEGORIES[0]);
             setUnit('un');
             setLocation(defaultLocation);
+            setCurrentQuantity('0');
             setMinimumQuantity('0');
             setAverageUnitCost('0.00');
             setNotes('');
@@ -320,6 +324,7 @@ export function InventoryItemSheet({
                 category,
                 unit,
                 location,
+                ...(!itemToEdit ? { current_quantity: Math.max(0, parseFloat(currentQuantity) || 0) } : {}),
                 minimum_quantity: parseFloat(minimumQuantity) || 0,
                 average_unit_cost: parseFloat(averageUnitCost) || 0,
                 notes: notes.trim(),
@@ -618,8 +623,29 @@ export function InventoryItemSheet({
                             </div>
                         </div>
 
-                        {/* Estoque Mínimo e Custo Médio */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Estoque Atual (no cadastro), Estoque Mínimo e Custo Médio */}
+                        <div className={`grid grid-cols-1 gap-3 ${itemToEdit ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+                            {!itemToEdit && (
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="item-current" className="text-xs font-medium text-on-surface-variant ">
+                                        Estoque atual
+                                    </Label>
+                                    <Input
+                                        id="item-current"
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        value={currentQuantity}
+                                        onChange={(e) => setCurrentQuantity(e.target.value)}
+                                        placeholder="0"
+                                        className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
+                                    />
+                                    <p className="text-[11px] text-on-surface-variant/80">
+                                        Saldo inicial em estoque
+                                    </p>
+                                </div>
+                            )}
+
                             <div className="space-y-1.5">
                                 <Label htmlFor="item-min" className="text-xs font-medium text-on-surface-variant ">
                                     Estoque mínimo
@@ -635,13 +661,13 @@ export function InventoryItemSheet({
                                     className="bg-surface-container-low border-border-subtle text-on-surface font-mono text-sm"
                                 />
                                 <p className="text-[11px] text-on-surface-variant/80">
-                                    0 desabilita alertas de estoque crítico
+                                    0 desabilita alertas críticos
                                 </p>
                             </div>
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="item-cost" className="text-xs font-medium text-on-surface-variant ">
-                                    Custo médio unitário (R$)
+                                    Custo médio (R$)
                                 </Label>
                                 <Input
                                     id="item-cost"

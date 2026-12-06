@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Support\AccessControl;
 use Closure;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class EnsureUserRole
                 return $next($request);
             }
 
-            abort(403, 'Acesso não autorizado para este módulo.');
+            return $this->denyOrRedirect($request, $user, 'Acesso não autorizado para este módulo.');
         }
 
         // Se nenhum papel específico foi solicitado (apenas verificação de conta ativa)
@@ -67,7 +68,24 @@ class EnsureUserRole
             return $next($request);
         }
 
-        // Retorna 403 Forbidden para requisições não autorizadas
-        abort(403, 'Acesso não autorizado para o perfil do seu usuário.');
+        // Redireciona navegação web para o primeiro módulo acessível; mantém 403 para API/mutações
+        return $this->denyOrRedirect($request, $user, 'Acesso não autorizado para o perfil do seu usuário.');
+    }
+
+    /**
+     * Redireciona requisições GET de navegador para o primeiro módulo que o usuário pode acessar.
+     * Mantém 403 Forbidden para APIs JSON, métodos de mutação ou contas sem nenhum módulo liberado.
+     */
+    protected function denyOrRedirect(Request $request, User $user, string $message): Response
+    {
+        if ($request->isMethod('GET') && ! $request->expectsJson()) {
+            $fallbackPath = AccessControl::firstAllowedPathForUser($user);
+
+            if ($fallbackPath !== null && trim($fallbackPath, '/') !== trim($request->path(), '/')) {
+                return redirect($fallbackPath);
+            }
+        }
+
+        abort(403, $message);
     }
 }

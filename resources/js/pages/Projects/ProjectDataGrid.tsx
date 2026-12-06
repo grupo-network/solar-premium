@@ -39,6 +39,8 @@ import {
     Filter,
     Plus,
     Settings,
+    Archive,
+    ArchiveRestore,
 } from 'lucide-react';
 import { formatDecimal } from '@/lib/format';
 import {
@@ -307,9 +309,15 @@ export function ProjectDataGrid({
         });
     };
 
-    // Isolamento por Engenheiro Responsável
+    // Isolamento por Engenheiro Responsável (super_admin, admin, director e operations_manager veem todas as usinas)
     const scopedProjects = useMemo(() => {
-        if (!currentUserId || currentUserRole === 'admin' || currentUserRole === 'operations_manager') {
+        if (
+            !currentUserId ||
+            currentUserRole === 'super_admin' ||
+            currentUserRole === 'admin' ||
+            currentUserRole === 'operations_manager' ||
+            currentUserRole === 'director'
+        ) {
             return localProjects;
         }
         return localProjects.filter((p) => p.responsible_engineer_id === currentUserId);
@@ -325,9 +333,13 @@ export function ProjectDataGrid({
         );
     };
 
-    // Filtragem por busca (Kanban e Lista) e filtro suspenso multisseleção (apenas na Lista)
+    // Filtragem por busca, etapa e arquivamento (arquivadas ocultas no Kanban, mantidas na Lista)
     const filteredProjects = useMemo(() => {
         return scopedProjects.filter((p) => {
+            if (viewMode === 'kanban' && p.is_archived) {
+                return false;
+            }
+
             const matchesSearch =
                 p.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 p.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -343,19 +355,97 @@ export function ProjectDataGrid({
                 return matchesSearch;
             }
 
-            return matchesSearch && selectedListFilters.includes(p.status);
+            return (
+                matchesSearch &&
+                selectedListFilters.some((filterKey) =>
+                    filterKey === 'arquivadas'
+                        ? Boolean(p.is_archived)
+                        : p.status === filterKey,
+                )
+            );
         });
     }, [scopedProjects, searchTerm, viewMode, selectedListFilters]);
 
-    // Métricas KPI
+    // Métricas KPI (somente usinas não arquivadas)
     const metrics = useMemo(() => {
-        const total = scopedProjects.length;
-        const totalPower = scopedProjects.reduce((acc, p) => acc + (p.power_kwp || 0), 0);
-        const inEngineering = scopedProjects.filter((p) => p.status === 'Engenharia').length;
-        const inConstruction = scopedProjects.filter((p) => p.status === 'Em Obra').length;
+        const nonArchived = scopedProjects.filter((p) => !p.is_archived);
+        const total = nonArchived.length;
+        const totalPower = nonArchived.reduce((acc, p) => acc + (p.power_kwp || 0), 0);
+        const inEngineering = nonArchived.filter((p) => p.status === 'Engenharia').length;
+        const inConstruction = nonArchived.filter((p) => p.status === 'Em Obra').length;
 
         return { total, totalPower: formatDecimal(totalPower, 1), inEngineering, inConstruction };
     }, [scopedProjects]);
+
+    const handleArchiveProject = async (projectId: number) => {
+        setLocalProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? { ...p, is_archived: true } : p))
+        );
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch(`/api/projects/${projectId}/archive`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ is_archived: true }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.project) {
+                    const normalized: ProjectItem = {
+                        ...json.project,
+                        status: normalizeProjectStatus(json.project.status, macroStatuses),
+                    };
+                    setLocalProjects((prev) =>
+                        prev.map((p) => (p.id === projectId ? normalized : p))
+                    );
+                    setSelectedProjectForDetail((prev) =>
+                        prev && prev.id === projectId ? normalized : prev
+                    );
+                }
+            }
+        } catch {
+            // mantém estado otimista
+        }
+    };
+
+    const handleUnarchiveProject = async (projectId: number) => {
+        setLocalProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? { ...p, is_archived: false } : p))
+        );
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        try {
+            const res = await fetch(`/api/projects/${projectId}/archive`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ is_archived: false }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json.project) {
+                    const normalized: ProjectItem = {
+                        ...json.project,
+                        status: normalizeProjectStatus(json.project.status, macroStatuses),
+                    };
+                    setLocalProjects((prev) =>
+                        prev.map((p) => (p.id === projectId ? normalized : p))
+                    );
+                    setSelectedProjectForDetail((prev) =>
+                        prev && prev.id === projectId ? normalized : prev
+                    );
+                }
+            }
+        } catch {
+            // mantém estado otimista
+        }
+    };
 
     const handleStatusTransition = async (projectId: number, newStatusVal: string) => {
         setLocalProjects((prev) =>
@@ -583,7 +673,9 @@ export function ProjectDataGrid({
                                         {selectedListFilters.length === 0
                                             ? 'Filtrar etapas'
                                             : selectedListFilters.length === 1
-                                              ? selectedListFilters[0]
+                                              ? selectedListFilters[0] === 'arquivadas'
+                                                  ? 'Arquivadas'
+                                                  : selectedListFilters[0]
                                               : `${selectedListFilters.length} filtros`}
                                     </span>
                                     <span className="px-1.5 py-0.5 rounded-full bg-surface-container-high font-mono text-[11px] text-on-surface-variant">
@@ -594,7 +686,7 @@ export function ProjectDataGrid({
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-60">
                                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
-                                    <span>Etapas da usina</span>
+                                    <span>Etapas e status</span>
                                     {selectedListFilters.length > 0 && (
                                         <button
                                             type="button"
@@ -633,6 +725,25 @@ export function ProjectDataGrid({
                                         </DropdownMenuCheckboxItem>
                                     );
                                 })}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuCheckboxItem
+                                    checked={selectedListFilters.includes('arquivadas')}
+                                    onSelect={(e) => e.preventDefault()}
+                                    onCheckedChange={(checked) =>
+                                        toggleListFilter('arquivadas', checked === true)
+                                    }
+                                    className="text-xs cursor-pointer"
+                                >
+                                    <span className="flex items-center justify-between gap-2 w-full">
+                                        <span className="flex items-center gap-2 min-w-0">
+                                            <Archive className="size-3.5 text-warning shrink-0" />
+                                            <span>Arquivadas</span>
+                                        </span>
+                                        <span className="font-mono text-[11px] text-muted-foreground">
+                                            {scopedProjects.filter((p) => p.is_archived).length}
+                                        </span>
+                                    </span>
+                                </DropdownMenuCheckboxItem>
                                 {selectedListFilters.length > 0 && (
                                     <>
                                         <DropdownMenuSeparator />
@@ -788,14 +899,13 @@ export function ProjectDataGrid({
                                                                 : 0
                                                         }
                                                         nextStage={nextStage}
-                                                        allStatuses={macroStatuses}
                                                         cardDisplay={moduleSettings.card_display}
                                                         onOpenDetails={() => {
                                                             setSelectedProjectForDetail(project);
                                                             if (onSelectProject) onSelectProject(project);
                                                         }}
                                                         onAdvanceStage={() => handleAdvanceStage(project)}
-                                                        onSelectStatus={(status) => handleStatusTransition(project.id, status)}
+                                                        onArchive={() => handleArchiveProject(project.id)}
                                                     />
                                                 );
                                             })
@@ -835,7 +945,11 @@ export function ProjectDataGrid({
                                 filteredProjects.map((project) => (
                                     <TableRow
                                         key={project.id}
-                                        className="cursor-pointer group"
+                                        className={`cursor-pointer group transition-colors ${
+                                            project.is_archived
+                                                ? 'bg-surface-container-low/40 opacity-85 hover:bg-surface-container/60'
+                                                : 'hover:bg-surface-container/60'
+                                        }`}
                                         onClick={() => {
                                             setSelectedProjectForDetail(project);
                                             if (onSelectProject) onSelectProject(project);
@@ -847,8 +961,16 @@ export function ProjectDataGrid({
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <div className="font-mono font-medium text-primary text-xs">
-                                                {project.code}
+                                            <div className="flex flex-col items-start gap-1">
+                                                <span className="font-mono font-medium text-primary text-xs whitespace-nowrap">
+                                                    {project.code}
+                                                </span>
+                                                {project.is_archived && (
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-warning-container text-on-warning-container border border-warning-border">
+                                                        <Archive className="size-2.5" />
+                                                        Arquivada
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="font-medium text-on-surface text-xs leading-snug">
                                                 {project.client_name}
@@ -886,26 +1008,52 @@ export function ProjectDataGrid({
                                             {getStatusPill(project.status)}
                                         </TableCell>
                                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="glass" size="sm" className="h-7 gap-1 text-[11px] px-2">
-                                                        <span>Status</span>
-                                                        <ChevronDown className="size-3 text-on-surface-variant" />
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                {project.is_archived ? (
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleUnarchiveProject(project.id)}
+                                                        className="gap-1 text-xs h-7 border-warning-border text-warning hover:bg-warning-container hover:text-on-warning-container"
+                                                    >
+                                                        <ArchiveRestore className="size-3" />
+                                                        <span>Desarquivar</span>
                                                     </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="bg-surface-container-high border-border-glass">
-                                                    {macroStatuses.map((status) => (
-                                                        <DropdownMenuItem
-                                                            key={status}
-                                                            disabled={project.status === status}
-                                                            onClick={() => handleStatusTransition(project.id, status)}
-                                                            className="text-xs text-on-surface hover:text-primary hover:bg-surface-container cursor-pointer"
-                                                        >
-                                                            {status}
-                                                        </DropdownMenuItem>
-                                                    ))}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => handleArchiveProject(project.id)}
+                                                        title="Arquivar usina"
+                                                        className="gap-1 text-xs h-7 text-on-surface-variant hover:text-warning hover:bg-warning-container"
+                                                    >
+                                                        <Archive className="size-3" />
+                                                        <span>Arquivar</span>
+                                                    </Button>
+                                                )}
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="glass" size="sm" className="h-7 gap-1 text-[11px] px-2">
+                                                            <span>Status</span>
+                                                            <ChevronDown className="size-3 text-on-surface-variant" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="bg-surface-container-high border-border-glass">
+                                                        {macroStatuses.map((status) => (
+                                                            <DropdownMenuItem
+                                                                key={status}
+                                                                disabled={project.status === status}
+                                                                onClick={() => handleStatusTransition(project.id, status)}
+                                                                className="text-xs text-on-surface hover:text-primary hover:bg-surface-container cursor-pointer"
+                                                            >
+                                                                {status}
+                                                            </DropdownMenuItem>
+                                                        ))}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -1148,7 +1296,7 @@ export function ProjectDataGrid({
                     setModuleSettings(nextSettings);
                     const nextTitles = nextSettings.kanban_columns.map((c) => c.title);
                     setSelectedListFilters((prev) =>
-                        prev.filter((item) => nextTitles.includes(item)),
+                        prev.filter((item) => item === 'arquivadas' || nextTitles.includes(item)),
                     );
                     if (refreshedProjects) {
                         const normalizedList = refreshedProjects.map((p) => ({

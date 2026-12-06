@@ -227,9 +227,9 @@ class AccessControl
     }
 
     /**
-     * Retorna a primeira URL permitida para o usuário ao efetuar login.
+     * Retorna a primeira URL permitida para o usuário, ou null caso não tenha nenhum módulo habilitado.
      */
-    public static function homePathForUser(User $user): string
+    public static function firstAllowedPathForUser(User $user): ?string
     {
         foreach (self::MODULES as $moduleKey => $meta) {
             if ($user->canAccessModule($moduleKey)) {
@@ -237,6 +237,14 @@ class AccessControl
             }
         }
 
-        return '/dashboard';
+        return null;
+    }
+
+    /**
+     * Retorna a primeira URL permitida para o usuário ao efetuar login.
+     */
+    public static function homePathForUser(User $user): string
+    {
+        return self::firstAllowedPathForUser($user) ?? '/dashboard';
     }
 }

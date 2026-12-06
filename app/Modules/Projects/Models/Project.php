@@ -27,6 +27,7 @@ class Project extends Model
         'responsible_engineer_name',
         'power_kwp',
         'status',
+        'is_archived',
         'address',
         'city',
         'state',
@@ -45,6 +46,7 @@ class Project extends Model
 
     protected $casts = [
         'power_kwp' => 'float',
+        'is_archived' => 'boolean',
         'checklist' => 'array',
         'scheduled_start' => 'date:Y-m-d',
         'expected_delivery' => 'date:Y-m-d',

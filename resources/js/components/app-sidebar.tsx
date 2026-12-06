@@ -54,9 +54,6 @@ export function AppSidebar() {
         return allowedRoles.some((r) => userRoles.includes(r));
     };
 
-    // URL limpa do Dashboard (sem slug de time na URL)
-    const dashboardUrl = '/dashboard';
-
     // Setores operacionais com URLs 100% limpas e mapeamento de módulo/perfis autorizados
     const rawSectors = [
         {
@@ -65,7 +62,7 @@ export function AppSidebar() {
                 {
                     moduleKey: 'dashboard',
                     title: 'Dashboard',
-                    href: dashboardUrl,
+                    href: '/dashboard',
                     icon: LayoutGrid,
                     allowedRoles: [
                         'super_admin',
@@ -154,6 +151,9 @@ export function AppSidebar() {
         }))
         .filter((sector) => sector.items.length > 0);
 
+    // Destino inicial ao clicar no logo: primeiro módulo acessível ao usuário
+    const homeUrl = navSectors[0]?.items[0]?.href ?? '/dashboard';
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -165,7 +165,7 @@ export function AppSidebar() {
                                 asChild
                                 className="group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:size-8"
                             >
-                                <Link href={dashboardUrl}>
+                                <Link href={homeUrl}>
                                     <AppLogo />
                                 </Link>
                             </SidebarMenuButton>

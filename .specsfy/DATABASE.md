@@ -33,6 +33,7 @@ Confirme os manifests e as fronteiras principais antes de completar o modelo gen
 | Estrutura | Schema/migration | `database/migrations/2026_11_29_163454_create_project_module_settings_table.php` |
 | Estrutura | Schema/migration | `database/migrations/2026_12_02_000001_add_thumbnail_to_tools_table.php` |
 | Estrutura | Schema/migration | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
+| Estrutura | Schema/migration | `database/migrations/2026_12_06_195718_add_is_archived_to_projects_table.php` |
 
 ## Estruturas detectadas
 
@@ -93,6 +94,7 @@ Confirme os manifests e as fronteiras principais antes de completar o modelo gen
 | tools | Tabela | thumbnail_disk:string, thumbnail_path:string, thumbnail_source_url:text | Não detectadas | `database/migrations/2026_12_02_000001_add_thumbnail_to_tools_table.php` |
 | inventory_items | Tabela | location:string, counterparty_location:string, counterparty_item_id:foreignId, responsible_name:string, inventory_movements_location_type_index:dropIndex, counterparty_item_id:dropConstrainedForeignId, inventory_items_location_category_index:dropIndex, location:dropColumn | counterparty_item_id | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
 | inventory_movements | Tabela | location:string, counterparty_location:string, counterparty_item_id:foreignId, responsible_name:string, inventory_movements_location_type_index:dropIndex, counterparty_item_id:dropConstrainedForeignId, inventory_items_location_category_index:dropIndex, location:dropColumn | counterparty_item_id | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
+| projects | Tabela | is_archived:boolean, is_archived:index, projects_is_archived_index:dropIndex, is_archived:dropColumn | Não detectadas | `database/migrations/2026_12_06_195718_add_is_archived_to_projects_table.php` |
 <!-- specsfy:database:end -->
 
 ## Decisões, ownership e retenção
