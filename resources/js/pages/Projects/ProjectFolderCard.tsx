@@ -122,7 +122,7 @@ export function ProjectFolderCard({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem onClick={onOpenDetails}>
-                                <ArrowUpRight className="size-3.5 mr-2 text-primary" />
+                                <ArrowUpRight className="size-3.5 mr-2 text-on-surface-variant" />
                                 <span>Abrir detalhes</span>
                             </DropdownMenuItem>
                             {nextStage && onAdvanceStage && (
@@ -143,7 +143,7 @@ export function ProjectFolderCard({
                                             onArchive();
                                         }}
                                     >
-                                        <Archive className="size-3.5 mr-2 text-warning" />
+                                        <Archive className="size-3.5 mr-2 text-on-surface-variant" />
                                         <span>Arquivar</span>
                                     </DropdownMenuItem>
                                 </>
@@ -158,7 +158,7 @@ export function ProjectFolderCard({
                 {/* Cabeçalho: Avatar circular + Localização + Nome do Cliente */}
                 <div className="relative z-20 flex items-center gap-3 -mt-4">
                     <div
-                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-semibold shadow-xs"
+                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-medium"
                         title={
                             project.responsible_engineer?.name ||
                             'Responsável técnico'

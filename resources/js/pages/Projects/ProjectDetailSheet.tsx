@@ -207,9 +207,9 @@ function formatFileSize(bytes: number): string {
         return `${bytes} B`;
     }
     if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${formatDecimal(bytes / 1024, 1)} KB`;
     }
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${formatDecimal(bytes / (1024 * 1024), 1)} MB`;
 }
 
 function getAttachmentExtension(fileName: string): string {
@@ -737,7 +737,7 @@ export function ProjectDetailSheet({
                         {savedNotice && (
                             <div className="flex items-center gap-2 px-3 py-1.5 bg-tertiary/10 border border-tertiary/30 rounded-lg text-tertiary text-xs animate-in fade-in">
                                 <CheckCircle2 className="size-3.5 shrink-0" />
-                                <span>Dados técnicos da usina atualizados com sucesso!</span>
+                                <span>Dados técnicos da usina atualizados</span>
                             </div>
                         )}
 
@@ -765,7 +765,7 @@ export function ProjectDetailSheet({
                                     title="Duplo clique para editar o nome da usina"
                                     className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
                                 >
-                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-medium text-on-surface tracking-tight leading-tight truncate">
+                                    <SheetTitle className="text-2xl sm:text-3xl font-headline font-normal text-on-surface tracking-tight leading-tight truncate">
                                         {formData.client_name}
                                     </SheetTitle>
                                     <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -818,7 +818,7 @@ export function ProjectDetailSheet({
                                                     setFormData({ ...formData, power_kwp: Number(e.target.value) })
                                                 }
                                                 onKeyDown={handleFieldKeyDown}
-                                                className="h-9 text-lg font-mono font-semibold bg-surface-container-high px-3"
+                                                className="h-9 text-lg font-mono font-medium bg-surface-container-high px-3"
                                             />
                                             <span className="font-mono text-xs font-medium text-on-surface-variant">kWp</span>
                                             <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
@@ -830,7 +830,7 @@ export function ProjectDetailSheet({
                                             className="group cursor-pointer flex items-baseline justify-between gap-2 mt-2 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/40 transition-colors"
                                         >
                                             <div className="flex items-baseline gap-1.5 font-mono">
-                                                <span className="text-3xl sm:text-[34px] font-semibold text-on-surface tabular-nums tracking-tight">
+                                                <span className="text-3xl sm:text-4xl font-medium text-on-surface tabular-nums tracking-tight">
                                                     {formatDecimal(formData.power_kwp, 1)}
                                                 </span>
                                                 <span className="text-sm text-on-surface-variant">kWp</span>
@@ -845,7 +845,7 @@ export function ProjectDetailSheet({
                                         <span className="text-on-surface-variant">
                                             Avanço dos marcos ({completedMilestones}/{checklist.length}):
                                         </span>
-                                        <span className="font-mono font-semibold text-on-surface">
+                                        <span className="font-mono font-medium text-on-surface">
                                             {computedProgress}%
                                         </span>
                                     </div>
@@ -919,7 +919,7 @@ export function ProjectDetailSheet({
                                 <div className="flex gap-1.5">
                                     <Input
                                         id="newProjectLog"
-                                        placeholder="Registrar ocorrência / avanço..."
+                                        placeholder="Registrar ocorrência ou avanço"
                                         value={newLogNote}
                                         onChange={(e) => setNewLogNote(e.target.value)}
                                         onKeyDown={(e) => {
@@ -1145,7 +1145,7 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar o inversor"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className={`font-medium truncate ${formData.inverter_spec ? 'text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`font-medium truncate ${formData.inverter_spec ? 'text-on-surface' : 'text-on-surface-variant/60'}`}>
                                                             {formData.inverter_spec || 'Não especificado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1176,7 +1176,7 @@ export function ProjectDetailSheet({
                                                         title="Duplo clique para editar os módulos"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded px-1.5 py-0.5 -mx-1.5 transition-colors min-h-6"
                                                     >
-                                                        <span className={`truncate ${formData.module_spec ? 'text-on-surface/85' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`truncate ${formData.module_spec ? 'text-on-surface/85' : 'text-on-surface-variant/60'}`}>
                                                             {formData.module_spec
                                                                 ? `~${estimatedModulesCount}x ${formData.module_spec}`
                                                                 : 'Não especificado'}
@@ -1229,7 +1229,7 @@ export function ProjectDetailSheet({
                                                                     onKeyDown={handleFieldKeyDown}
                                                                     placeholder="UF"
                                                                     maxLength={2}
-                                                                    className="h-8 text-xs bg-surface-container-high text-center font-semibold"
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-medium"
                                                                 />
                                                             </div>
                                                         </div>
@@ -1298,7 +1298,7 @@ export function ProjectDetailSheet({
                                                     Área de implantação & geração
                                                 </span>
                                                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
-                                                    <span className="font-mono text-xs sm:text-sm font-semibold text-on-surface">
+                                                    <span className="font-mono text-xs sm:text-sm font-medium text-on-surface">
                                                         ~{estimatedAreaSqm} m²{' '}
                                                         <span className="font-normal text-on-surface-variant">útil</span>
                                                     </span>
@@ -1351,7 +1351,7 @@ export function ProjectDetailSheet({
                                                     onSubmitShortcut={handleSaveEdits}
                                                     onCancelShortcut={handleCancelEdits}
                                                     ariaLabel="Notas técnicas e diretrizes de canteiro"
-                                                    placeholder="Escreva diretrizes técnicas, observações do canteiro ou digite '1. ' / '- ' para listas automáticas..."
+                                                    placeholder="Diretrizes técnicas ou observações do canteiro"
                                                 />
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-[11px] text-on-surface-variant">
@@ -1382,7 +1382,7 @@ export function ProjectDetailSheet({
                                                         }}
                                                     />
                                                 ) : (
-                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 italic pr-5">
+                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 pr-5">
                                                         Nenhuma diretriz técnica registrada. Clique em Editar ou dê um duplo clique para adicionar.
                                                     </p>
                                                 )}
@@ -1437,7 +1437,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('distributor')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`font-medium text-sm truncate ${formData.distributor ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-normal'}`}>
+                                                        <span className={`font-medium text-sm truncate ${formData.distributor ? 'text-on-surface' : 'text-on-surface-variant/60 font-normal'}`}>
                                                             {formData.distributor || 'Não informada'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1468,7 +1468,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('homologation_protocol')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`font-mono font-medium text-sm truncate ${formData.homologation_protocol ? 'text-on-surface' : 'text-on-surface-variant/60 italic font-sans font-normal'}`}>
+                                                        <span className={`font-mono font-medium text-sm truncate ${formData.homologation_protocol ? 'text-on-surface' : 'text-on-surface-variant/60 font-sans font-normal'}`}>
                                                             {formData.homologation_protocol || 'Pendente'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1575,7 +1575,7 @@ export function ProjectDetailSheet({
                                                         handleAddMilestone();
                                                     }
                                                 }}
-                                                placeholder="Adicionar marco técnico nesta usina..."
+                                                placeholder="Adicionar marco técnico"
                                                 className="flex-1 h-8 text-xs bg-surface-container-lowest"
                                                 aria-label="Título do novo marco técnico"
                                             />
@@ -1747,7 +1747,7 @@ export function ProjectDetailSheet({
                                                         onDoubleClick={() => setEditingField('field_team')}
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`font-medium text-xs truncate ${formData.field_team ? 'text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`font-medium text-xs truncate ${formData.field_team ? 'text-on-surface' : 'text-on-surface-variant/60'}`}>
                                                             {formData.field_team || 'Não definida'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -2014,7 +2014,7 @@ export function ProjectDetailSheet({
                                 variant="sunrise"
                                 size="sm"
                                 onClick={() => onStatusChange(project.id, nextStatus)}
-                                className="flex-1 sm:flex-initial h-9 px-5 text-xs font-semibold gap-2"
+                                className="flex-1 sm:flex-initial h-9 px-5 text-xs font-medium gap-2"
                             >
                                 <span>Avançar para {nextStatus}</span>
                                 <ArrowRight className="size-3.5" />
@@ -2025,7 +2025,7 @@ export function ProjectDetailSheet({
                                 variant="sunrise"
                                 size="sm"
                                 onClick={() => onOpenChange(false)}
-                                className="h-9 px-5 text-xs font-semibold"
+                                className="h-9 px-5 text-xs font-medium"
                             >
                                 Concluir revisão
                             </Button>

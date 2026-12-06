@@ -250,14 +250,14 @@ export function HomologationBoard() {
                     onScroll={handleMainScroll}
                     className="overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
-                    <div className="flex gap-3 min-w-[1750px] 2xl:min-w-0 items-start">
+                    <div className="flex gap-3 min-w-[1744px] 2xl:min-w-0 items-start">
                         {HOMOLOGATION_STAGES.map((stage, idx) => {
                             const stageCards = cards.filter((c) => c.current_stage === stage);
 
                             return (
                                 <div
                                     key={stage}
-                                    className="flex-1 flex flex-col h-[600px] bg-surface-container-low/70 border border-border-subtle rounded-xl min-w-[240px] max-w-[290px] shadow-xs overflow-hidden"
+                                    className="flex-1 flex flex-col h-[600px] bg-surface-container-low/70 border border-border-subtle rounded-xl min-w-[240px] max-w-[288px] overflow-hidden"
                                 >
                                 <div className="shrink-0 p-2 border-b border-border-subtle bg-surface-container-lowest/80 flex items-center justify-between">
                                     <div className="flex items-center gap-1.5 truncate">
@@ -266,7 +266,7 @@ export function HomologationBoard() {
                                             {STAGE_LABELS[stage] || stage}
                                         </span>
                                     </div>
-                                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
+                                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle tabular-nums">
                                         {stageCards.length}
                                     </span>
                                 </div>
@@ -283,7 +283,7 @@ export function HomologationBoard() {
                                                 clientName={card.client_name}
                                                 subtitle={`${card.distributor} • ${card.project_code}`}
                                                 clientAvatar={
-                                                    <span className="text-secondary font-semibold text-xs">
+                                                    <span className="text-secondary font-medium text-xs">
                                                         {card.distributor.slice(0, 2).toUpperCase()}
                                                     </span>
                                                 }
@@ -323,18 +323,18 @@ export function HomologationBoard() {
                                                     card.is_in_requirement ? (
                                                         <button
                                                             type="button"
-                                                            title="Concluir Exigência Técnica"
+                                                            title="Concluir exigência técnica"
                                                             onClick={() => handleResolveRequirement(card.id)}
-                                                            className="size-10 rounded-full bg-tertiary text-surface-container-lowest hover:bg-emerald-400 flex items-center justify-center active:scale-95 transition cursor-pointer border border-tertiary/40"
+                                                            className="size-9 rounded-lg bg-tertiary text-on-tertiary hover:opacity-90 flex items-center justify-center transition-opacity cursor-pointer border border-tertiary/40"
                                                         >
-                                                            <CheckCircle2 className="size-4 text-emerald-950 shrink-0 font-semibold" />
+                                                            <CheckCircle2 className="size-4 shrink-0" />
                                                         </button>
                                                     ) : (
                                                         <button
                                                             type="button"
-                                                            title="Avançar Etapa"
+                                                            title="Avançar etapa"
                                                             onClick={() => handleAdvanceStage(card.id, card.current_stage)}
-                                                            className="size-10 rounded-full bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.4)] active:scale-95 transition cursor-pointer border border-white/20"
+                                                            className="size-9 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest flex items-center justify-center transition-colors cursor-pointer border border-border-subtle"
                                                         >
                                                             <ArrowRight className="size-4 shrink-0" />
                                                         </button>
@@ -399,7 +399,7 @@ export function HomologationBoard() {
                                 id="notes"
                                 rows={3}
                                 className="w-full rounded-xl border border-border-subtle bg-surface-container-low px-3 py-2 text-xs text-on-surface focus:border-primary-container outline-none placeholder:text-on-surface-variant/50"
-                                placeholder="Descreva os pontos exigidos pelo ofício técnico..."
+                                placeholder="Pontos exigidos pelo ofício técnico"
                                 value={requirementNotes}
                                 onChange={(e) => setRequirementNotes(e.target.value)}
                             />

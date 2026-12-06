@@ -193,7 +193,7 @@ export function ToolReturnModal({
                             <textarea
                                 id="damageNotes"
                                 rows={3}
-                                placeholder="Descreva os danos observados (ex: cabo partido, display quebrado, mordente gasto)..."
+                                placeholder="Danos observados (ex: cabo partido, display quebrado, mordente gasto)"
                                 value={damageNotes}
                                 onChange={(e) => setDamageNotes(e.target.value)}
                                 className="w-full rounded-md bg-surface-container-high border border-destructive/40 text-on-surface text-xs p-3 focus:outline-none focus:ring-1 focus:ring-destructive resize-none"

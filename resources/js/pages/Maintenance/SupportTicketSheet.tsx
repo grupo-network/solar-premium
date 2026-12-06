@@ -124,7 +124,7 @@ export function SupportTicketSheet({
                             <AlertTriangle className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                            <SheetTitle className="text-lg font-headline font-normal text-on-surface">
                                 Abertura de chamado corretivo
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
@@ -248,7 +248,7 @@ export function SupportTicketSheet({
                             onChange={(e) => setDescription(e.target.value)}
                             rows={4}
                             required
-                            placeholder="Descreva mensagens de erro no visor do inversor, horário em que parou, ruídos estranhos ou indícios visuais..."
+                            placeholder="Mensagens de erro no inversor, horário da parada ou indícios visuais"
                             className="w-full rounded-md bg-surface-container-low border border-border-subtle p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>

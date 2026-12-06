@@ -120,21 +120,18 @@ export const KANBAN_COLOR_PALETTE: Record<KanbanColumnColorKey, KanbanColorVisua
         key: 'primary',
         label: 'Laranja Solar',
         dotClass: 'bg-primary-container',
-        glowClass: 'shadow-[0_0_8px_#ff6400]',
         pillStatus: 'progress',
     },
     emerald: {
         key: 'emerald',
         label: 'Esmeralda',
-        dotClass: 'bg-emerald-400',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
+        dotClass: 'bg-tertiary',
         pillStatus: 'completed',
     },
     tertiary: {
         key: 'tertiary',
         label: 'Verde Floresta',
         dotClass: 'bg-tertiary',
-        glowClass: 'shadow-[0_0_8px_#00e475]',
         pillStatus: 'live',
     },
     warning: {
@@ -145,20 +142,20 @@ export const KANBAN_COLOR_PALETTE: Record<KanbanColumnColorKey, KanbanColorVisua
     },
     sky: {
         key: 'sky',
-        label: 'Azul Celeste',
-        dotClass: 'bg-sky-400',
+        label: 'Pinho Claro',
+        dotClass: 'bg-chart-3',
         pillStatus: 'active',
     },
     indigo: {
         key: 'indigo',
-        label: 'Índigo',
-        dotClass: 'bg-indigo-400',
+        label: 'Grafite',
+        dotClass: 'bg-chart-5',
         pillStatus: 'review',
     },
     rose: {
         key: 'rose',
         label: 'Rubi',
-        dotClass: 'bg-rose-400',
+        dotClass: 'bg-destructive',
         pillStatus: 'critical',
     },
 };

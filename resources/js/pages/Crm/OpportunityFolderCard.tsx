@@ -107,12 +107,12 @@ export function OpportunityFolderCard({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem onClick={() => onOpenDetails('visao_geral')}>
-                                <ArrowUpRight className="size-3.5 mr-2 text-primary" />
+                                <ArrowUpRight className="size-3.5 mr-2 text-on-surface-variant" />
                                 <span>Abrir detalhes</span>
                             </DropdownMenuItem>
                             {onOpenSimulator && (
                                 <DropdownMenuItem onClick={onOpenSimulator}>
-                                    <Sun className="size-3.5 mr-2 text-primary" />
+                                    <Sun className="size-3.5 mr-2 text-on-surface-variant" />
                                     <span>Simular proposta A/B/C</span>
                                 </DropdownMenuItem>
                             )}
@@ -134,7 +134,7 @@ export function OpportunityFolderCard({
                                             onArchive();
                                         }}
                                     >
-                                        <Archive className="size-3.5 mr-2 text-warning" />
+                                        <Archive className="size-3.5 mr-2 text-on-surface-variant" />
                                         <span>Arquivar</span>
                                     </DropdownMenuItem>
                                 </>
@@ -149,7 +149,7 @@ export function OpportunityFolderCard({
                 {/* Cabeçalho: Avatar circular + Cidade/UF + Nome do Cliente */}
                 <div className="relative z-20 flex items-center gap-3 -mt-4">
                     <div
-                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-semibold shadow-xs"
+                        className="size-10 rounded-full shrink-0 flex items-center justify-center border border-border-subtle bg-surface-container-high text-on-surface/80 font-mono text-xs font-medium"
                         title={`${opportunity.sales_rep.name} • ${opportunity.stage}`}
                     >
                         {opportunity.sales_rep.initials}
@@ -208,11 +208,11 @@ export function OpportunityFolderCard({
                     <button
                         type="button"
                         onClick={() => onOpenDetails('propostas')}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-primary/15 text-on-surface/90 hover:text-primary border border-border-subtle hover:border-primary/40 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface-container-high/80 hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface border border-border-subtle transition-colors cursor-pointer"
                     >
-                        <FileText className="size-3 text-primary shrink-0" />
+                        <FileText className="size-3.5 text-on-surface-variant shrink-0" />
                         <span>Propostas</span>
-                        <span className="min-w-4 h-4 px-1 rounded-full bg-primary/20 text-primary font-mono text-[11px] font-semibold flex items-center justify-center">
+                        <span className="font-mono text-[11px] text-on-surface tabular-nums">
                             {resolvedProposalCount}
                         </span>
                     </button>
@@ -220,11 +220,11 @@ export function OpportunityFolderCard({
                     <button
                         type="button"
                         onClick={() => onOpenDetails('anexos')}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-[11px] font-medium bg-surface-container-high/80 hover:bg-surface-container-highest text-on-surface/80 hover:text-on-surface border border-border-subtle transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface-container-high/80 hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface border border-border-subtle transition-colors cursor-pointer"
                     >
-                        <Paperclip className="size-3 text-on-surface-variant shrink-0" />
+                        <Paperclip className="size-3.5 text-on-surface-variant shrink-0" />
                         <span>Anexos</span>
-                        <span className="min-w-4 h-4 px-1 rounded-full bg-surface-container-highest text-on-surface/75 font-mono text-[11px] font-semibold flex items-center justify-center">
+                        <span className="font-mono text-[11px] text-on-surface tabular-nums">
                             {attachmentsCount}
                         </span>
                     </button>

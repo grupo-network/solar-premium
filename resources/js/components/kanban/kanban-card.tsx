@@ -80,14 +80,13 @@ export function KanbanCard({
             data-slot="kanban-card"
             onClick={onClick}
             className={cn(
-                'group relative flex flex-col justify-between rounded-[26px] p-4 sm:p-4 transition duration-200 cursor-pointer select-none',
-                'bg-surface-container-low/95 hover:bg-surface-container border text-on-surface',
-                'shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] hover:shadow-[0_8px_28px_-4px_rgba(0,0,0,0.7)]',
+                'group relative flex flex-col justify-between rounded-2xl p-4 transition-colors duration-150 cursor-pointer select-none',
+                'bg-surface-container-low hover:bg-surface-container border text-on-surface',
                 isRequirement
                     ? 'border-destructive/60 bg-destructive/10 hover:border-destructive'
                     : isDropTarget
-                    ? 'border-primary ring-2 ring-primary/40 bg-surface-container-high/60 scale-[1.01]'
-                    : 'border-border-subtle hover:border-primary/40',
+                    ? 'border-primary ring-2 ring-primary/30 bg-surface-container-high/60'
+                    : 'border-border-subtle hover:border-border-glass',
                 className
             )}
             {...props}
@@ -97,7 +96,7 @@ export function KanbanCard({
                 {/* Lado Esquerdo: Identificação e Subtítulo (sem avatar forçado) */}
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     {clientAvatar && (
-                        <div className="size-9 rounded-full shrink-0 flex items-center justify-center overflow-hidden border border-border-glass bg-secondary-container text-secondary text-xs font-semibold shadow-xs">
+                        <div className="size-9 rounded-full shrink-0 flex items-center justify-center overflow-hidden border border-border-subtle bg-secondary-container text-secondary text-xs font-medium">
                             {clientAvatar}
                         </div>
                     )}
@@ -168,7 +167,7 @@ export function KanbanCard({
                     )}
 
                     <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-on-surface truncate leading-tight group-hover:text-primary transition-colors ">
+                        <div className="text-sm font-medium text-on-surface truncate leading-tight group-hover:text-primary transition-colors">
                             {title}
                         </div>
                         <div className="flex items-baseline gap-1.5 mt-0.5 text-xs text-on-surface-variant">
@@ -177,7 +176,7 @@ export function KanbanCard({
                                     {metricLabel}
                                 </span>
                             )}
-                            <span className="font-mono font-semibold text-on-surface text-xs sm:text-[13px]">
+                            <span className="font-mono font-medium text-on-surface text-xs sm:text-[13px] tabular-nums">
                                 {metricValue}
                             </span>
                         </div>
@@ -205,13 +204,13 @@ export function KanbanCard({
                     <div
                         onClick={onStatusClick}
                         className={cn(
-                            'flex-1 h-9 bg-surface-container-lowest/90 border border-border-subtle rounded-full px-3 flex items-center justify-between gap-2 transition',
+                            'flex-1 h-9 bg-surface-container-lowest/90 border border-border-subtle rounded-lg px-3 flex items-center justify-between gap-2 transition-colors',
                             onStatusClick && 'hover:border-border-glass hover:bg-surface-container-lowest cursor-pointer'
                         )}
                     >
                         <div className="flex items-center gap-2 min-w-0">
                             {assigneeAvatar && (
-                                <div className="size-5.5 rounded-full shrink-0 overflow-hidden flex items-center justify-center bg-secondary-container border border-secondary/30 text-secondary text-[11px] font-semibold">
+                                <div className="size-6 rounded-md shrink-0 overflow-hidden flex items-center justify-center bg-secondary-container border border-secondary/30 text-secondary text-[11px] font-medium">
                                     {assigneeAvatar}
                                 </div>
                             )}
@@ -219,7 +218,7 @@ export function KanbanCard({
                                 {statusText}
                             </span>
                         </div>
-                        <ChevronDown className="size-3 text-on-surface-variant/70 shrink-0" />
+                        <ChevronDown className="size-3.5 text-on-surface-variant/70 shrink-0" />
                     </div>
 
                     {/* Botão Circular de Ação Primária de Alto Contraste (Canto Inferior Direito) */}
@@ -253,9 +252,8 @@ export function KanbanCardActionButton({
             title={title}
             onClick={onClick}
             className={cn(
-                'size-10 rounded-full flex items-center justify-center cursor-pointer transition duration-200 shrink-0',
-                'bg-on-surface text-surface-container-lowest hover:bg-white hover:text-black',
-                'shadow-[0_4px_16px_rgba(0,0,0,0.4)]  active:scale-95 border border-white/20',
+                'size-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors duration-150 shrink-0',
+                'bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-border-subtle',
                 className
             )}
             {...props}

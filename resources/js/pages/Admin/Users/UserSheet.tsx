@@ -536,7 +536,7 @@ export function UserSheet({
                         </div>
 
                         {/* Seção 4: Status Operacional */}
-                        <div className="bg-surface-container rounded-2xl p-4.5 border border-border-subtle flex items-center justify-between text-xs">
+                        <div className="bg-surface-container rounded-2xl p-4 border border-border-subtle flex items-center justify-between text-xs">
                             <div>
                                 <span className="font-medium text-on-surface block">Status do usuário</span>
                                 <span className="text-on-surface-variant text-[11px] block mt-0.5">
@@ -546,13 +546,13 @@ export function UserSheet({
                             <button
                                 type="button"
                                 onClick={() => setIsActive(!isActive)}
-                                className={`px-3 py-1.5 rounded-xl font-medium text-xs border transition cursor-pointer ${
+                                className={`px-3 py-1.5 rounded-lg font-medium text-xs border transition-colors cursor-pointer ${
                                     isActive
                                         ? 'bg-tertiary/10 text-tertiary border-tertiary/25'
-                                        : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                                        : 'bg-destructive/10 text-destructive border-destructive/30'
                                 }`}
                             >
-                                {isActive ? 'Ativo na Plataforma' : 'Acesso Desativado'}
+                                {isActive ? 'Ativo na plataforma' : 'Acesso desativado'}
                             </button>
                         </div>
                     </div>

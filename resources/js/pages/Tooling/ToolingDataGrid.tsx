@@ -572,7 +572,7 @@ export function ToolingDataGrid({
                                         aria-current={entry === safeCurrentPage ? 'page' : undefined}
                                         className={`min-w-8 h-8 px-2 rounded-lg font-mono text-xs transition-colors ${
                                             entry === safeCurrentPage
-                                                ? 'bg-primary-container text-on-primary-container font-semibold shadow-xs'
+                                                ? 'bg-primary-container text-on-primary-container font-medium'
                                                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                                         }`}
                                     >

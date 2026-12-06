@@ -260,7 +260,7 @@ export default function UsersIndex({
                             <Input
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Buscar por nome, e-mail ou telefone..."
+                                placeholder="Buscar por nome, e-mail ou telefone"
                                 className="pl-9 bg-surface-container-high/60 border-border-subtle"
                             />
                         </div>

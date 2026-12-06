@@ -543,7 +543,7 @@ export default function InventoryIndex({
                             onClick={() => setIsImportModalOpen(true)}
                             className="gap-1.5"
                         >
-                            <FileSpreadsheet className="w-4 h-4 text-tertiary" />
+                            <FileSpreadsheet className="size-4 text-on-surface-variant" />
                             <span className="hidden sm:inline">Importar planilha</span>
                         </Button>
 
@@ -553,7 +553,7 @@ export default function InventoryIndex({
                             onClick={() => openMovementSheet('transfer', null)}
                             className="gap-1.5"
                         >
-                            <ArrowLeftRight className="w-4 h-4 text-tertiary" />
+                            <ArrowLeftRight className="size-4 text-on-surface-variant" />
                             <span className="hidden sm:inline">Transferir</span>
                         </Button>
 
@@ -563,7 +563,7 @@ export default function InventoryIndex({
                             onClick={() => openMovementSheet('exit', null)}
                             className="gap-1.5"
                         >
-                            <ArrowUpRight className="w-4 h-4 text-warning" />
+                            <ArrowUpRight className="size-4 text-on-surface-variant" />
                             <span className="hidden sm:inline">Registrar movimentação</span>
                         </Button>
 

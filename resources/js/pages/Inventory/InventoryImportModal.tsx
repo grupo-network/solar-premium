@@ -27,6 +27,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { formatDecimal } from '@/lib/format';
 import type { InventoryLocation } from './InventoryDataGrid';
 
 interface ParsedImportRow {
@@ -498,7 +499,7 @@ export function InventoryImportModal({
                                                 {row.minimum_quantity}
                                             </TableCell>
                                             <TableCell className="px-3 py-3 text-right font-mono whitespace-nowrap">
-                                                {row.average_unit_cost.toFixed(2)}
+                                                {formatDecimal(row.average_unit_cost, 2)}
                                             </TableCell>
                                             <TableCell className="px-3 py-3 max-w-[180px] truncate text-on-surface-variant" title={row.notes || ''}>
                                                 {row.notes || '—'}

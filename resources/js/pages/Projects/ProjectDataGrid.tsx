@@ -643,7 +643,7 @@ export function ProjectDataGrid({
                 <div className="relative w-full sm:w-80 flex items-center bg-surface-container rounded-lg px-3 py-1 border border-border-subtle">
                     <Search className="size-3.5 text-on-surface-variant mr-2 shrink-0" />
                     <input
-                        placeholder="Buscar usina, código, UC ou engenheiro..."
+                        placeholder="Buscar usina, código, UC ou engenheiro"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="bg-transparent border-none outline-none text-xs text-on-surface placeholder:text-on-surface-variant/60 w-full"
@@ -826,9 +826,9 @@ export function ProjectDataGrid({
                                             handleStatusTransition(pId, col.title);
                                         }
                                     }}
-                                    className={`flex-1 flex flex-col h-[630px] bg-surface-container-lowest/80 border rounded-xl min-w-[295px] shadow-xs transition duration-150 overflow-hidden ${
+                                    className={`flex-1 flex flex-col h-[632px] bg-surface-container-lowest/80 border rounded-xl min-w-[296px] transition-colors duration-150 overflow-hidden ${
                                         isDropTarget
-                                            ? 'border-primary shadow-md bg-surface-container-high/40 ring-1 ring-primary/40'
+                                            ? 'border-primary bg-surface-container-high/40 ring-1 ring-primary/40'
                                             : 'border-border-subtle'
                                     }`}
                                 >
@@ -837,17 +837,13 @@ export function ProjectDataGrid({
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-1.5 truncate">
                                                 <span
-                                                    className={`size-2 rounded-full shrink-0 ${visual.dotClass} ${visual.glowClass || ''} ${
-                                                        col.color === 'primary' || col.color === 'tertiary'
-                                                            ? ''
-                                                            : ''
-                                                    }`}
+                                                    className={`size-2 rounded-full shrink-0 ${visual.dotClass}`}
                                                 />
                                                 <span className="text-xs font-medium text-on-surface truncate">
                                                     {col.title}
                                                 </span>
                                             </div>
-                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
+                                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle tabular-nums">
                                                 {stageProjects.length}
                                             </span>
                                         </div>
@@ -929,8 +925,8 @@ export function ProjectDataGrid({
                                 <TableHead className="min-w-[140px]">Código & usina</TableHead>
                                 <TableHead className="min-w-[120px]">Unidade consumidora</TableHead>
                                 <TableHead className="min-w-[100px]">Potência (kWp)</TableHead>
-                                <TableHead className="min-w-[150px]">Engenheiro responsável</TableHead>
-                                <TableHead className="min-w-[130px]">Status macro</TableHead>
+                                <TableHead className="min-w-[152px]">Engenheiro responsável</TableHead>
+                                <TableHead className="min-w-[132px]">Status macro</TableHead>
                                 <TableHead className="text-right min-w-[100px]">Ações</TableHead>
                             </TableRow>
                         </TableHeader>

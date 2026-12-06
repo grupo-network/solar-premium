@@ -131,9 +131,9 @@ function formatFileSize(bytes: number): string {
         return `${bytes} B`;
     }
     if (bytes < 1024 * 1024) {
-        return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${formatDecimal(bytes / 1024, 1)} KB`;
     }
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${formatDecimal(bytes / (1024 * 1024), 1)} MB`;
 }
 
 function getAttachmentExtension(fileName: string): string {
@@ -783,7 +783,7 @@ export function OpportunityDetailSheet({
                         {savedNotice && (
                             <div className="flex items-center gap-2 px-3 py-1.5 bg-tertiary/10 border border-tertiary/30 rounded-lg text-tertiary text-xs animate-in fade-in">
                                 <CheckCircle2 className="size-3.5 shrink-0" />
-                                <span>Informações da oportunidade atualizadas com sucesso!</span>
+                                <span>Informações da oportunidade atualizadas</span>
                             </div>
                         )}
 
@@ -812,7 +812,7 @@ export function OpportunityDetailSheet({
                                     title="Duplo clique para editar o nome da empresa"
                                     className="group cursor-pointer inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-surface-container/60 transition-colors min-w-0"
                                 >
-                                    <SheetTitle className="text-2xl sm:text-[30px] font-headline font-medium text-on-surface tracking-tight leading-tight truncate">
+                                    <SheetTitle className="text-2xl sm:text-3xl font-headline font-normal text-on-surface tracking-tight leading-tight truncate">
                                         {formData.client_name}
                                     </SheetTitle>
                                     <Pencil className="size-3.5 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -868,7 +868,7 @@ export function OpportunityDetailSheet({
                                                     setFormData({ ...formData, estimated_value: Number(e.target.value) })
                                                 }
                                                 onKeyDown={handleFieldKeyDown}
-                                                className="h-9 text-lg font-mono font-semibold bg-surface-container-high px-3"
+                                                className="h-9 text-lg font-mono font-medium bg-surface-container-high px-3"
                                             />
                                             <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} />
                                         </div>
@@ -881,12 +881,12 @@ export function OpportunityDetailSheet({
                                             {formData.estimated_value > 0 ? (
                                                 <div className="flex items-baseline gap-1.5">
                                                     <span className="font-mono text-base font-medium text-on-surface-variant">R$</span>
-                                                    <span className="font-mono text-3xl sm:text-[34px] font-semibold text-on-surface tabular-nums tracking-tight">
+                                                    <span className="font-mono text-3xl sm:text-4xl font-medium text-on-surface tabular-nums tracking-tight">
                                                         {formatCurrencyValue(formData.estimated_value)}
                                                     </span>
                                                 </div>
                                             ) : (
-                                                <span className="font-mono text-xl sm:text-2xl font-medium text-on-surface-variant/60 italic">
+                                                <span className="font-mono text-xl sm:text-2xl font-normal text-on-surface-variant/60">
                                                     A definir
                                                 </span>
                                             )}
@@ -934,7 +934,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-24 text-xs font-mono font-semibold text-on-surface bg-surface-container-high px-2"
+                                            className="h-8 w-24 text-xs font-mono font-medium text-on-surface bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -945,7 +945,7 @@ export function OpportunityDetailSheet({
                                         className="group/edit cursor-pointer flex items-center gap-1.5 rounded-lg p-1.5 -m-1.5 hover:bg-surface-container-high/50 transition-colors shrink-0"
                                     >
                                         <div className="flex items-baseline gap-1 font-mono">
-                                            <span className={`text-2xl font-semibold tabular-nums ${formData.consumption_kwh > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
+                                            <span className={`text-2xl font-medium tabular-nums ${formData.consumption_kwh > 0 ? 'text-on-surface' : 'text-on-surface-variant/50'}`}>
                                                 {formData.consumption_kwh > 0 ? formData.consumption_kwh.toLocaleString('pt-BR') : '—'}
                                             </span>
                                             <span className="text-xs font-medium text-on-surface/65">kWh</span>
@@ -984,7 +984,7 @@ export function OpportunityDetailSheet({
                                                 setFormData({ ...formData, estimated_kwp: Number(e.target.value) })
                                             }
                                             onKeyDown={handleFieldKeyDown}
-                                            className="h-8 w-20 text-xs font-mono font-semibold text-primary bg-surface-container-high px-2"
+                                            className="h-8 w-20 text-xs font-mono font-medium text-primary bg-surface-container-high px-2"
                                         />
                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                     </div>
@@ -1038,7 +1038,7 @@ export function OpportunityDetailSheet({
                                                     }
                                                     onKeyDown={handleFieldKeyDown}
                                                     placeholder="Ex: 16"
-                                                    className="h-7 text-xs font-mono font-semibold bg-surface-container-high px-2"
+                                                    className="h-7 text-xs font-mono font-medium bg-surface-container-high px-2"
                                                 />
                                                 <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                             </div>
@@ -1048,7 +1048,7 @@ export function OpportunityDetailSheet({
                                                 title="Clique para digitar manualmente a quantidade de placas"
                                                 className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
                                             >
-                                                <span className={`font-mono text-base font-semibold tabular-nums ${formData.module_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                <span className={`font-mono text-base font-medium tabular-nums ${formData.module_count ? 'text-on-surface' : 'text-on-surface-variant/60 text-xs font-sans font-normal'}`}>
                                                     {formData.module_count ? `${formData.module_count} un` : 'Definir'}
                                                 </span>
                                                 <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
@@ -1076,7 +1076,7 @@ export function OpportunityDetailSheet({
                                                     }
                                                     onKeyDown={handleFieldKeyDown}
                                                     placeholder="Ex: 1"
-                                                    className="h-7 text-xs font-mono font-semibold bg-surface-container-high px-2"
+                                                    className="h-7 text-xs font-mono font-medium bg-surface-container-high px-2"
                                                 />
                                                 <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                             </div>
@@ -1086,7 +1086,7 @@ export function OpportunityDetailSheet({
                                                 title="Clique para digitar manualmente a quantidade de inversores"
                                                 className="group/edit cursor-pointer flex items-center justify-between gap-1 rounded px-1 -mx-1 py-0.5 hover:bg-surface-container-high/50 transition-colors"
                                             >
-                                                <span className={`font-mono text-base font-semibold tabular-nums ${formData.inverter_count ? 'text-on-surface' : 'text-on-surface-variant/60 italic text-xs font-sans font-normal'}`}>
+                                                <span className={`font-mono text-base font-medium tabular-nums ${formData.inverter_count ? 'text-on-surface' : 'text-on-surface-variant/60 text-xs font-sans font-normal'}`}>
                                                     {formData.inverter_count ? `${formData.inverter_count} un` : 'Definir'}
                                                 </span>
                                                 <Pencil className="size-3 text-on-surface-variant/50 group-hover/edit:text-primary shrink-0" />
@@ -1116,7 +1116,7 @@ export function OpportunityDetailSheet({
                                 <div className="flex gap-1.5">
                                     <Input
                                         id="newComment"
-                                        placeholder="Registrar apontamento..."
+                                        placeholder="Registrar apontamento"
                                         value={newComment}
                                         onChange={(e) => setNewComment(e.target.value)}
                                         onKeyDown={(e) => {
@@ -1388,7 +1388,7 @@ export function OpportunityDetailSheet({
                                                             {formData.contact_email ? (
                                                                 <span className="truncate">{formData.contact_email}</span>
                                                             ) : (
-                                                                <span className="text-on-surface-variant/60 italic font-sans">Não informado</span>
+                                                                <span className="text-on-surface-variant/60 font-sans">Não informado</span>
                                                             )}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1447,7 +1447,7 @@ export function OpportunityDetailSheet({
                                                                     onKeyDown={handleFieldKeyDown}
                                                                     placeholder="UF"
                                                                     maxLength={2}
-                                                                    className="h-8 text-xs bg-surface-container-high text-center font-semibold"
+                                                                    className="h-8 text-xs bg-surface-container-high text-center font-medium"
                                                                 />
                                                             </div>
                                                         </div>
@@ -1509,7 +1509,7 @@ export function OpportunityDetailSheet({
                                                                 {formData.installation_type}
                                                             </span>
                                                         ) : (
-                                                            <span className="text-xs text-on-surface-variant/60 italic">
+                                                            <span className="text-xs text-on-surface-variant/60">
                                                                 Não informado
                                                             </span>
                                                         )}
@@ -1525,7 +1525,7 @@ export function OpportunityDetailSheet({
                                                 </span>
                                                 {formData.estimated_kwp > 0 ? (
                                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-h-6">
-                                                        <span className="font-mono text-xs sm:text-sm font-semibold text-on-surface">
+                                                        <span className="font-mono text-xs sm:text-sm font-medium text-on-surface">
                                                             ~{Math.round(formData.estimated_kwp * 6.5)} m²{' '}
                                                             <span className="font-normal text-on-surface-variant">útil</span>
                                                         </span>
@@ -1535,7 +1535,7 @@ export function OpportunityDetailSheet({
                                                     </div>
                                                 ) : (
                                                     <div className="flex items-center min-h-6">
-                                                        <span className="text-xs text-on-surface-variant/60 italic">A definir</span>
+                                                        <span className="text-xs text-on-surface-variant/60">A definir</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -1594,7 +1594,7 @@ export function OpportunityDetailSheet({
                                                     onSubmitShortcut={handleSaveEdits}
                                                     onCancelShortcut={handleCancelEdits}
                                                     ariaLabel="Notas e observações internas da negociação"
-                                                    placeholder="Escreva observações da negociação, próximos passos ou digite '1. ' / '- ' para listas automáticas..."
+                                                    placeholder="Observações da negociação ou próximos passos"
                                                 />
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="text-[11px] text-on-surface-variant">
@@ -1625,7 +1625,7 @@ export function OpportunityDetailSheet({
                                                         }}
                                                     />
                                                 ) : (
-                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 italic pr-5">
+                                                    <p className="text-xs sm:text-sm text-on-surface-variant/60 pr-5">
                                                         Nenhuma observação registrada. Clique em Editar ou dê um duplo clique para adicionar.
                                                     </p>
                                                 )}
@@ -1678,7 +1678,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar a distribuidora"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`block text-sm truncate ${formData.distributor ? 'font-medium text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`block text-sm truncate ${formData.distributor ? 'font-medium text-on-surface' : 'text-on-surface-variant/60'}`}>
                                                             {formData.distributor || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1701,7 +1701,7 @@ export function OpportunityDetailSheet({
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
                                                             placeholder="Ex: UC-93821"
-                                                            className="h-8 text-xs font-mono font-semibold text-primary bg-surface-container-high"
+                                                            className="h-8 text-xs font-mono font-medium text-primary bg-surface-container-high"
                                                         />
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1711,7 +1711,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o código da UC"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`block text-sm truncate ${formData.consumer_unit_code ? 'font-mono font-semibold text-primary' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`block text-sm truncate ${formData.consumer_unit_code ? 'font-mono font-medium text-primary' : 'text-on-surface-variant/60'}`}>
                                                             {formData.consumer_unit_code || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-primary transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1750,7 +1750,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar a classe e subgrupo"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className={`block text-sm truncate ${formData.tariff_class ? 'font-medium text-on-surface' : 'text-on-surface-variant/60 italic'}`}>
+                                                        <span className={`block text-sm truncate ${formData.tariff_class ? 'font-medium text-on-surface' : 'text-on-surface-variant/60'}`}>
                                                             {formData.tariff_class || 'Não informado'}
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1775,7 +1775,7 @@ export function OpportunityDetailSheet({
                                                                 setFormData({ ...formData, consumption_kwh: Number(e.target.value) })
                                                             }
                                                             onKeyDown={handleFieldKeyDown}
-                                                            className="h-8 text-xs font-mono font-semibold text-warning bg-surface-container-high"
+                                                            className="h-8 text-xs font-mono font-medium text-warning bg-surface-container-high"
                                                         />
                                                         <InlineFieldActions onSave={handleSaveEdits} onCancel={handleCancelEdits} compact />
                                                     </div>
@@ -1785,7 +1785,7 @@ export function OpportunityDetailSheet({
                                                         title="Duplo clique para editar o consumo faturado"
                                                         className="group cursor-pointer flex items-center justify-between gap-1 hover:bg-surface-container/60 rounded p-1 -m-1 transition-colors mt-1"
                                                     >
-                                                        <span className="font-mono font-semibold text-warning text-sm block">
+                                                        <span className="font-mono font-medium text-warning text-sm block">
                                                             {formData.consumption_kwh.toLocaleString('pt-BR')} kWh/mês
                                                         </span>
                                                         <Pencil className="size-3 text-on-surface-variant/40 group-hover:text-warning transition-opacity opacity-0 group-hover:opacity-100 shrink-0" />
@@ -1831,7 +1831,7 @@ export function OpportunityDetailSheet({
                                                 <span className="text-on-surface-variant text-[11px] font-mono block">
                                                     Autossuficiência estimada
                                                 </span>
-                                                <span className="font-mono text-tertiary text-sm mt-2 block font-semibold">
+                                                <span className="font-mono text-tertiary text-sm mt-2 block font-medium">
                                                     95% de compensação solar
                                                 </span>
                                             </div>
@@ -1912,7 +1912,7 @@ export function OpportunityDetailSheet({
                                                         <div className="space-y-3">
                                                             <div className="flex items-start justify-between gap-2">
                                                                 <div className="min-w-0">
-                                                                    <span className="font-mono font-semibold text-primary text-[11px] block">
+                                                                    <span className="font-mono font-medium text-primary text-[11px] block">
                                                                         {proposal.code}
                                                                     </span>
                                                                     <h5 className="font-medium text-on-surface text-xs truncate" title={proposal.option_name}>
@@ -1932,7 +1932,7 @@ export function OpportunityDetailSheet({
                                                                 </span>
                                                             </div>
 
-                                                            <div className="text-lg font-semibold text-on-surface font-mono tabular-nums">
+                                                            <div className="text-lg font-medium text-on-surface font-mono tabular-nums">
                                                                 {formatCurrency(proposal.total_amount)}
                                                             </div>
 
@@ -1940,7 +1940,7 @@ export function OpportunityDetailSheet({
                                                                 <span>
                                                                     Potência:{' '}
                                                                     <strong className="text-primary font-mono">
-                                                                        {proposal.system_kwp.toFixed(2).replace('.', ',')} kWp
+                                                                        {formatDecimal(proposal.system_kwp, 2)} kWp
                                                                     </strong>
                                                                 </span>
                                                                 <span>
@@ -1970,7 +1970,7 @@ export function OpportunityDetailSheet({
                                                                 <span>
                                                                     Área:{' '}
                                                                     <strong className="text-on-surface font-mono">
-                                                                        {proposal.area_m2.toFixed(1).replace('.', ',')} m²
+                                                                        {formatDecimal(proposal.area_m2, 1)} m²
                                                                     </strong>
                                                                 </span>
                                                             </div>
@@ -2294,7 +2294,7 @@ export function OpportunityDetailSheet({
                                 setEditingProposal(null);
                                 setIsProposalEditorOpen(true);
                             }}
-                            className="flex-1 sm:flex-initial h-9 px-5 text-xs font-semibold gap-2"
+                            className="flex-1 sm:flex-initial h-9 px-5 text-xs font-medium gap-2"
                         >
                             <Sun className="size-3.5" />
                             <span>Gerar nova proposta</span>

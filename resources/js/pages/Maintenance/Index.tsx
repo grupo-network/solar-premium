@@ -512,7 +512,7 @@ export default function MaintenanceIndex({
                     <div className="relative flex-1 sm:w-64">
                         <Search className="absolute left-2.5 top-2.5 size-3.5 text-on-surface-variant" />
                         <Input
-                            placeholder="Buscar por usina, número ou técnico..."
+                            placeholder="Buscar por usina, número ou técnico"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="pl-8 h-8 text-xs bg-surface-container border-border-subtle"
@@ -918,7 +918,7 @@ export default function MaintenanceIndex({
                                 onChange={(e) => setResolutionNotes(e.target.value)}
                                 rows={4}
                                 required
-                                placeholder="Descreva os reparos efetuados, componentes trocados e medições após reenergização..."
+                                placeholder="Reparos efetuados, componentes trocados e medições após reenergização"
                                 className="w-full rounded-md bg-surface-container-low border border-border-subtle p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                             />
                         </div>

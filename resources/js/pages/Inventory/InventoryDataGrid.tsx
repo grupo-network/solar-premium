@@ -31,6 +31,7 @@ import {
     ChevronRight,
     ChevronsLeft,
     ChevronsRight,
+    X,
 } from 'lucide-react';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 200] as const;
@@ -216,16 +217,17 @@ export function InventoryDataGrid({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Buscar por descrição ou categoria... (pressione / para buscar)"
+                        placeholder="Buscar por descrição ou categoria (/)"
                         className="pl-9 pr-8 bg-surface-container-lowest border-border-subtle text-xs text-on-surface"
                     />
                     {searchTerm && (
                         <button
                             type="button"
                             onClick={() => setSearchTerm('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant hover:text-on-surface"
+                            aria-label="Limpar busca"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
                         >
-                            ✕
+                            <X className="size-3.5" />
                         </button>
                     )}
                 </div>
@@ -417,7 +419,7 @@ export function InventoryDataGrid({
                                         </TableCell>
 
                                         <TableCell
-                                            className={`text-right font-mono text-xs font-semibold ${
+                                            className={`text-right font-mono text-xs font-medium tabular-nums ${
                                                 isCritical
                                                     ? 'text-destructive'
                                                     : 'text-on-surface'
@@ -590,7 +592,7 @@ export function InventoryDataGrid({
                                         aria-current={entry === safeCurrentPage ? 'page' : undefined}
                                         className={`min-w-8 h-8 px-2 rounded-lg font-mono text-xs transition-colors ${
                                             entry === safeCurrentPage
-                                                ? 'bg-primary-container text-on-primary-container font-semibold shadow-xs'
+                                                ? 'bg-primary-container text-on-primary-container font-medium'
                                                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                                         }`}
                                     >
@@ -688,7 +690,7 @@ export function InventoryDataGrid({
                                                 Saldo em estoque
                                             </th>
                                             <td
-                                                className={`py-2 px-3 text-right font-mono font-semibold ${
+                                                className={`py-2 px-3 text-right font-mono font-medium tabular-nums ${
                                                     isPreviewCritical
                                                         ? 'text-destructive'
                                                         : 'text-on-surface'

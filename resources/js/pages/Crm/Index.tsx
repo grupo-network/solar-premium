@@ -81,7 +81,7 @@ const CRM_STAGES: CrmStageConfig[] = [
         id: 'Prospecção',
         title: 'Prospecção',
         subtitle: 'Qualificação inicial',
-        dotColor: 'bg-zinc-400',
+        dotColor: 'bg-on-surface-variant/60',
         probability: 20,
     },
     {
@@ -120,7 +120,7 @@ const CRM_STAGES: CrmStageConfig[] = [
         id: 'Perdido',
         title: 'Perdido',
         subtitle: 'Desqualificado',
-        dotColor: 'bg-rose-500',
+        dotColor: 'bg-destructive',
         probability: 0,
     },
 ];
@@ -966,7 +966,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                                         {col.title}
                                                     </span>
                                                 </div>
-                                                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-semibold border border-border-subtle">
+                                                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-medium border border-border-subtle tabular-nums">
                                                     {stageOps.length}
                                                 </span>
                                             </div>
@@ -1458,7 +1458,7 @@ export default function CrmIndex({ initialOpportunities }: CrmIndexProps) {
                                         onChange={setNewNotes}
                                         ariaLabel="Observações iniciais da oportunidade"
                                         ariaDescribedBy="notes-hint"
-                                        placeholder="Anotações iniciais, contexto da negociação, perfil do cliente..."
+                                        placeholder="Anotações iniciais, contexto da negociação ou perfil do cliente"
                                     />
                                 </div>
 

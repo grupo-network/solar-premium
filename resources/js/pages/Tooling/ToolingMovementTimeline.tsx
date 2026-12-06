@@ -202,7 +202,7 @@ export function ToolingMovementTimeline({
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Buscar por ferramenta, termo, responsável ou obra..."
+                            placeholder="Buscar por ferramenta, termo, responsável ou obra"
                             className="pl-9 bg-surface-container-lowest border-border-subtle text-xs text-on-surface"
                         />
                     </div>
@@ -342,7 +342,7 @@ export function ToolingMovementTimeline({
                                             </span>
 
                                             {/* Card do Evento */}
-                                            <div className="rounded-xl border border-border-subtle/60 bg-surface-container-low hover:border-border-subtle transition-colors p-3.5 space-y-2.5">
+                                            <div className="rounded-xl border border-border-subtle/60 bg-surface-container-low hover:border-border-subtle transition-colors p-4 space-y-3">
                                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                                     <div className="flex items-start gap-3 min-w-0">
                                                         {!compact && (

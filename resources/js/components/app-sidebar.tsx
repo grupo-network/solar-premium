@@ -179,7 +179,7 @@ export function AppSidebar() {
                         className="size-7 group-data-[collapsible=icon]:size-8 flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg cursor-pointer shrink-0 transition-colors border border-transparent hover:border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {state === 'collapsed' ? (
-                            <PanelLeftOpen className="size-4 text-primary" />
+                            <PanelLeftOpen className="size-4" />
                         ) : (
                             <PanelLeftClose className="size-4" />
                         )}
@@ -207,7 +207,7 @@ export function AppSidebar() {
                             <GitBranch className="size-3 shrink-0 opacity-70" />
                             <span>Versão</span>
                         </span>
-                        <span className="font-mono tabular-nums truncate group-data-[collapsible=icon]:text-[10px]">
+                        <span className="font-mono tabular-nums truncate text-[11px]">
                             {versionLabel}
                         </span>
                     </div>

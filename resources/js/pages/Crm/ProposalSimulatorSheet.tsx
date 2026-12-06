@@ -22,6 +22,7 @@ import {
     Cpu,
     DollarSign,
 } from 'lucide-react';
+import { formatDecimal } from '@/lib/format';
 import type { CommercialOpportunity, CommercialProposalItem } from '@/types/crm';
 
 interface ProposalSimulatorSheetProps {
@@ -116,7 +117,7 @@ function buildInitialState(
     const nextOptionLetter = String.fromCharCode(65 + ((opportunity?.proposals?.length ?? 0) % 26));
 
     return {
-        optionName: `Opção ${nextOptionLetter} — ${systemKwp.toFixed(2).replace('.', ',')} kWp`,
+        optionName: `Opção ${nextOptionLetter} — ${formatDecimal(systemKwp, 2)} kWp`,
         clientName: opportunity?.client_name || '',
         city: opportunity?.city || '',
         state: opportunity?.state || '',
@@ -485,7 +486,7 @@ export function ProposalSimulatorSheet({
                             <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
                                 <span className="block text-[11px] text-on-surface-variant font-sans">Potência UFV</span>
                                 <span className="text-sm font-medium text-on-surface tabular-nums">
-                                    {systemKwp.toFixed(2).replace('.', ',')} kWp
+                                    {formatDecimal(systemKwp, 2)} kWp
                                 </span>
                                 <span className="block text-[11px] text-on-surface-variant">
                                     {moduleCount} placas • {inverterCount} inv.
@@ -494,7 +495,7 @@ export function ProposalSimulatorSheet({
 
                             <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
                                 <span className="block text-[11px] text-on-surface-variant font-sans">Geração média</span>
-                                <span className="text-sm font-semibold text-on-surface">
+                                <span className="text-sm font-medium text-on-surface">
                                     {Math.round(estimatedGenerationKwh).toLocaleString('pt-BR')}
                                 </span>
                                 <span className="block text-[11px] text-on-surface-variant">kWh/mês</span>
@@ -512,11 +513,11 @@ export function ProposalSimulatorSheet({
 
                             <div className="bg-surface-container-lowest/90 rounded-lg p-3 border border-border-subtle">
                                 <span className="block text-[11px] text-on-surface-variant font-sans">Retorno 20 anos</span>
-                                <span className="text-sm font-semibold text-on-surface">
+                                <span className="text-sm font-medium text-on-surface">
                                     ~R$ {Math.round(financialPreview.net20Years / 1000).toLocaleString('pt-BR')} mil
                                 </span>
                                 <span className="block text-[11px] text-on-surface-variant">
-                                    Área {areaM2.toFixed(1).replace('.', ',')} m²
+                                    Área {formatDecimal(areaM2, 1)} m²
                                 </span>
                             </div>
                         </div>
@@ -629,7 +630,7 @@ export function ProposalSimulatorSheet({
                                     min={1}
                                     value={moduleCount || ''}
                                     onChange={(e) => handleModuleCountChange(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold border-primary/40"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-medium border-primary/40"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -658,7 +659,7 @@ export function ProposalSimulatorSheet({
                                         setInverterCount(val);
                                         setStringBoxCount(val);
                                     }}
-                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold border-primary/40"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-medium border-primary/40"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -777,7 +778,7 @@ export function ProposalSimulatorSheet({
                                     min={0}
                                     value={totalAmount || ''}
                                     onChange={(e) => setTotalAmount(parseFloat(e.target.value) || 0)}
-                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-semibold"
+                                    className="h-9 text-xs bg-surface-container-lowest font-mono font-medium"
                                 />
                             </div>
                             <div className="space-y-1">

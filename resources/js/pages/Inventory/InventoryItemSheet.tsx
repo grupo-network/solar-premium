@@ -692,7 +692,7 @@ export function InventoryItemSheet({
                                 rows={3}
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Fabricante, especificações técnicas, bitola ou norma aplicável..."
+                                placeholder="Fabricante, especificações técnicas, bitola ou norma aplicável"
                                 className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
                             />
                         </div>

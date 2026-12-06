@@ -314,7 +314,7 @@ export function ResponsibilityTermSheet({
                                     </Label>
                                     <Input
                                         id="destNotes"
-                                        placeholder="Ex: Treinamento NR-10, Manutenção em veículo da frota..."
+                                        placeholder="Ex: Treinamento NR-10 ou manutenção de veículo da frota"
                                         value={destinationNotes}
                                         onChange={(e) => setDestinationNotes(e.target.value)}
                                         className="bg-surface-container-high border-border-subtle text-on-surface text-sm"
@@ -372,7 +372,7 @@ export function ResponsibilityTermSheet({
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-on-surface-variant/60" />
                                 <Input
                                     type="text"
-                                    placeholder="Filtrar por ID, nome ou categoria..."
+                                    placeholder="Filtrar por ID, nome ou categoria"
                                     value={toolSearch}
                                     onChange={(e) => setToolSearch(e.target.value)}
                                     className="bg-surface-container-high border-border-subtle text-on-surface text-xs pl-8 h-8"

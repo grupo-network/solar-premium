@@ -570,7 +570,7 @@ export function ToolSheet({
                             <textarea
                                 id="notes"
                                 rows={3}
-                                placeholder="Fabricante, especificações técnicas, maleta ou pontas inclusas..."
+                                placeholder="Fabricante, especificações técnicas, maleta ou pontas inclusas"
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"

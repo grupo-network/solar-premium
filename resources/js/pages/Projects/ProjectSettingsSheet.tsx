@@ -132,7 +132,7 @@ function StringListEditor({
             </div>
 
             {items.length === 0 ? (
-                <p className="text-[11px] text-on-surface-variant/70 italic py-1">
+                <p className="text-[11px] text-on-surface-variant/70 py-1">
                     Nenhum item configurado.
                 </p>
             ) : (
@@ -900,7 +900,7 @@ export function ProjectSettingsSheet({
                                 title="Concessionárias / Distribuidoras"
                                 description="Sugestões rápidas ao editar a distribuidora da usina (continua aceitando digitação livre)."
                                 items={distributors}
-                                placeholder="Ex: CEMIG, CPFL Paulista..."
+                                placeholder="Ex: CEMIG, CPFL Paulista"
                                 onChange={setDistributors}
                             />
 

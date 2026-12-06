@@ -394,7 +394,7 @@ export function InventoryMovementSheet({
         if (mode === 'transfer') {
             if (numQty > currentSelectedItem.current_quantity) {
                 setErrorMessage(
-                    `Saldo insuficiente na origem! Saldo atual em ${getLocationLabel(sourceLocation)}: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}.`,
+                    `Saldo insuficiente na origem. Saldo atual em ${getLocationLabel(sourceLocation)}: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}.`,
                 );
                 return;
             }
@@ -420,7 +420,7 @@ export function InventoryMovementSheet({
         if (mode === 'exit') {
             if (numQty > currentSelectedItem.current_quantity) {
                 setErrorMessage(
-                    `Saldo insuficiente! Saldo atual: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}. Saídas negativas são bloqueadas.`,
+                    `Saldo insuficiente. Saldo atual: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}. Saídas negativas são bloqueadas.`,
                 );
                 return;
             }
@@ -791,7 +791,7 @@ export function InventoryMovementSheet({
                                         ? 'Saldo sob custódia da equipe'
                                         : 'Saldo disponível no galpão'}
                                 </span>
-                                <span className="font-mono font-semibold text-on-surface tabular-nums">
+                                <span className="font-mono font-medium text-on-surface tabular-nums">
                                     {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
                                 </span>
                             </div>
@@ -803,7 +803,7 @@ export function InventoryMovementSheet({
                                     <p className="text-[11px] text-on-surface-variant">
                                         Saldo na origem ({sourceLocation === 'internal' ? 'Interno' : 'Equipe externa'})
                                     </p>
-                                    <p className="font-mono font-semibold text-on-surface tabular-nums">
+                                    <p className="font-mono font-medium text-on-surface tabular-nums">
                                         {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
                                         {parsedQuantity > 0 && !isExceedingBalance && (
                                             <span className="text-on-surface-variant font-normal">
@@ -817,7 +817,7 @@ export function InventoryMovementSheet({
                                         Saldo no destino ({targetLocation === 'internal' ? 'Interno' : 'Equipe externa'})
                                     </p>
                                     {matchingTargetItem ? (
-                                        <p className="font-mono font-semibold text-tertiary tabular-nums">
+                                        <p className="font-mono font-medium text-tertiary tabular-nums">
                                             {matchingTargetItem.current_quantity} {matchingTargetItem.unit}
                                             {parsedQuantity > 0 && !isExceedingBalance && (
                                                 <span>
@@ -858,7 +858,7 @@ export function InventoryMovementSheet({
                             {isExceedingBalance && (
                                 <p className="text-[11px] text-destructive flex items-center gap-1">
                                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                                    Quantidade excede o saldo atual ({currentSelectedItem?.current_quantity} {currentSelectedItem?.unit}). Saldo negativo é bloqueado!
+                                    Quantidade excede o saldo atual ({currentSelectedItem?.current_quantity} {currentSelectedItem?.unit}). Saldo negativo é bloqueado.
                                 </p>
                             )}
                         </div>
@@ -888,7 +888,7 @@ export function InventoryMovementSheet({
                                         rows={2}
                                         value={transferNotes}
                                         onChange={(e) => setTransferNotes(e.target.value)}
-                                        placeholder="Ex: Material entregue para atendimentos da semana ou devolução de sobra..."
+                                        placeholder="Ex: Material para atendimentos da semana ou devolução de sobra"
                                         className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
                                     />
                                 </div>
@@ -1143,7 +1143,7 @@ export function InventoryMovementSheet({
                                             rows={3}
                                             value={otherNotes}
                                             onChange={(e) => setOtherNotes(e.target.value)}
-                                            placeholder="Especifique detalhadamente a finalidade desta saída de insumo..."
+                                            placeholder="Finalidade desta saída de insumo"
                                             className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
                                             required
                                         />

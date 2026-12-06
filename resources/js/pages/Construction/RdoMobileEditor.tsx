@@ -532,7 +532,7 @@ export function RdoMobileEditor({ projects = [] }: RdoMobileEditorProps) {
                                 id="reviewNotes"
                                 rows={2}
                                 className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs focus:ring-1 focus:ring-ring"
-                                placeholder="Insira observações ou justificativa em caso de solicitação de ajuste..."
+                                placeholder="Observações ou justificativa em caso de solicitação de ajuste"
                                 value={reviewNotes}
                                 onChange={(e) => setReviewNotes(e.target.value)}
                             />

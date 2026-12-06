@@ -138,7 +138,7 @@ export function MaintenanceContractSheet({
                             <FileText className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                            <SheetTitle className="text-lg font-headline font-normal text-on-surface">
                                 Novo contrato de O&M
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
@@ -272,7 +272,7 @@ export function MaintenanceContractSheet({
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             rows={3}
-                            placeholder="Garantias especiais, inversores cobertos ou contatos locais de acesso..."
+                            placeholder="Garantias especiais, inversores cobertos ou contatos locais"
                             className="w-full rounded-md bg-surface-container-low border border-border-subtle p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>

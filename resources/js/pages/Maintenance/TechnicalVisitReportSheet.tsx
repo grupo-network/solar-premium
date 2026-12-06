@@ -128,7 +128,7 @@ export function TechnicalVisitReportSheet({
                             <ClipboardCheck className="size-4" />
                         </div>
                         <div>
-                            <SheetTitle className="text-lg font-serif font-semibold text-on-surface">
+                            <SheetTitle className="text-lg font-headline font-normal text-on-surface">
                                 Relatório técnico de visita (laudo O&M)
                             </SheetTitle>
                             <SheetDescription className="text-xs text-on-surface-variant">
@@ -370,7 +370,7 @@ export function TechnicalVisitReportSheet({
                             value={observations}
                             onChange={(e) => setObservations(e.target.value)}
                             rows={3}
-                            placeholder="Descreva o estado geral da usina, anomalias sanadas ou recomendações para a próxima visita..."
+                            placeholder="Estado geral da usina, anomalias sanadas ou recomendações"
                             className="w-full rounded-md bg-surface-container-low border border-border-subtle p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
