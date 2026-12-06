@@ -6,6 +6,34 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ---
 
+## [1.2.0] — 2026-12-06
+
+### Resumo do lançamento
+
+Adiciona arquivamento de usinas em **Usinas & Projetos**, campo de estoque inicial no cadastro de novos insumos no **Almoxarifado**, redirecionamento automático para o primeiro módulo acessível em rotas não autorizadas e alinhamento completo do **Dashboard** aos dados reais de usinas, CRM e módulos habilitados.
+
+### Adicionado
+
+- **Usinas & Projetos — Arquivamento** (`database/migrations/2026_12_06_195718_add_is_archived_to_projects_table.php`, `app/Modules/Projects/Controllers/ProjectController.php`, `routes/web.php`, `resources/js/pages/Projects/ProjectDataGrid.tsx`, `ProjectFolderCard.tsx`):
+  - Coluna `is_archived` em `projects` e endpoint `PATCH /api/projects/{project}/archive` com registro no histórico (`project_activities`).
+  - Ação **Arquivar** no menu `•••` dos cards (ocultando do Kanban e dos KPIs ativos), mantendo visualização no modo Lista com tag **Arquivada**, botão **Desarquivar** e filtro suspenso `Arquivadas`.
+- **Almoxarifado — Estoque Inicial no Cadastro** (`app/Modules/Inventory/Controllers/InventoryItemController.php`, `resources/js/pages/Inventory/InventoryItemSheet.tsx`, `Index.tsx`):
+  - Novo campo **Estoque atual** na criação de insumos, registrando automaticamente a entrada inicial na timeline quando maior que zero.
+- **Testes Automatizados** (`tests/Feature/ProjectArchiveTest.php`, `tests/Feature/DashboardTest.php`, `tests/Feature/InventoryManagementTest.php`, `tests/Feature/Auth/RoleBasedAccessControlTest.php`):
+  - Cobertura para arquivamento de usinas, cálculo real do Dashboard, saldo inicial no cadastro de insumos e redirecionamento automático de acessos sem permissão.
+
+### Alterado
+
+- **Menu `•••` de Usinas & Projetos** (`resources/js/pages/Projects/ProjectFolderCard.tsx`): removida a seleção direta de etapas do menu suspenso, substituída pela ação **Arquivar**.
+- **Dashboard Operacional** (`app/Http/Controllers/DashboardController.php`, `resources/js/pages/dashboard.tsx`):
+  - Cálculo de usinas ativas, potência em carteira, avanço físico médio (checklist/marcos de usinas não arquivadas) e oportunidades ativas/em negociação alinhado aos dados reais do sistema.
+  - Remoção do prefixo `/demo` dos links de módulos e exibição dinâmica de todos os módulos reais habilitados para o usuário (`Usinas & Projetos`, `CRM & Propostas`, `Diário de Obra`, `Operação e Manutenção`, `Almoxarifado` e `Ferramentaria`).
+- **Controle de Acesso e Visibilidade** (`app/Http/Middleware/EnsureUserRole.php`, `app/Support/AccessControl.php`, `app/Modules/Projects/Policies/ProjectSecurityScope.php`, `resources/js/pages/Projects/ProjectDataGrid.tsx`, `resources/js/components/app-sidebar.tsx`, `routes/web.php`):
+  - Navegações web (`GET`) para módulos não autorizados agora redirecionam automaticamente para o primeiro módulo acessível do usuário (mantendo `403` para APIs JSON, mutações e contas sem módulos liberados).
+  - Corrigida a visibilidade irrestrita de `super_admin` e `director` em **Usinas & Projetos**.
+
+---
+
 ## [1.1.0] — 2026-12-06
 
 ### Resumo do lançamento
