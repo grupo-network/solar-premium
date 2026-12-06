@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\InventoryItem;
 use App\Modules\Inventory\Models\InventoryMovement;
 use App\Modules\Inventory\Services\InventoryStockService;
 use Illuminate\Http\JsonResponse;
@@ -29,11 +30,20 @@ class InventoryMovementController extends Controller
             $query->where('inventory_item_id', (int) $request->query('inventory_item_id'));
         }
 
-        if ($request->filled('type') && in_array($request->query('type'), ['entry', 'exit'], true)) {
-            $query->where('type', (string) $request->query('type'));
+        if ($request->filled('location') && in_array($request->query('location'), InventoryItem::LOCATIONS, true)) {
+            $query->where('location', (string) $request->query('location'));
         }
 
-        if ($request->filled('destination_type') && in_array($request->query('destination_type'), ['project', 'internal', 'other'], true)) {
+        if ($request->filled('type')) {
+            $type = (string) $request->query('type');
+            if ($type === 'transfer') {
+                $query->whereIn('type', ['transfer_out', 'transfer_in']);
+            } elseif (in_array($type, ['entry', 'exit', 'transfer_out', 'transfer_in'], true)) {
+                $query->where('type', $type);
+            }
+        }
+
+        if ($request->filled('destination_type') && in_array($request->query('destination_type'), ['project', 'internal', 'external_team', 'other'], true)) {
             $query->where('destination_type', (string) $request->query('destination_type'));
         }
 
@@ -43,6 +53,7 @@ class InventoryMovementController extends Controller
                 $q->where('supplier', 'like', "%{$search}%")
                     ->orWhere('invoice_number', 'like', "%{$search}%")
                     ->orWhere('other_destination_notes', 'like', "%{$search}%")
+                    ->orWhere('responsible_name', 'like', "%{$search}%")
                     ->orWhereHas('item', function ($itemQuery) use ($search) {
                         $itemQuery->where('description', 'like', "%{$search}%")
                             ->orWhere('category', 'like', "%{$search}%");
@@ -54,7 +65,7 @@ class InventoryMovementController extends Controller
             });
         }
 
-        $limit = max(1, min(200, (int) $request->query('limit', 100)));
+        $limit = max(1, min(300, (int) $request->query('limit', 150)));
 
         $movements = $query
             ->limit($limit)
@@ -130,6 +141,53 @@ class InventoryMovementController extends Controller
     }
 
     /**
+     * Transfere saldo diretamente entre Almoxarifado Interno e Equipe Externa.
+     */
+    public function transfer(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'source_item_id' => 'required|exists:inventory_items,id',
+            'target_item_id' => 'nullable|exists:inventory_items,id',
+            'quantity' => 'required|numeric|min:0.0001',
+            'responsible_name' => 'nullable|string|max:150',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            $result = $this->stockService->transferBetweenLocations(
+                (int) $validated['source_item_id'],
+                (float) $validated['quantity'],
+                isset($validated['target_item_id']) ? (int) $validated['target_item_id'] : null,
+                [
+                    'responsible_name' => $validated['responsible_name'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
+                ]
+            );
+
+            $result['outgoing_movement']->load(['item', 'user', 'project']);
+            $result['incoming_movement']->load(['item', 'user', 'project']);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Transferência realizada com sucesso.',
+                    'source_item' => InventoryItemController::serializeItem($result['source_item']),
+                    'target_item' => InventoryItemController::serializeItem($result['target_item']),
+                    'outgoing_movement' => self::serializeMovement($result['outgoing_movement']),
+                    'incoming_movement' => self::serializeMovement($result['incoming_movement']),
+                ], 201);
+            }
+
+            return back()->with('success', 'Transferência realizada com sucesso.');
+        } catch (InvalidArgumentException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['quantity' => $e->getMessage()]);
+        }
+    }
+
+    /**
      * Padroniza um evento de movimentação do almoxarifado para a timeline vertical.
      *
      * @return array{
@@ -140,6 +198,9 @@ class InventoryMovementController extends Controller
      *     item_unit: string,
      *     item_thumbnail_url: ?string,
      *     type: string,
+     *     location: string,
+     *     counterparty_location: ?string,
+     *     counterparty_item_id: ?int,
      *     quantity: float,
      *     unit_cost: float,
      *     total_cost: float,
@@ -148,6 +209,7 @@ class InventoryMovementController extends Controller
      *     project_code: ?string,
      *     project_client_name: ?string,
      *     other_destination_notes: ?string,
+     *     responsible_name: ?string,
      *     supplier: ?string,
      *     invoice_number: ?string,
      *     user_name: ?string,
@@ -164,6 +226,9 @@ class InventoryMovementController extends Controller
             'item_unit' => $movement->item->unit ?? 'un',
             'item_thumbnail_url' => $movement->item?->thumbnailUrl(),
             'type' => (string) $movement->type,
+            'location' => (string) ($movement->location ?: ($movement->item->location ?? InventoryItem::LOCATION_INTERNAL)),
+            'counterparty_location' => $movement->counterparty_location ? (string) $movement->counterparty_location : null,
+            'counterparty_item_id' => $movement->counterparty_item_id ? (int) $movement->counterparty_item_id : null,
             'quantity' => (float) $movement->quantity,
             'unit_cost' => (float) $movement->unit_cost,
             'total_cost' => (float) $movement->total_cost,
@@ -172,6 +237,7 @@ class InventoryMovementController extends Controller
             'project_code' => $movement->project?->code,
             'project_client_name' => $movement->project?->client_name,
             'other_destination_notes' => $movement->other_destination_notes,
+            'responsible_name' => $movement->responsible_name,
             'supplier' => $movement->supplier,
             'invoice_number' => $movement->invoice_number,
             'user_name' => $movement->user?->name,

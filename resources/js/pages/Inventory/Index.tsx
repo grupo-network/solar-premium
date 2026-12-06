@@ -12,13 +12,20 @@ import {
 } from '@/components/ui/sheet';
 import {
     InventoryDataGrid,
+    getLocationLabel,
     type InventoryItemData,
+    type InventoryLocation,
 } from './InventoryDataGrid';
 import {
     InventoryItemSheet,
     type InventoryItemFormData,
 } from './InventoryItemSheet';
-import { InventoryMovementSheet } from './InventoryMovementSheet';
+import {
+    InventoryMovementSheet,
+    type InventoryMovementMode,
+    type InventoryMovementPayload,
+    type InventoryTransferPayload,
+} from './InventoryMovementSheet';
 import {
     InventoryImportModal,
     type InventoryImportBatchRow,
@@ -31,10 +38,12 @@ import {
     Package,
     Plus,
     ArrowUpRight,
+    ArrowLeftRight,
     FileSpreadsheet,
     X,
     History,
-    LayoutList,
+    Warehouse,
+    Truck,
 } from 'lucide-react';
 
 interface InventoryIndexProps {
@@ -49,6 +58,7 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
         description: 'Cabo Solar 6mm Preto 1.8kV Cobre Estanhado',
         category: 'Cabos e Condutores',
         unit: 'm',
+        location: 'internal',
         current_quantity: 450.0,
         minimum_quantity: 100.0,
         average_unit_cost: 4.5,
@@ -59,6 +69,7 @@ const DEFAULT_ITEMS: InventoryItemData[] = [
         description: 'Conector MC4 Par Macho/Fêmea Original Stäubli',
         category: 'Conectores e Terminais',
         unit: 'un',
+        location: 'internal',
         current_quantity: 12.0,
         minimum_quantity: 50.0,
         average_unit_cost: 3.8,
@@ -78,8 +89,15 @@ function sortItemsByDescription(list: InventoryItemData[]): InventoryItemData[] 
             a.description.localeCompare(b.description, 'pt-BR', {
                 sensitivity: 'base',
                 numeric: true,
-            }) || a.id - b.id
+            }) || a.id - b.id,
     );
+}
+
+function normalizeItemsLocation(list: InventoryItemData[]): InventoryItemData[] {
+    return list.map((item) => ({
+        ...item,
+        location: item.location === 'external' ? 'external' : 'internal',
+    }));
 }
 
 function extractValidationError(json: any, fallback: string): string {
@@ -100,23 +118,29 @@ export default function InventoryIndex({
     projects = DEFAULT_PROJECTS,
 }: InventoryIndexProps) {
     const [items, setItems] = useState<InventoryItemData[]>(() =>
-        sortItemsByDescription(initialItems !== undefined ? initialItems : DEFAULT_ITEMS)
+        sortItemsByDescription(
+            normalizeItemsLocation(initialItems !== undefined ? initialItems : DEFAULT_ITEMS),
+        ),
     );
     const [movements, setMovements] = useState<InventoryMovementEvent[]>(initialMovements);
     const [loadingMovements, setLoadingMovements] = useState(false);
-    const [activeView, setActiveView] = useState<'catalog' | 'timeline'>('catalog');
+    const [activeView, setActiveView] = useState<'internal' | 'external' | 'timeline'>('internal');
+    const [lastStockLocation, setLastStockLocation] = useState<InventoryLocation>('internal');
 
     const [isItemSheetOpen, setIsItemSheetOpen] = useState(false);
     const [itemToEdit, setItemToEdit] = useState<InventoryItemData | null>(null);
 
     const [isMovementSheetOpen, setIsMovementSheetOpen] = useState(false);
+    const [movementInitialMode, setMovementInitialMode] = useState<InventoryMovementMode>('exit');
     const [preselectedItemId, setPreselectedItemId] = useState<number | null>(null);
 
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-    const [importNotice, setImportNotice] = useState<{
+    const [statusNotice, setStatusNotice] = useState<{
         tone: 'success' | 'warning';
         message: string;
         details?: string[];
+        actionLabel?: string;
+        onAction?: () => void;
     } | null>(null);
 
     // Drawer de histórico individual de um insumo
@@ -124,10 +148,41 @@ export default function InventoryIndex({
     const [itemHistoryEvents, setItemHistoryEvents] = useState<InventoryMovementEvent[]>([]);
     const [loadingItemHistory, setLoadingItemHistory] = useState(false);
 
+    const activeLocation: InventoryLocation =
+        activeView === 'external'
+            ? 'external'
+            : activeView === 'internal'
+              ? 'internal'
+              : lastStockLocation;
+
+    const handleSelectView = (view: 'internal' | 'external' | 'timeline') => {
+        setActiveView(view);
+        if (view === 'internal' || view === 'external') {
+            setLastStockLocation(view);
+        } else {
+            void refreshMovements();
+        }
+    };
+
+    const internalItems = useMemo(
+        () => items.filter((i) => i.location !== 'external'),
+        [items],
+    );
+
+    const externalItems = useMemo(
+        () => items.filter((i) => i.location === 'external'),
+        [items],
+    );
+
+    const uniqueMovementsCount = useMemo(
+        () => movements.filter((m) => m.type !== 'transfer_in').length,
+        [movements],
+    );
+
     const refreshMovements = useCallback(async () => {
         setLoadingMovements(true);
         try {
-            const res = await fetch('/api/inventory/movements?limit=150', {
+            const res = await fetch('/api/inventory/movements?limit=200', {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
             });
@@ -154,7 +209,7 @@ export default function InventoryIndex({
                 {
                     credentials: 'same-origin',
                     headers: { Accept: 'application/json' },
-                }
+                },
             );
             if (res.ok) {
                 const json = await res.json();
@@ -169,16 +224,26 @@ export default function InventoryIndex({
         }
     };
 
-    // KPIs Agregados
+    // KPIs acompanham a aba ativa (Interno, Equipe externa ou Total consolidado na Timeline)
+    const kpiSourceItems = useMemo(() => {
+        if (activeView === 'internal') {
+            return internalItems;
+        }
+        if (activeView === 'external') {
+            return externalItems;
+        }
+        return items;
+    }, [activeView, internalItems, externalItems, items]);
+
     const kpis = useMemo(() => {
-        const totalItems = items.length;
-        const totalBalanceQty = items.reduce((acc, i) => acc + (i.current_quantity || 0), 0);
-        const criticalCount = items.filter(
-            (i) => i.minimum_quantity > 0 && i.current_quantity <= i.minimum_quantity
+        const totalItems = kpiSourceItems.length;
+        const totalBalanceQty = kpiSourceItems.reduce((acc, i) => acc + (i.current_quantity || 0), 0);
+        const criticalCount = kpiSourceItems.filter(
+            (i) => i.minimum_quantity > 0 && i.current_quantity <= i.minimum_quantity,
         ).length;
-        const totalInvested = items.reduce(
+        const totalInvested = kpiSourceItems.reduce(
             (acc, i) => acc + (i.current_quantity || 0) * (i.average_unit_cost || 0),
-            0
+            0,
         );
 
         return {
@@ -187,7 +252,35 @@ export default function InventoryIndex({
             criticalCount,
             totalInvested,
         };
-    }, [items]);
+    }, [kpiSourceItems]);
+
+    const kpiCopy = useMemo(() => {
+        if (activeView === 'external') {
+            return {
+                catalogLabel: 'Custódia equipe externa',
+                catalogFooter: 'Itens em posse da equipe',
+                balanceLabel: 'Saldo com equipe',
+                balanceFooter: 'Soma dos saldos externos',
+                valueLabel: 'Valor sob custódia',
+            };
+        }
+        if (activeView === 'timeline') {
+            return {
+                catalogLabel: 'Catálogo total',
+                catalogFooter: 'Interno + equipe externa',
+                balanceLabel: 'Saldo consolidado',
+                balanceFooter: 'Soma geral de saldos',
+                valueLabel: 'Valor total imobilizado',
+            };
+        }
+        return {
+            catalogLabel: 'Catálogo interno',
+            catalogFooter: 'Itens cadastrados no galpão',
+            balanceLabel: 'Saldo no galpão',
+            balanceFooter: 'Soma dos saldos internos',
+            valueLabel: 'Valor imobilizado',
+        };
+    }, [activeView]);
 
     const handleSaveItem = async (data: InventoryItemFormData) => {
         const isEditing = Boolean(data.id);
@@ -197,6 +290,7 @@ export default function InventoryIndex({
         formData.append('description', data.description);
         formData.append('category', data.category);
         formData.append('unit', data.unit);
+        formData.append('location', data.location || activeLocation);
         formData.append('minimum_quantity', String(data.minimum_quantity ?? 0));
         formData.append('average_unit_cost', String(data.average_unit_cost ?? 0));
 
@@ -223,7 +317,7 @@ export default function InventoryIndex({
                     'X-CSRF-TOKEN': csrfToken || '',
                 },
                 body: formData,
-            }
+            },
         );
 
         const json = await res.json().catch(() => null);
@@ -235,17 +329,19 @@ export default function InventoryIndex({
         if (isEditing) {
             setItems((prev) =>
                 sortItemsByDescription(
-                    prev.map((i) =>
-                        i.id === data.id ? { ...i, ...(json?.item ?? data) } : i
-                    )
-                )
+                    prev.map((i) => (i.id === data.id ? { ...i, ...(json?.item ?? data) } : i)),
+                ),
             );
         } else if (json?.item) {
-            setItems((prev) => sortItemsByDescription([json.item, ...prev]));
+            const createdItem: InventoryItemData = {
+                ...json.item,
+                location: json.item.location === 'external' ? 'external' : 'internal',
+            };
+            setItems((prev) => sortItemsByDescription([createdItem, ...prev]));
         }
     };
 
-    const handleConfirmMovement = async (payload: any) => {
+    const handleConfirmMovement = async (payload: InventoryMovementPayload) => {
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
         const res = await fetch('/api/inventory/movements', {
             method: 'POST',
@@ -273,8 +369,7 @@ export default function InventoryIndex({
         setItems((prev) =>
             prev.map((item) => {
                 if (item.id === payload.inventory_item_id) {
-                    const delta =
-                        payload.type === 'entry' ? payload.quantity : -payload.quantity;
+                    const delta = payload.type === 'entry' ? payload.quantity : -payload.quantity;
                     const newQty = Math.max(0, item.current_quantity + delta);
 
                     let newCost = item.average_unit_cost;
@@ -291,11 +386,74 @@ export default function InventoryIndex({
                     };
                 }
                 return item;
-            })
+            }),
         );
     };
 
-    const handleImportBatch = async (batch: InventoryImportBatchRow[]) => {
+    const handleConfirmTransfer = async (payload: InventoryTransferPayload) => {
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+        const res = await fetch('/api/inventory/transfers', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken || '',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        const json = await res.json().catch(() => null);
+
+        if (!res.ok) {
+            throw new Error(extractValidationError(json, 'Não foi possível concluir a transferência.'));
+        }
+
+        const updatedSource: InventoryItemData | null = json?.source_item ?? null;
+        const updatedTarget: InventoryItemData | null = json?.target_item ?? null;
+
+        if (updatedSource || updatedTarget) {
+            setItems((prev) => {
+                const byId = new Map<number, InventoryItemData>(prev.map((i) => [i.id, i]));
+                if (updatedSource) {
+                    byId.set(updatedSource.id, updatedSource);
+                }
+                if (updatedTarget) {
+                    byId.set(updatedTarget.id, updatedTarget);
+                }
+                return sortItemsByDescription(Array.from(byId.values()));
+            });
+        }
+
+        const newMovements: InventoryMovementEvent[] = [];
+        if (json?.incoming_movement) {
+            newMovements.push(json.incoming_movement);
+        }
+        if (json?.outgoing_movement) {
+            newMovements.push(json.outgoing_movement);
+        }
+
+        if (newMovements.length > 0) {
+            setMovements((prev) => [...newMovements, ...prev]);
+        } else {
+            void refreshMovements();
+        }
+
+        if (updatedTarget) {
+            const targetLoc: InventoryLocation =
+                updatedTarget.location === 'external' ? 'external' : 'internal';
+            setStatusNotice({
+                tone: 'success',
+                message: `${payload.quantity.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ${updatedTarget.unit} de "${updatedTarget.description}" transferido(s) para ${getLocationLabel(targetLoc)}.`,
+                actionLabel: `Abrir ${getLocationLabel(targetLoc)}`,
+                onAction: () => {
+                    handleSelectView(targetLoc);
+                    setStatusNotice(null);
+                },
+            });
+        }
+    };
+
+    const handleImportBatch = async (batch: InventoryImportBatchRow[], location: InventoryLocation) => {
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
         const res = await fetch('/api/inventory/import', {
             method: 'POST',
@@ -304,7 +462,7 @@ export default function InventoryIndex({
                 Accept: 'application/json',
                 'X-CSRF-TOKEN': csrfToken || '',
             },
-            body: JSON.stringify({ items: batch }),
+            body: JSON.stringify({ location, items: batch }),
         });
 
         const json = await res.json().catch(() => null);
@@ -316,15 +474,19 @@ export default function InventoryIndex({
         if (Array.isArray(json?.items) && json.items.length > 0) {
             setItems((prev) => {
                 const incomingById = new Map<number, InventoryItemData>(
-                    json.items.map((item: InventoryItemData) => [item.id, item])
+                    json.items.map((item: InventoryItemData) => [
+                        item.id,
+                        { ...item, location: item.location === 'external' ? 'external' : 'internal' },
+                    ]),
                 );
-                const merged = prev.map((existing) =>
-                    incomingById.get(existing.id) ?? existing
-                );
+                const merged = prev.map((existing) => incomingById.get(existing.id) ?? existing);
                 const existingIds = new Set(prev.map((p) => p.id));
-                const added = json.items.filter(
-                    (item: InventoryItemData) => !existingIds.has(item.id)
-                );
+                const added = json.items
+                    .filter((item: InventoryItemData) => !existingIds.has(item.id))
+                    .map((item: InventoryItemData) => ({
+                        ...item,
+                        location: item.location === 'external' ? 'external' : 'internal',
+                    }));
                 return sortItemsByDescription([...added, ...merged]);
             });
         }
@@ -336,21 +498,28 @@ export default function InventoryIndex({
         const importedCount = Number(json?.imported_count || batch.length);
 
         if (warnings.length > 0) {
-            setImportNotice({
+            setStatusNotice({
                 tone: 'warning',
-                message: `${importedCount} insumo(s) importado(s) (${imagesCount} foto(s) importada(s)). ${warnings.length} link(s) de imagem não puderam ser processados.`,
+                message: `${importedCount} insumo(s) importado(s) em ${getLocationLabel(location)} (${imagesCount} foto(s) importada(s)). ${warnings.length} link(s) de imagem não puderam ser processados.`,
                 details: warnings.slice(0, 5).map((w) => `${w.description}: ${w.reason}`),
             });
-        } else if (imagesCount > 0) {
-            setImportNotice({
-                tone: 'success',
-                message: `${importedCount} insumo(s) importado(s) com ${imagesCount} foto(s).`,
-            });
         } else {
-            setImportNotice(null);
+            setStatusNotice({
+                tone: 'success',
+                message:
+                    imagesCount > 0
+                        ? `${importedCount} insumo(s) importado(s) em ${getLocationLabel(location)} com ${imagesCount} foto(s).`
+                        : `${importedCount} insumo(s) importado(s) em ${getLocationLabel(location)}.`,
+            });
         }
 
         return importedCount;
+    };
+
+    const openMovementSheet = (mode: InventoryMovementMode, itemId: number | null = null) => {
+        setMovementInitialMode(mode);
+        setPreselectedItemId(itemId);
+        setIsMovementSheetOpen(true);
     };
 
     return (
@@ -375,10 +544,17 @@ export default function InventoryIndex({
                         <Button
                             variant="glass"
                             size="sm"
-                            onClick={() => {
-                                setPreselectedItemId(null);
-                                setIsMovementSheetOpen(true);
-                            }}
+                            onClick={() => openMovementSheet('transfer', null)}
+                            className="gap-1.5"
+                        >
+                            <ArrowLeftRight className="w-4 h-4 text-tertiary" />
+                            <span className="hidden sm:inline">Transferir</span>
+                        </Button>
+
+                        <Button
+                            variant="glass"
+                            size="sm"
+                            onClick={() => openMovementSheet('exit', null)}
                             className="gap-1.5"
                         >
                             <ArrowUpRight className="w-4 h-4 text-warning" />
@@ -401,21 +577,32 @@ export default function InventoryIndex({
                 }
             />
 
-            {/* Aviso de Resultado da Importação em Lote */}
-            {importNotice && (
+            {/* Aviso de Resultado (Transferência ou Importação em Lote) */}
+            {statusNotice && (
                 <div
                     role="status"
                     className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
-                        importNotice.tone === 'warning'
+                        statusNotice.tone === 'warning'
                             ? 'bg-warning-container border-warning-border text-on-warning-container'
                             : 'bg-tertiary/10 border-tertiary/25 text-tertiary'
                     }`}
                 >
-                    <div className="space-y-1">
-                        <p className="font-medium">{importNotice.message}</p>
-                        {importNotice.details && importNotice.details.length > 0 && (
+                    <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="font-medium">{statusNotice.message}</p>
+                            {statusNotice.actionLabel && statusNotice.onAction && (
+                                <button
+                                    type="button"
+                                    onClick={statusNotice.onAction}
+                                    className="underline font-medium hover:opacity-80 cursor-pointer"
+                                >
+                                    {statusNotice.actionLabel}
+                                </button>
+                            )}
+                        </div>
+                        {statusNotice.details && statusNotice.details.length > 0 && (
                             <ul className="list-disc pl-4 space-y-0.5 text-[11px] opacity-90">
-                                {importNotice.details.map((detail, idx) => (
+                                {statusNotice.details.map((detail, idx) => (
                                     <li key={idx}>{detail}</li>
                                 ))}
                             </ul>
@@ -423,30 +610,30 @@ export default function InventoryIndex({
                     </div>
                     <button
                         type="button"
-                        onClick={() => setImportNotice(null)}
+                        onClick={() => setStatusNotice(null)}
                         aria-label="Fechar aviso"
-                        className="opacity-70 hover:opacity-100 transition-opacity"
+                        className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
             )}
 
-            {/* Faixa Executiva de KPIs */}
+            {/* Faixa Executiva de KPIs (acompanha a aba ativa) */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <InsightCard
-                    label="Catálogo de insumos"
+                    label={kpiCopy.catalogLabel}
                     value={kpis.totalItems}
-                    footerLabel="Itens cadastrados"
+                    footerLabel={kpiCopy.catalogFooter}
                 />
 
                 <InsightCard
-                    label="Saldo em estoque"
+                    label={kpiCopy.balanceLabel}
                     value={kpis.totalBalanceQty.toLocaleString('pt-BR', {
                         maximumFractionDigits: 1,
                     })}
                     valueSuffix="un"
-                    footerLabel="Soma dos saldos atuais"
+                    footerLabel={kpiCopy.balanceFooter}
                 />
 
                 <InsightCard
@@ -461,7 +648,7 @@ export default function InventoryIndex({
                 />
 
                 <InsightCard
-                    label="Valor imobilizado"
+                    label={kpiCopy.valueLabel}
                     tag="Custo médio"
                     valuePrefix="R$"
                     value={kpis.totalInvested.toLocaleString('pt-BR', {
@@ -472,26 +659,35 @@ export default function InventoryIndex({
                 />
             </div>
 
-            {/* Alternador Catálogo ↔ Histórico em Timeline Vertical */}
-            <div className="inline-flex items-center gap-0.5 bg-surface-container-low p-1 rounded-lg border border-border-subtle">
+            {/* Alternador de Abas: Almoxarifado Interno ↔ Equipe Externa ↔ Histórico */}
+            <div className="inline-flex flex-wrap items-center gap-0.5 bg-surface-container-low p-1 rounded-lg border border-border-subtle">
                 <button
                     type="button"
-                    onClick={() => setActiveView('catalog')}
+                    onClick={() => handleSelectView('internal')}
                     className={`h-8 px-3 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer select-none ${
-                        activeView === 'catalog'
+                        activeView === 'internal'
                             ? 'bg-surface-container-high text-on-surface'
                             : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50'
                     }`}
                 >
-                    <LayoutList className="w-3.5 h-3.5" />
-                    <span>Catálogo ({items.length})</span>
+                    <Warehouse className="w-3.5 h-3.5" />
+                    <span>Almoxarifado interno ({internalItems.length})</span>
                 </button>
                 <button
                     type="button"
-                    onClick={() => {
-                        setActiveView('timeline');
-                        void refreshMovements();
-                    }}
+                    onClick={() => handleSelectView('external')}
+                    className={`h-8 px-3 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer select-none ${
+                        activeView === 'external'
+                            ? 'bg-surface-container-high text-on-surface'
+                            : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container/50'
+                    }`}
+                >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>Equipe externa ({externalItems.length})</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => handleSelectView('timeline')}
                     className={`h-8 px-3 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer select-none ${
                         activeView === 'timeline'
                             ? 'bg-surface-container-high text-on-surface'
@@ -499,29 +695,28 @@ export default function InventoryIndex({
                     }`}
                 >
                     <History className="w-3.5 h-3.5" />
-                    <span>Histórico de movimentações ({movements.length})</span>
+                    <span>Histórico de movimentações ({uniqueMovementsCount})</span>
                 </button>
             </div>
 
             {/* Conteúdo Principal */}
-            {activeView === 'catalog' ? (
+            {activeView === 'timeline' ? (
+                <InventoryMovementTimeline
+                    movements={movements}
+                    loading={loadingMovements}
+                    onRefresh={() => void refreshMovements()}
+                />
+            ) : (
                 <InventoryDataGrid
-                    items={items}
-                    onOpenNewMovement={(itemId) => {
-                        setPreselectedItemId(itemId);
-                        setIsMovementSheetOpen(true);
-                    }}
+                    items={activeView === 'external' ? externalItems : internalItems}
+                    location={activeView}
+                    onOpenNewMovement={(itemId) => openMovementSheet('exit', itemId)}
+                    onOpenTransfer={(item) => openMovementSheet('transfer', item.id)}
                     onEditItem={(item) => {
                         setItemToEdit(item);
                         setIsItemSheetOpen(true);
                     }}
                     onViewHistory={handleOpenItemHistory}
-                />
-            ) : (
-                <InventoryMovementTimeline
-                    movements={movements}
-                    loading={loadingMovements}
-                    onRefresh={() => void refreshMovements()}
                 />
             )}
 
@@ -549,7 +744,7 @@ export default function InventoryIndex({
                                     {historyItem?.description}
                                 </SheetTitle>
                                 <SheetDescription className="text-xs text-on-surface-variant">
-                                    Timeline de entradas e saídas · {historyItem?.category} · Saldo atual:{' '}
+                                    {getLocationLabel(historyItem?.location)} · {historyItem?.category} · Saldo atual:{' '}
                                     {historyItem?.current_quantity} {historyItem?.unit}
                                 </SheetDescription>
                             </div>
@@ -569,23 +764,28 @@ export default function InventoryIndex({
                 open={isItemSheetOpen}
                 onOpenChange={setIsItemSheetOpen}
                 itemToEdit={itemToEdit}
+                defaultLocation={activeLocation}
                 onSave={handleSaveItem}
             />
 
-            {/* Painel Lateral de Lançamento de Movimentação */}
+            {/* Painel Lateral de Lançamento de Movimentação / Transferência */}
             <InventoryMovementSheet
                 open={isMovementSheetOpen}
                 onOpenChange={setIsMovementSheetOpen}
                 items={items}
+                activeLocation={activeLocation}
                 projects={projects}
                 preselectedItemId={preselectedItemId}
+                initialMode={movementInitialMode}
                 onConfirm={handleConfirmMovement}
+                onConfirmTransfer={handleConfirmTransfer}
             />
 
             {/* Modal de Importação em Lote */}
             <InventoryImportModal
                 open={isImportModalOpen}
                 onOpenChange={setIsImportModalOpen}
+                defaultLocation={activeLocation}
                 onImportBatch={handleImportBatch}
             />
         </div>

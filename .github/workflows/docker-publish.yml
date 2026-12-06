@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
+  release:
+    types:
+      - published
   workflow_dispatch:
 
 permissions:
@@ -17,6 +22,26 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve application version from GitHub
+        id: version
+        shell: bash
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            RESOLVED_VERSION="${GITHUB_REF_NAME}"
+          else
+            LATEST_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+            if [[ -n "${LATEST_TAG}" ]]; then
+              RESOLVED_VERSION="${LATEST_TAG}"
+            else
+              RESOLVED_VERSION="${SHORT_SHA}"
+            fi
+          fi
+          echo "app_version=${RESOLVED_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "app_commit=${SHORT_SHA}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -35,6 +60,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
             type=sha,prefix=sha-
 
       - name: Build and push Docker image
@@ -46,5 +72,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.app_version }}
+            APP_COMMIT=${{ steps.version.outputs.app_commit }}
+            GITHUB_REPOSITORY=${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

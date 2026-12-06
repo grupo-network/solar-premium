@@ -8,10 +8,16 @@ declare module 'react' {
     }
 }
 
+export interface AppVersionInfo {
+    label: string;
+    source: string;
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            appVersion?: AppVersionInfo;
             auth: Auth;
             sidebarOpen: boolean;
             currentTeam: Team | null;

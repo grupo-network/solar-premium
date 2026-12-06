@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +17,8 @@ import {
     FileText,
     Image as ImageIcon,
     Link2,
+    Warehouse,
+    Truck,
 } from 'lucide-react';
 import {
     TableBody,
@@ -25,6 +27,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import type { InventoryLocation } from './InventoryDataGrid';
 
 interface ParsedImportRow {
     description: string;
@@ -54,7 +57,8 @@ export interface InventoryImportBatchRow {
 interface InventoryImportModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onImportBatch: (rows: InventoryImportBatchRow[]) => Promise<number | void>;
+    defaultLocation?: InventoryLocation;
+    onImportBatch: (rows: InventoryImportBatchRow[], location: InventoryLocation) => Promise<number | void>;
 }
 
 const SAMPLE_CSV = `description;category;unit;current_quantity;minimum_quantity;average_unit_cost;notes;image_url
@@ -123,13 +127,21 @@ function splitCsvLine(line: string, delimiter: string): string[] {
 export function InventoryImportModal({
     open,
     onOpenChange,
+    defaultLocation = 'internal',
     onImportBatch,
 }: InventoryImportModalProps) {
+    const [targetLocation, setTargetLocation] = useState<InventoryLocation>(defaultLocation);
     const [rawText, setRawText] = useState(SAMPLE_CSV);
     const [parsedRows, setParsedRows] = useState<ParsedImportRow[]>([]);
     const [hasParsed, setHasParsed] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (open) {
+            setTargetLocation(defaultLocation);
+        }
+    }, [open, defaultLocation]);
 
     const parseCsvText = (text: string) => {
         setErrorMessage(null);
@@ -265,7 +277,7 @@ export function InventoryImportModal({
         setLoading(true);
         setErrorMessage(null);
         try {
-            await onImportBatch(validItems);
+            await onImportBatch(validItems, targetLocation);
             onOpenChange(false);
             setHasParsed(false);
         } catch (err: any) {
@@ -303,6 +315,40 @@ export function InventoryImportModal({
                         <span>{errorMessage}</span>
                     </div>
                 )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle">
+                    <span className="text-xs font-medium text-on-surface-variant">
+                        Destino da importação
+                    </span>
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-container-low border border-border-subtle">
+                        <button
+                            type="button"
+                            onClick={() => setTargetLocation('internal')}
+                            disabled={loading}
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                                targetLocation === 'internal'
+                                    ? 'bg-surface-container-high text-on-surface'
+                                    : 'text-on-surface-variant hover:text-on-surface'
+                            }`}
+                        >
+                            <Warehouse className="w-3.5 h-3.5" />
+                            <span>Almoxarifado interno</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setTargetLocation('external')}
+                            disabled={loading}
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                                targetLocation === 'external'
+                                    ? 'bg-surface-container-high text-on-surface'
+                                    : 'text-on-surface-variant hover:text-on-surface'
+                            }`}
+                        >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>Equipe externa</span>
+                        </button>
+                    </div>
+                </div>
 
                 {!hasParsed ? (
                     <div className="space-y-4 py-2 min-w-0">

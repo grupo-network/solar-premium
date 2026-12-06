@@ -13,15 +13,19 @@ import { Label } from '@/components/ui/label';
 import {
     ArrowDownLeft,
     ArrowUpRight,
+    ArrowLeftRight,
+    ArrowRight,
     AlertTriangle,
     Building2,
     Warehouse,
+    Truck,
     HelpCircle,
     Search,
     Check,
     X,
     ChevronDown,
 } from 'lucide-react';
+import { getLocationLabel, type InventoryLocation } from './InventoryDataGrid';
 
 function normalizeSearchText(value: string): string {
     return value
@@ -33,10 +37,13 @@ function normalizeSearchText(value: string): string {
 
 const MAX_VISIBLE_OPTIONS = 60;
 
+export type InventoryMovementMode = 'exit' | 'entry' | 'transfer';
+
 export interface InventoryItemOption {
     id: number;
     description: string;
     unit: string;
+    location: InventoryLocation;
     current_quantity: number;
     average_unit_cost: number;
 }
@@ -59,24 +66,38 @@ export interface InventoryMovementPayload {
     invoice_number?: string | null;
 }
 
+export interface InventoryTransferPayload {
+    source_item_id: number;
+    quantity: number;
+    responsible_name?: string | null;
+    notes?: string | null;
+}
+
 interface InventoryMovementSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     items: InventoryItemOption[];
+    activeLocation: InventoryLocation;
     projects: ProjectOption[];
     preselectedItemId?: number | null;
+    initialMode?: InventoryMovementMode;
     onConfirm: (payload: InventoryMovementPayload) => Promise<boolean | void>;
+    onConfirmTransfer: (payload: InventoryTransferPayload) => Promise<boolean | void>;
 }
 
 export function InventoryMovementSheet({
     open,
     onOpenChange,
     items,
+    activeLocation,
     projects,
     preselectedItemId,
+    initialMode = 'exit',
     onConfirm,
+    onConfirmTransfer,
 }: InventoryMovementSheetProps) {
-    const [type, setType] = useState<'entry' | 'exit'>('exit');
+    const [mode, setMode] = useState<InventoryMovementMode>(initialMode);
+    const [sourceLocation, setSourceLocation] = useState<InventoryLocation>(activeLocation);
     const [selectedItemId, setSelectedItemId] = useState<number>(0);
     const [itemSearch, setItemSearch] = useState<string>('');
     const [isItemDropdownOpen, setIsItemDropdownOpen] = useState(false);
@@ -95,16 +116,29 @@ export function InventoryMovementSheet({
     const [otherNotes, setOtherNotes] = useState<string>('');
     const [supplier, setSupplier] = useState<string>('');
     const [invoiceNumber, setInvoiceNumber] = useState<string>('');
+    const [responsibleName, setResponsibleName] = useState<string>('');
+    const [transferNotes, setTransferNotes] = useState<string>('');
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+    const targetLocation: InventoryLocation = sourceLocation === 'internal' ? 'external' : 'internal';
+
     useEffect(() => {
         if (open) {
-            if (preselectedItemId && items.some((i) => i.id === preselectedItemId)) {
-                setSelectedItemId(preselectedItemId);
+            setMode(initialMode);
+
+            const preselected = preselectedItemId
+                ? items.find((i) => i.id === preselectedItemId) ?? null
+                : null;
+
+            if (preselected) {
+                setSourceLocation(preselected.location || activeLocation);
+                setSelectedItemId(preselected.id);
             } else {
+                setSourceLocation(activeLocation);
                 setSelectedItemId(0);
             }
+
             setItemSearch('');
             setIsItemDropdownOpen(false);
             setHighlightedIndex(0);
@@ -118,12 +152,16 @@ export function InventoryMovementSheet({
             setOtherNotes('');
             setSupplier('');
             setInvoiceNumber('');
+            setResponsibleName('');
+            setTransferNotes('');
             setErrorMessage(null);
         }
-    }, [open, preselectedItemId, items, projects]);
+    }, [open, preselectedItemId, initialMode, activeLocation, items, projects]);
 
     useEffect(() => {
-        if (!isItemDropdownOpen && !isProjectDropdownOpen) return;
+        if (!isItemDropdownOpen && !isProjectDropdownOpen) {
+            return;
+        }
 
         const handleOutsideClick = (event: MouseEvent) => {
             const targetNode = event.target as Node;
@@ -141,25 +179,30 @@ export function InventoryMovementSheet({
         return () => document.removeEventListener('mousedown', handleOutsideClick);
     }, [isItemDropdownOpen, isProjectDropdownOpen]);
 
+    const scopedItems = useMemo(
+        () => items.filter((item) => (item.location || 'internal') === sourceLocation),
+        [items, sourceLocation],
+    );
+
     const indexedItems = useMemo(
         () =>
-            items.map((item) => ({
+            scopedItems.map((item) => ({
                 item,
                 searchKey: normalizeSearchText(`#${item.id} ${item.id} ${item.description} ${item.unit}`),
             })),
-        [items],
+        [scopedItems],
     );
 
     const filteredItems = useMemo(() => {
         const normalizedQuery = normalizeSearchText(itemSearch);
         if (!normalizedQuery) {
-            return items;
+            return scopedItems;
         }
         const terms = normalizedQuery.split(/\s+/).filter(Boolean);
         return indexedItems
             .filter(({ searchKey }) => terms.every((term) => searchKey.includes(term)))
             .map(({ item }) => item);
-    }, [items, indexedItems, itemSearch]);
+    }, [scopedItems, indexedItems, itemSearch]);
 
     const visibleItems = useMemo(
         () => filteredItems.slice(0, MAX_VISIBLE_OPTIONS),
@@ -171,14 +214,43 @@ export function InventoryMovementSheet({
     }, [itemSearch, isItemDropdownOpen]);
 
     const currentSelectedItem = useMemo(() => {
-        return items.find((i) => i.id === selectedItemId) || null;
-    }, [items, selectedItemId]);
+        return scopedItems.find((i) => i.id === selectedItemId) || null;
+    }, [scopedItems, selectedItemId]);
+
+    // Item correspondente na outra lista (para pré-visualização da transferência)
+    const matchingTargetItem = useMemo(() => {
+        if (!currentSelectedItem || mode !== 'transfer') {
+            return null;
+        }
+
+        const normalizedDesc = currentSelectedItem.description.trim().toLowerCase();
+
+        return (
+            items.find(
+                (candidate) =>
+                    (candidate.location || 'internal') === targetLocation &&
+                    candidate.description.trim().toLowerCase() === normalizedDesc &&
+                    candidate.unit === currentSelectedItem.unit,
+            ) || null
+        );
+    }, [currentSelectedItem, items, targetLocation, mode]);
+
+    const handleSwitchSourceLocation = (nextLocation: InventoryLocation) => {
+        if (nextLocation === sourceLocation) {
+            return;
+        }
+        setSourceLocation(nextLocation);
+        setSelectedItemId(0);
+        setItemSearch('');
+        setIsItemDropdownOpen(false);
+        setErrorMessage(null);
+    };
 
     const handleSelectItem = (item: InventoryItemOption) => {
         setSelectedItemId(item.id);
         setItemSearch('');
         setIsItemDropdownOpen(false);
-        if (type === 'entry') {
+        if (mode === 'entry') {
             setUnitCost(String(item.average_unit_cost || '0.00'));
         }
     };
@@ -288,24 +360,27 @@ export function InventoryMovementSheet({
         }
     };
 
-    // Atualiza custo unitario sugerido quando seleciona item para entrada
+    // Atualiza custo unitário sugerido quando seleciona item para entrada
     useEffect(() => {
-        if (currentSelectedItem && type === 'entry' && !unitCost) {
+        if (currentSelectedItem && mode === 'entry' && !unitCost) {
             setUnitCost(String(currentSelectedItem.average_unit_cost || '0.00'));
         }
-    }, [currentSelectedItem, type, unitCost]);
+    }, [currentSelectedItem, mode, unitCost]);
 
-    const isExitExceedingBalance = useMemo(() => {
-        if (type !== 'exit' || !currentSelectedItem) return false;
-        const q = parseFloat(quantity) || 0;
-        return q > currentSelectedItem.current_quantity;
-    }, [type, quantity, currentSelectedItem]);
+    const parsedQuantity = parseFloat(quantity) || 0;
+
+    const isExceedingBalance = useMemo(() => {
+        if (mode === 'entry' || !currentSelectedItem) {
+            return false;
+        }
+        return parsedQuantity > currentSelectedItem.current_quantity;
+    }, [mode, parsedQuantity, currentSelectedItem]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMessage(null);
 
-        if (!selectedItemId) {
+        if (!selectedItemId || !currentSelectedItem) {
             setErrorMessage('Selecione um insumo.');
             return;
         }
@@ -316,10 +391,36 @@ export function InventoryMovementSheet({
             return;
         }
 
-        if (type === 'exit') {
-            if (numQty > (currentSelectedItem?.current_quantity ?? 0)) {
+        if (mode === 'transfer') {
+            if (numQty > currentSelectedItem.current_quantity) {
                 setErrorMessage(
-                    `Saldo insuficiente! Saldo atual em estoque: ${currentSelectedItem?.current_quantity} ${currentSelectedItem?.unit}. Saídas negativas são bloqueadas.`
+                    `Saldo insuficiente na origem! Saldo atual em ${getLocationLabel(sourceLocation)}: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}.`,
+                );
+                return;
+            }
+
+            setLoading(true);
+            try {
+                await onConfirmTransfer({
+                    source_item_id: selectedItemId,
+                    quantity: numQty,
+                    responsible_name: responsibleName.trim() || null,
+                    notes: transferNotes.trim() || null,
+                });
+                onOpenChange(false);
+            } catch (err: any) {
+                setErrorMessage(err?.response?.data?.message || err?.message || 'Erro ao transferir insumo.');
+            } finally {
+                setLoading(false);
+            }
+
+            return;
+        }
+
+        if (mode === 'exit') {
+            if (numQty > currentSelectedItem.current_quantity) {
+                setErrorMessage(
+                    `Saldo insuficiente! Saldo atual: ${currentSelectedItem.current_quantity} ${currentSelectedItem.unit}. Saídas negativas são bloqueadas.`,
                 );
                 return;
             }
@@ -330,7 +431,7 @@ export function InventoryMovementSheet({
             }
 
             if (destinationType === 'other' && !otherNotes.trim()) {
-                setErrorMessage('A justificativa é obrigatória para retiradas com destino Outro Fim.');
+                setErrorMessage('A justificativa é obrigatória para retiradas com destino Outro fim.');
                 return;
             }
         }
@@ -339,14 +440,14 @@ export function InventoryMovementSheet({
         try {
             await onConfirm({
                 inventory_item_id: selectedItemId,
-                type,
+                type: mode,
                 quantity: numQty,
-                unit_cost: type === 'entry' ? parseFloat(unitCost) || 0 : undefined,
-                destination_type: type === 'exit' ? destinationType : undefined,
-                project_id: type === 'exit' && destinationType === 'project' ? Number(projectId) : null,
-                other_destination_notes: type === 'exit' && destinationType === 'other' ? otherNotes.trim() : null,
-                supplier: type === 'entry' ? supplier.trim() || null : null,
-                invoice_number: type === 'entry' ? invoiceNumber.trim() || null : null,
+                unit_cost: mode === 'entry' ? parseFloat(unitCost) || 0 : undefined,
+                destination_type: mode === 'exit' ? destinationType : undefined,
+                project_id: mode === 'exit' && destinationType === 'project' ? Number(projectId) : null,
+                other_destination_notes: mode === 'exit' && destinationType === 'other' ? otherNotes.trim() : null,
+                supplier: mode === 'entry' ? supplier.trim() || null : null,
+                invoice_number: mode === 'entry' ? invoiceNumber.trim() || null : null,
             });
             onOpenChange(false);
         } catch (err: any) {
@@ -355,6 +456,13 @@ export function InventoryMovementSheet({
             setLoading(false);
         }
     };
+
+    const headerIconTone =
+        mode === 'exit'
+            ? 'bg-warning-container text-warning'
+            : mode === 'entry'
+              ? 'bg-tertiary/10 text-tertiary'
+              : 'bg-primary-container/15 text-primary-container';
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -365,21 +473,23 @@ export function InventoryMovementSheet({
                 <form onSubmit={handleSubmit} className="flex flex-col h-full space-y-6">
                     <SheetHeader className="text-left space-y-2 border-b border-border-subtle/60 pb-4">
                         <div className="flex items-center gap-2">
-                            <div
-                                className={`size-8 rounded-lg flex items-center justify-center ${
-                                    type === 'exit'
-                                        ? 'bg-warning-container text-warning'
-                                        : 'bg-tertiary/10 text-tertiary'
-                                }`}
-                            >
-                                {type === 'exit' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownLeft className="w-4 h-4" />}
+                            <div className={`size-8 rounded-lg flex items-center justify-center ${headerIconTone}`}>
+                                {mode === 'exit' ? (
+                                    <ArrowUpRight className="w-4 h-4" />
+                                ) : mode === 'entry' ? (
+                                    <ArrowDownLeft className="w-4 h-4" />
+                                ) : (
+                                    <ArrowLeftRight className="w-4 h-4" />
+                                )}
                             </div>
                             <SheetTitle className="font-headline text-xl text-on-surface">
-                                Registrar movimentação
+                                {mode === 'transfer' ? 'Transferir entre listas' : 'Registrar movimentação'}
                             </SheetTitle>
                         </div>
                         <SheetDescription className="text-on-surface-variant text-sm font-sans">
-                            Lançamento de entradas de compra ou saídas para usinas e canteiros.
+                            {mode === 'transfer'
+                                ? 'Movimente insumos diretamente entre o almoxarifado interno e a custódia da equipe externa.'
+                                : 'Lançamento de entradas de compra, saídas para usinas ou transferências entre estoques.'}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -394,38 +504,136 @@ export function InventoryMovementSheet({
                     )}
 
                     <div className="space-y-4 flex-1">
-                        {/* Alternador de Tipo de Movimentação */}
-                        <div className="grid grid-cols-2 gap-2 p-1 bg-surface-container-low rounded-lg border border-border-subtle">
+                        {/* Alternador de Tipo de Movimentação (3 modos) */}
+                        <div className="grid grid-cols-3 gap-1.5 p-1 bg-surface-container-low rounded-lg border border-border-subtle">
                             <button
                                 type="button"
-                                onClick={() => setType('exit')}
-                                className={`py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-                                    type === 'exit'
-                                        ? 'bg-warning-container text-on-warning-container border border-warning-border shadow-sm'
+                                onClick={() => setMode('exit')}
+                                className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                    mode === 'exit'
+                                        ? 'bg-warning-container text-on-warning-container border border-warning-border shadow-xs'
                                         : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
-                                <ArrowUpRight className="w-4 h-4" />
-                                Saída / retirada
+                                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                                <span>Saída</span>
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setType('entry')}
-                                className={`py-1.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-                                    type === 'entry'
-                                        ? 'bg-tertiary/10 text-tertiary border border-tertiary/25 shadow-sm'
+                                onClick={() => setMode('entry')}
+                                className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                    mode === 'entry'
+                                        ? 'bg-tertiary/10 text-tertiary border border-tertiary/25 shadow-xs'
                                         : 'text-on-surface-variant hover:text-on-surface'
                                 }`}
                             >
-                                <ArrowDownLeft className="w-4 h-4" />
-                                Entrada / compra
+                                <ArrowDownLeft className="w-3.5 h-3.5 shrink-0" />
+                                <span>Entrada</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setMode('transfer')}
+                                className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                    mode === 'transfer'
+                                        ? 'bg-surface-container-high text-on-surface border border-border-glass shadow-xs'
+                                        : 'text-on-surface-variant hover:text-on-surface'
+                                }`}
+                            >
+                                <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                                <span>Transferir</span>
                             </button>
                         </div>
 
+                        {/* Seleção de Direção (Transferência) ou Lista de Estoque (Entrada/Saída) */}
+                        {mode === 'transfer' ? (
+                            <div className="p-3 rounded-xl bg-surface-container-low border border-border-subtle space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-medium text-on-surface-variant">
+                                        Sentido da transferência
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSwitchSourceLocation(targetLocation)}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-container border border-border-subtle text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+                                    >
+                                        <ArrowLeftRight className="w-3 h-3" />
+                                        <span>Inverter sentido</span>
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs">
+                                    <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle/70 flex items-center gap-2 min-w-0">
+                                        {sourceLocation === 'internal' ? (
+                                            <Warehouse className="w-4 h-4 text-on-surface-variant shrink-0" />
+                                        ) : (
+                                            <Truck className="w-4 h-4 text-on-surface-variant shrink-0" />
+                                        )}
+                                        <div className="min-w-0">
+                                            <p className="text-[11px] text-on-surface-variant">Origem</p>
+                                            <p className="font-medium text-on-surface truncate">
+                                                {getLocationLabel(sourceLocation)}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <ArrowRight className="w-4 h-4 text-primary-container shrink-0" />
+
+                                    <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-border-subtle/70 flex items-center gap-2 min-w-0">
+                                        {targetLocation === 'internal' ? (
+                                            <Warehouse className="w-4 h-4 text-tertiary shrink-0" />
+                                        ) : (
+                                            <Truck className="w-4 h-4 text-tertiary shrink-0" />
+                                        )}
+                                        <div className="min-w-0">
+                                            <p className="text-[11px] text-on-surface-variant">Destino</p>
+                                            <p className="font-medium text-on-surface truncate">
+                                                {getLocationLabel(targetLocation)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-container-low border border-border-subtle">
+                                <span className="text-xs text-on-surface-variant">Lista de estoque</span>
+                                <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-surface-container-lowest border border-border-subtle">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSwitchSourceLocation('internal')}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors inline-flex items-center gap-1 cursor-pointer ${
+                                            sourceLocation === 'internal'
+                                                ? 'bg-surface-container-high text-on-surface'
+                                                : 'text-on-surface-variant hover:text-on-surface'
+                                        }`}
+                                    >
+                                        <Warehouse className="w-3 h-3" />
+                                        <span>Interno</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSwitchSourceLocation('external')}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors inline-flex items-center gap-1 cursor-pointer ${
+                                            sourceLocation === 'external'
+                                                ? 'bg-surface-container-high text-on-surface'
+                                                : 'text-on-surface-variant hover:text-on-surface'
+                                        }`}
+                                    >
+                                        <Truck className="w-3 h-3" />
+                                        <span>Equipe externa</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Seleção do Insumo com Busca (ignora maiúsculas e acentos) */}
                         <div className="space-y-1.5" ref={itemPickerRef}>
-                            <Label htmlFor="mov-item-search" className="text-xs font-medium text-on-surface-variant ">
-                                Insumo do almoxarifado <span className="text-warning">*</span>
+                            <Label htmlFor="mov-item-search" className="text-xs font-medium text-on-surface-variant">
+                                {mode === 'transfer'
+                                    ? `Insumo em ${getLocationLabel(sourceLocation)}`
+                                    : sourceLocation === 'external'
+                                      ? 'Insumo sob custódia da equipe externa'
+                                      : 'Insumo do almoxarifado interno'}{' '}
+                                <span className="text-warning">*</span>
                             </Label>
 
                             <div className="relative">
@@ -506,7 +714,9 @@ export function InventoryMovementSheet({
                                         <div className="max-h-60 overflow-y-auto divide-y divide-border-subtle/40">
                                             {visibleItems.length === 0 ? (
                                                 <div className="px-4 py-6 text-center text-xs text-on-surface-variant">
-                                                    Nenhum insumo encontrado para &ldquo;{itemSearch}&rdquo;.
+                                                    {scopedItems.length === 0
+                                                        ? `Nenhum insumo cadastrado em ${getLocationLabel(sourceLocation)}.`
+                                                        : `Nenhum insumo encontrado para "${itemSearch}".`}
                                                 </div>
                                             ) : (
                                                 visibleItems.map((item, idx) => {
@@ -544,7 +754,7 @@ export function InventoryMovementSheet({
                                                             </div>
                                                             <div className="flex items-center gap-2 shrink-0">
                                                                 <span
-                                                                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
+                                                                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded tabular-nums ${
                                                                         item.current_quantity > 0
                                                                             ? 'bg-surface-container-low text-on-surface-variant'
                                                                             : 'bg-destructive/10 text-destructive'
@@ -573,20 +783,64 @@ export function InventoryMovementSheet({
                             </div>
                         </div>
 
-                        {/* Cartão de Saldo Atual do Item Selecionado */}
-                        {currentSelectedItem && (
+                        {/* Cartão de Saldo Atual (e prévia de destino na transferência) */}
+                        {currentSelectedItem && mode !== 'transfer' && (
                             <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
-                                <span className="text-on-surface-variant">Saldo disponível no galpão</span>
-                                <span className="font-mono font-semibold text-on-surface">
+                                <span className="text-on-surface-variant">
+                                    {sourceLocation === 'external'
+                                        ? 'Saldo sob custódia da equipe'
+                                        : 'Saldo disponível no galpão'}
+                                </span>
+                                <span className="font-mono font-semibold text-on-surface tabular-nums">
                                     {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
                                 </span>
                             </div>
                         )}
 
+                        {currentSelectedItem && mode === 'transfer' && (
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                                <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 space-y-0.5">
+                                    <p className="text-[11px] text-on-surface-variant">
+                                        Saldo na origem ({sourceLocation === 'internal' ? 'Interno' : 'Equipe externa'})
+                                    </p>
+                                    <p className="font-mono font-semibold text-on-surface tabular-nums">
+                                        {currentSelectedItem.current_quantity} {currentSelectedItem.unit}
+                                        {parsedQuantity > 0 && !isExceedingBalance && (
+                                            <span className="text-on-surface-variant font-normal">
+                                                {' '}→ {Math.max(0, Number((currentSelectedItem.current_quantity - parsedQuantity).toFixed(2)))}
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
+                                <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 space-y-0.5">
+                                    <p className="text-[11px] text-on-surface-variant">
+                                        Saldo no destino ({targetLocation === 'internal' ? 'Interno' : 'Equipe externa'})
+                                    </p>
+                                    {matchingTargetItem ? (
+                                        <p className="font-mono font-semibold text-tertiary tabular-nums">
+                                            {matchingTargetItem.current_quantity} {matchingTargetItem.unit}
+                                            {parsedQuantity > 0 && !isExceedingBalance && (
+                                                <span>
+                                                    {' '}→ {Number((matchingTargetItem.current_quantity + parsedQuantity).toFixed(2))}
+                                                </span>
+                                            )}
+                                        </p>
+                                    ) : (
+                                        <p className="text-[11px] text-tertiary font-medium">
+                                            {parsedQuantity > 0 && !isExceedingBalance
+                                                ? `Será criado com ${parsedQuantity} ${currentSelectedItem.unit}`
+                                                : 'Será criado automaticamente'}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Quantidade */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="mov-qty" className="text-xs font-medium text-on-surface-variant ">
-                                Quantidade a movimentar <span className="text-warning">*</span>
+                            <Label htmlFor="mov-qty" className="text-xs font-medium text-on-surface-variant">
+                                {mode === 'transfer' ? 'Quantidade a transferir' : 'Quantidade a movimentar'}{' '}
+                                <span className="text-warning">*</span>
                             </Label>
                             <Input
                                 id="mov-qty"
@@ -597,11 +851,11 @@ export function InventoryMovementSheet({
                                 onChange={(e) => setQuantity(e.target.value)}
                                 placeholder="0"
                                 className={`bg-surface-container-low border-border-subtle text-on-surface font-mono ${
-                                    isExitExceedingBalance ? 'border-destructive focus-visible:ring-destructive' : ''
+                                    isExceedingBalance ? 'border-destructive focus-visible:ring-destructive' : ''
                                 }`}
                                 required
                             />
-                            {isExitExceedingBalance && (
+                            {isExceedingBalance && (
                                 <p className="text-[11px] text-destructive flex items-center gap-1">
                                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                                     Quantidade excede o saldo atual ({currentSelectedItem?.current_quantity} {currentSelectedItem?.unit}). Saldo negativo é bloqueado!
@@ -609,11 +863,43 @@ export function InventoryMovementSheet({
                             )}
                         </div>
 
-                        {/* Campos específicos para ENTRADA */}
-                        {type === 'entry' && (
+                        {/* Campos específicos para TRANSFERÊNCIA */}
+                        {mode === 'transfer' && (
                             <div className="space-y-3 pt-2 border-t border-border-subtle/40">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="mov-cost" className="text-xs font-medium text-on-surface-variant ">
+                                    <Label htmlFor="mov-responsible" className="text-xs font-medium text-on-surface-variant">
+                                        Responsável / equipe (opcional)
+                                    </Label>
+                                    <Input
+                                        id="mov-responsible"
+                                        value={responsibleName}
+                                        onChange={(e) => setResponsibleName(e.target.value)}
+                                        placeholder="Ex: João Silva · Equipe de instalação 01"
+                                        className="bg-surface-container-low border-border-subtle text-on-surface"
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="mov-transfer-notes" className="text-xs font-medium text-on-surface-variant">
+                                        Observação (opcional)
+                                    </Label>
+                                    <textarea
+                                        id="mov-transfer-notes"
+                                        rows={2}
+                                        value={transferNotes}
+                                        onChange={(e) => setTransferNotes(e.target.value)}
+                                        placeholder="Ex: Material entregue para atendimentos da semana ou devolução de sobra..."
+                                        className="w-full rounded-md bg-surface-container-low border border-border-subtle text-on-surface text-sm p-3 focus:outline-none focus:ring-1 focus:ring-primary-container resize-none"
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Campos específicos para ENTRADA */}
+                        {mode === 'entry' && (
+                            <div className="space-y-3 pt-2 border-t border-border-subtle/40">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="mov-cost" className="text-xs font-medium text-on-surface-variant">
                                         Custo unitário de entrada (R$)
                                     </Label>
                                     <Input
@@ -630,7 +916,7 @@ export function InventoryMovementSheet({
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-supplier" className="text-xs font-medium text-on-surface-variant ">
+                                        <Label htmlFor="mov-supplier" className="text-xs font-medium text-on-surface-variant">
                                             Fornecedor
                                         </Label>
                                         <Input
@@ -642,7 +928,7 @@ export function InventoryMovementSheet({
                                         />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-invoice" className="text-xs font-medium text-on-surface-variant ">
+                                        <Label htmlFor="mov-invoice" className="text-xs font-medium text-on-surface-variant">
                                             Número da NF
                                         </Label>
                                         <Input
@@ -658,17 +944,17 @@ export function InventoryMovementSheet({
                         )}
 
                         {/* Campos específicos para SAÍDA / RETIRADA */}
-                        {type === 'exit' && (
+                        {mode === 'exit' && (
                             <div className="space-y-3 pt-2 border-t border-border-subtle/40">
                                 <div className="space-y-1.5">
-                                    <Label className="text-xs font-medium text-on-surface-variant ">
+                                    <Label className="text-xs font-medium text-on-surface-variant">
                                         Destino da retirada <span className="text-warning">*</span>
                                     </Label>
                                     <div className="grid grid-cols-3 gap-2">
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('project')}
-                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors cursor-pointer ${
                                                 destinationType === 'project'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
@@ -680,7 +966,7 @@ export function InventoryMovementSheet({
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('internal')}
-                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors cursor-pointer ${
                                                 destinationType === 'internal'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
@@ -692,7 +978,7 @@ export function InventoryMovementSheet({
                                         <button
                                             type="button"
                                             onClick={() => setDestinationType('other')}
-                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors ${
+                                            className={`p-3 rounded-lg text-xs font-medium border flex flex-col items-center gap-1 transition-colors cursor-pointer ${
                                                 destinationType === 'other'
                                                     ? 'bg-primary-container/20 border-primary-container text-primary-container'
                                                     : 'bg-surface-container-low border-border-subtle text-on-surface-variant hover:text-on-surface'
@@ -707,7 +993,7 @@ export function InventoryMovementSheet({
                                 {/* Destino: USINA ATIVA com Busca (ignora maiúsculas e acentos) */}
                                 {destinationType === 'project' && (
                                     <div className="space-y-1.5" ref={projectPickerRef}>
-                                        <Label htmlFor="mov-proj-search" className="text-xs font-medium text-on-surface-variant ">
+                                        <Label htmlFor="mov-proj-search" className="text-xs font-medium text-on-surface-variant">
                                             Projeto / usina ativa <span className="text-warning">*</span>
                                         </Label>
 
@@ -849,7 +1135,7 @@ export function InventoryMovementSheet({
                                 {/* Destino: OUTRO FIM */}
                                 {destinationType === 'other' && (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="mov-other-notes" className="text-xs font-medium text-on-surface-variant ">
+                                        <Label htmlFor="mov-other-notes" className="text-xs font-medium text-on-surface-variant">
                                             Justificativa obrigatória <span className="text-warning">*</span>
                                         </Label>
                                         <textarea
@@ -879,11 +1165,17 @@ export function InventoryMovementSheet({
                         </Button>
                         <Button
                             type="submit"
-                            variant={type === 'exit' ? 'sunrise' : 'emerald'}
-                            disabled={loading || isExitExceedingBalance}
+                            variant={mode === 'entry' ? 'emerald' : 'sunrise'}
+                            disabled={loading || isExceedingBalance}
                             className="gap-2"
                         >
-                            <span>{loading ? 'Processando...' : 'Confirmar Movimentação'}</span>
+                            <span>
+                                {loading
+                                    ? 'Processando...'
+                                    : mode === 'transfer'
+                                      ? 'Confirmar transferência'
+                                      : 'Confirmar movimentação'}
+                            </span>
                         </Button>
                     </SheetFooter>
                 </form>

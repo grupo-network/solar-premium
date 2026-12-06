@@ -15,6 +15,16 @@ return [
 
     'name' => env('APP_NAME', 'Solar Premium'),
 
+    'version' => env('APP_VERSION'),
+
+    'commit' => env('APP_COMMIT'),
+
+    'github_repository' => env('GITHUB_REPOSITORY', 'grupo-network/solar-premium'),
+
+    'github_token' => env('GITHUB_TOKEN'),
+
+    'github_version_lookup' => (bool) env('APP_GITHUB_VERSION_LOOKUP', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

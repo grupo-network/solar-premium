@@ -9,6 +9,7 @@ import {
     Users,
     PanelLeftClose,
     PanelLeftOpen,
+    GitBranch,
 } from 'lucide-react';
 import { SolarPanel } from '@/components/icons/solar-panel';
 import AppLogo from '@/components/app-logo';
@@ -32,8 +33,10 @@ export function AppSidebar() {
     const page = usePage();
     const { toggleSidebar, state } = useSidebar();
 
-    // Usuário autenticado, perfis e módulos permitidos no sistema
+    // Usuário autenticado, perfis, módulos permitidos e versão dinâmica da aplicação
     const authUser = (page.props as any)?.auth?.user;
+    const appVersion = page.props.appVersion;
+    const versionLabel = appVersion?.label || 'v1.0.0';
     const userRoles: string[] = Array.isArray(authUser?.roles) && authUser.roles.length > 0
         ? authUser.roles
         : [authUser?.role || 'member'];
@@ -154,10 +157,14 @@ export function AppSidebar() {
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
-                <div className="flex items-center justify-between gap-1 p-1 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center">
-                    <SidebarMenu className="flex-1">
+                <div className="flex items-center justify-between gap-1 p-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:p-0">
+                    <SidebarMenu className="flex-1 group-data-[collapsible=icon]:flex-none">
                         <SidebarMenuItem>
-                            <SidebarMenuButton size="lg" asChild className="group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:size-8">
+                            <SidebarMenuButton
+                                size="lg"
+                                asChild
+                                className="group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:size-8"
+                            >
                                 <Link href={dashboardUrl}>
                                     <AppLogo />
                                 </Link>
@@ -167,11 +174,15 @@ export function AppSidebar() {
                     <button
                         type="button"
                         onClick={toggleSidebar}
-                        title="Recolher barra lateral"
-                        className="size-7 flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg cursor-pointer shrink-0 transition-colors group-data-[collapsible=icon]:hidden border border-transparent hover:border-border-subtle"
+                        title={state === 'collapsed' ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+                        aria-label={state === 'collapsed' ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+                        className="size-7 group-data-[collapsible=icon]:size-8 flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg cursor-pointer shrink-0 transition-colors border border-transparent hover:border-border-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                        <PanelLeftClose className="size-4" />
-                        <span className="sr-only">Recolher barra lateral</span>
+                        {state === 'collapsed' ? (
+                            <PanelLeftOpen className="size-4 text-primary" />
+                        ) : (
+                            <PanelLeftClose className="size-4" />
+                        )}
                     </button>
                 </div>
             </SidebarHeader>
@@ -184,27 +195,23 @@ export function AppSidebar() {
                 {/* Alternância de tema claro / escuro */}
                 <ThemeSwitch />
 
-                {/* Botão de Recolher / Expandir na Sidebar */}
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            onClick={toggleSidebar}
-                            tooltip={state === 'collapsed' ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-                            className="text-on-surface-variant hover:text-primary hover:bg-surface-container cursor-pointer transition-colors"
-                        >
-                            {state === 'collapsed' ? (
-                                <PanelLeftOpen className="size-4 shrink-0 text-primary" />
-                            ) : (
-                                <PanelLeftClose className="size-4 shrink-0" />
-                            )}
-                            <span className="font-medium text-xs">
-                                {state === 'collapsed' ? 'Expandir' : 'Recolher barra lateral'}
-                            </span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-
                 <NavUser />
+
+                {/* Versão dinâmica da aplicação */}
+                <div className="border-t border-border-subtle/50 pt-1.5 px-1 group-data-[collapsible=icon]:px-0">
+                    <div
+                        title={`Versão ${versionLabel}`}
+                        className="flex items-center justify-between gap-2 px-1.5 py-1 text-[11px] text-on-surface-variant/80 select-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                    >
+                        <span className="inline-flex items-center gap-1.5 group-data-[collapsible=icon]:hidden">
+                            <GitBranch className="size-3 shrink-0 opacity-70" />
+                            <span>Versão</span>
+                        </span>
+                        <span className="font-mono tabular-nums truncate group-data-[collapsible=icon]:text-[10px]">
+                            {versionLabel}
+                        </span>
+                    </div>
+                </div>
             </SidebarFooter>
             <SidebarRail />
         </Sidebar>

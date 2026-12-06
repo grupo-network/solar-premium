@@ -21,13 +21,17 @@ import {
     Camera,
     Loader2,
     X,
+    Warehouse,
+    Truck,
 } from 'lucide-react';
+import { getLocationLabel, type InventoryLocation } from './InventoryDataGrid';
 
 export interface InventoryItemFormData {
     id?: number;
     description: string;
     category: string;
     unit: string;
+    location?: InventoryLocation;
     minimum_quantity: number;
     average_unit_cost: number;
     notes?: string;
@@ -41,6 +45,7 @@ interface InventoryItemSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     itemToEdit?: InventoryItemFormData | null;
+    defaultLocation?: InventoryLocation;
     initialImageFile?: File | null;
     onSave: (data: InventoryItemFormData) => Promise<boolean | void>;
 }
@@ -64,12 +69,14 @@ export function InventoryItemSheet({
     open,
     onOpenChange,
     itemToEdit,
+    defaultLocation = 'internal',
     initialImageFile,
     onSave,
 }: InventoryItemSheetProps) {
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState(CATEGORIES[0]);
     const [unit, setUnit] = useState('un');
+    const [location, setLocation] = useState<InventoryLocation>(defaultLocation);
     const [minimumQuantity, setMinimumQuantity] = useState('0');
     const [averageUnitCost, setAverageUnitCost] = useState('0.00');
     const [notes, setNotes] = useState('');
@@ -140,6 +147,7 @@ export function InventoryItemSheet({
             setDescription(itemToEdit.description || '');
             setCategory(itemToEdit.category || CATEGORIES[0]);
             setUnit(itemToEdit.unit || 'un');
+            setLocation(itemToEdit.location || 'internal');
             setMinimumQuantity(String(itemToEdit.minimum_quantity ?? 0));
             setAverageUnitCost(String(itemToEdit.average_unit_cost ?? 0));
             setNotes(itemToEdit.notes || '');
@@ -148,6 +156,7 @@ export function InventoryItemSheet({
             setDescription('');
             setCategory(CATEGORIES[0]);
             setUnit('un');
+            setLocation(defaultLocation);
             setMinimumQuantity('0');
             setAverageUnitCost('0.00');
             setNotes('');
@@ -169,7 +178,7 @@ export function InventoryItemSheet({
         if (cameraInputRef.current) {
             cameraInputRef.current.value = '';
         }
-    }, [itemToEdit, initialImageFile, open, applySelectedFile, stopWebcam]);
+    }, [itemToEdit, defaultLocation, initialImageFile, open, applySelectedFile, stopWebcam]);
 
     useEffect(() => {
         return () => {
@@ -310,6 +319,7 @@ export function InventoryItemSheet({
                 description: description.trim(),
                 category,
                 unit,
+                location,
                 minimum_quantity: parseFloat(minimumQuantity) || 0,
                 average_unit_cost: parseFloat(averageUnitCost) || 0,
                 notes: notes.trim(),
@@ -356,6 +366,53 @@ export function InventoryItemSheet({
                     )}
 
                     <div className="space-y-4 flex-1">
+                        {/* Estoque / Custódia de Destino */}
+                        {!itemToEdit ? (
+                            <div className="space-y-1.5">
+                                <Label className="text-xs font-medium text-on-surface-variant">
+                                    Lista de estoque <span className="text-warning">*</span>
+                                </Label>
+                                <div className="grid grid-cols-2 gap-1.5 p-1 bg-surface-container-low rounded-lg border border-border-subtle">
+                                    <button
+                                        type="button"
+                                        onClick={() => setLocation('internal')}
+                                        className={`py-1.5 px-2.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                            location === 'internal'
+                                                ? 'bg-surface-container-high text-on-surface shadow-xs'
+                                                : 'text-on-surface-variant hover:text-on-surface'
+                                        }`}
+                                    >
+                                        <Warehouse className="w-3.5 h-3.5" />
+                                        <span>Almoxarifado interno</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLocation('external')}
+                                        className={`py-1.5 px-2.5 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                                            location === 'external'
+                                                ? 'bg-surface-container-high text-on-surface shadow-xs'
+                                                : 'text-on-surface-variant hover:text-on-surface'
+                                        }`}
+                                    >
+                                        <Truck className="w-3.5 h-3.5" />
+                                        <span>Equipe externa</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="px-3 py-2 rounded-lg bg-surface-container-low border border-border-subtle/60 flex items-center justify-between text-xs">
+                                <span className="text-on-surface-variant">Lista de estoque</span>
+                                <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
+                                    {location === 'external' ? (
+                                        <Truck className="w-3.5 h-3.5 text-on-surface-variant" />
+                                    ) : (
+                                        <Warehouse className="w-3.5 h-3.5 text-on-surface-variant" />
+                                    )}
+                                    {getLocationLabel(location)}
+                                </span>
+                            </div>
+                        )}
+
                         {/* Imagem / Thumbnail do Insumo */}
                         <div className="space-y-2">
                             <Label className="text-xs font-medium text-on-surface-variant ">

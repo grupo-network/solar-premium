@@ -15,12 +15,16 @@ class InventoryMovement extends Model
         'inventory_item_id',
         'user_id',
         'type',
+        'location',
+        'counterparty_location',
+        'counterparty_item_id',
         'quantity',
         'unit_cost',
         'total_cost',
         'destination_type',
         'project_id',
         'other_destination_notes',
+        'responsible_name',
         'supplier',
         'invoice_number',
     ];
@@ -37,6 +41,14 @@ class InventoryMovement extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(InventoryItem::class, 'inventory_item_id');
+    }
+
+    /**
+     * @return BelongsTo<InventoryItem, $this>
+     */
+    public function counterpartyItem(): BelongsTo
+    {
+        return $this->belongsTo(InventoryItem::class, 'counterparty_item_id');
     }
 
     /**

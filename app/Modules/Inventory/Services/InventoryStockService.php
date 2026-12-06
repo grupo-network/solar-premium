@@ -11,16 +11,37 @@ use InvalidArgumentException;
 class InventoryStockService
 {
     /**
+     * Normaliza e valida a localização de custódia do estoque.
+     */
+    public function normalizeLocation(?string $location): string
+    {
+        $normalized = strtolower(trim((string) $location));
+
+        if ($normalized === '' || $normalized === InventoryItem::LOCATION_INTERNAL) {
+            return InventoryItem::LOCATION_INTERNAL;
+        }
+
+        if ($normalized === InventoryItem::LOCATION_EXTERNAL) {
+            return InventoryItem::LOCATION_EXTERNAL;
+        }
+
+        throw new InvalidArgumentException('Localização de estoque inválida.');
+    }
+
+    /**
      * Cadastra um novo insumo com saldo inicial zero e ID numérico único automático.
      *
      * @param  array<string, mixed>  $data
      */
     public function createItem(array $data): InventoryItem
     {
+        $location = $this->normalizeLocation($data['location'] ?? InventoryItem::LOCATION_INTERNAL);
+
         return InventoryItem::create([
             'description' => $data['description'],
             'category' => $data['category'],
             'unit' => $data['unit'] ?? 'un',
+            'location' => $location,
             'current_quantity' => 0.0,
             'minimum_quantity' => (float) ($data['minimum_quantity'] ?? 0.0),
             'average_unit_cost' => (float) ($data['average_unit_cost'] ?? 0.0),
@@ -32,19 +53,24 @@ class InventoryStockService
     }
 
     /**
-     * Processa importação em lote de insumos.
+     * Processa importação em lote de insumos para uma localização de custódia específica.
      *
      * @param  array<int, array<string, mixed>>  $items
      */
-    public function importBatch(array $items): int
+    public function importBatch(array $items, string $defaultLocation = InventoryItem::LOCATION_INTERNAL): int
     {
+        $resolvedDefaultLocation = $this->normalizeLocation($defaultLocation);
         $processed = 0;
 
-        DB::transaction(function () use ($items, &$processed) {
+        DB::transaction(function () use ($items, $resolvedDefaultLocation, &$processed) {
             foreach ($items as $itemData) {
                 if (empty($itemData['description'])) {
                     continue;
                 }
+
+                $itemLocation = isset($itemData['location'])
+                    ? $this->normalizeLocation((string) $itemData['location'])
+                    : $resolvedDefaultLocation;
 
                 $attributes = [
                     'category' => $itemData['category'] ?? 'Geral',
@@ -71,7 +97,10 @@ class InventoryStockService
                 }
 
                 InventoryItem::updateOrCreate(
-                    ['description' => $itemData['description']],
+                    [
+                        'description' => $itemData['description'],
+                        'location' => $itemLocation,
+                    ],
                     $attributes
                 );
 
@@ -103,14 +132,17 @@ class InventoryStockService
             $item->average_unit_cost = round($newAverageCost, 4);
             $item->save();
 
+            $location = $item->location ?: InventoryItem::LOCATION_INTERNAL;
+
             $movement = new InventoryMovement([
                 'inventory_item_id' => $item->id,
                 'user_id' => auth()->id() ?? $attributes['user_id'] ?? null,
                 'type' => 'entry',
+                'location' => $location,
                 'quantity' => $quantity,
                 'unit_cost' => $unitCost,
                 'total_cost' => round($quantity * $unitCost, 2),
-                'destination_type' => 'internal',
+                'destination_type' => $location === InventoryItem::LOCATION_EXTERNAL ? 'external_team' : 'internal',
                 'supplier' => $attributes['supplier'] ?? null,
                 'invoice_number' => $attributes['invoice_number'] ?? null,
             ]);
@@ -152,11 +184,13 @@ class InventoryStockService
 
             $unitCost = (float) $item->average_unit_cost;
             $totalCost = round($quantity * $unitCost, 2);
+            $location = $item->location ?: InventoryItem::LOCATION_INTERNAL;
 
             $movement = new InventoryMovement([
                 'inventory_item_id' => $item->id,
                 'user_id' => auth()->id() ?? $destinationData['user_id'] ?? null,
                 'type' => 'exit',
+                'location' => $location,
                 'quantity' => $quantity,
                 'unit_cost' => $unitCost,
                 'total_cost' => $totalCost,
@@ -170,6 +204,152 @@ class InventoryStockService
             }
 
             return $movement;
+        });
+    }
+
+    /**
+     * Transfere saldo diretamente entre Almoxarifado Interno e Equipe Externa (ida ou volta),
+     * criando automaticamente o insumo correspondente na lista de destino caso ainda não exista.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array{
+     *     source_item: InventoryItem,
+     *     target_item: InventoryItem,
+     *     outgoing_movement: InventoryMovement,
+     *     incoming_movement: InventoryMovement
+     * }
+     */
+    public function transferBetweenLocations(
+        int $sourceItemId,
+        float $quantity,
+        ?int $targetItemId = null,
+        array $attributes = []
+    ): array {
+        if ($quantity <= 0) {
+            throw new InvalidArgumentException('A quantidade para transferência deve ser maior que zero.');
+        }
+
+        return DB::transaction(function () use ($sourceItemId, $quantity, $targetItemId, $attributes): array {
+            /** @var InventoryItem $sourceItem */
+            $sourceItem = InventoryItem::where('id', $sourceItemId)->lockForUpdate()->firstOrFail();
+
+            if ($quantity > (float) $sourceItem->current_quantity) {
+                throw new InvalidArgumentException('Saldo insuficiente para transferir a quantidade solicitada.');
+            }
+
+            $fromLocation = $this->normalizeLocation($sourceItem->location);
+            $toLocation = $fromLocation === InventoryItem::LOCATION_INTERNAL
+                ? InventoryItem::LOCATION_EXTERNAL
+                : InventoryItem::LOCATION_INTERNAL;
+
+            if ($targetItemId !== null) {
+                /** @var InventoryItem $targetItem */
+                $targetItem = InventoryItem::where('id', $targetItemId)->lockForUpdate()->firstOrFail();
+
+                if ($this->normalizeLocation($targetItem->location) !== $toLocation) {
+                    throw new InvalidArgumentException('O insumo de destino precisa pertencer à outra lista de estoque.');
+                }
+            } else {
+                $normalizedDescription = mb_strtolower(trim($sourceItem->description));
+
+                $targetItem = InventoryItem::query()
+                    ->where('location', $toLocation)
+                    ->whereRaw('LOWER(TRIM(description)) = ?', [$normalizedDescription])
+                    ->where('unit', $sourceItem->unit)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $targetItem instanceof InventoryItem) {
+                    $targetItem = InventoryItem::create([
+                        'description' => $sourceItem->description,
+                        'category' => $sourceItem->category,
+                        'unit' => $sourceItem->unit,
+                        'location' => $toLocation,
+                        'current_quantity' => 0.0,
+                        'minimum_quantity' => 0.0,
+                        'average_unit_cost' => (float) $sourceItem->average_unit_cost,
+                        'notes' => $sourceItem->notes,
+                        'thumbnail_disk' => $sourceItem->thumbnail_disk,
+                        'thumbnail_path' => $sourceItem->thumbnail_path,
+                        'thumbnail_source_url' => $sourceItem->thumbnail_source_url,
+                    ]);
+                } elseif (! filled($targetItem->thumbnail_path) && filled($sourceItem->thumbnail_path)) {
+                    $targetItem->thumbnail_disk = $sourceItem->thumbnail_disk;
+                    $targetItem->thumbnail_path = $sourceItem->thumbnail_path;
+                    $targetItem->thumbnail_source_url = $sourceItem->thumbnail_source_url;
+                }
+            }
+
+            $unitCost = (float) $sourceItem->average_unit_cost;
+            $totalCost = round($quantity * $unitCost, 2);
+
+            // Deduz saldo na origem
+            $sourceItem->current_quantity = round((float) $sourceItem->current_quantity - $quantity, 4);
+            $sourceItem->save();
+
+            // Soma saldo e atualiza custo médio ponderado no destino
+            $targetCurrentValue = (float) $targetItem->current_quantity * (float) $targetItem->average_unit_cost;
+            $transferValue = $quantity * $unitCost;
+            $newTargetQuantity = round((float) $targetItem->current_quantity + $quantity, 4);
+            $newTargetAverageCost = $newTargetQuantity > 0
+                ? ($targetCurrentValue + $transferValue) / $newTargetQuantity
+                : $unitCost;
+
+            $targetItem->current_quantity = $newTargetQuantity;
+            $targetItem->average_unit_cost = round($newTargetAverageCost, 4);
+            $targetItem->save();
+
+            $userId = auth()->id() ?? $attributes['user_id'] ?? null;
+            $responsibleName = isset($attributes['responsible_name'])
+                ? trim((string) $attributes['responsible_name'])
+                : '';
+            $notes = isset($attributes['notes'])
+                ? trim((string) $attributes['notes'])
+                : '';
+
+            $destinationType = $toLocation === InventoryItem::LOCATION_EXTERNAL ? 'external_team' : 'internal';
+
+            $outgoingMovement = new InventoryMovement([
+                'inventory_item_id' => $sourceItem->id,
+                'user_id' => $userId,
+                'type' => 'transfer_out',
+                'location' => $fromLocation,
+                'counterparty_location' => $toLocation,
+                'counterparty_item_id' => $targetItem->id,
+                'quantity' => $quantity,
+                'unit_cost' => $unitCost,
+                'total_cost' => $totalCost,
+                'destination_type' => $destinationType,
+                'other_destination_notes' => $notes !== '' ? $notes : null,
+                'responsible_name' => $responsibleName !== '' ? $responsibleName : null,
+            ]);
+
+            $incomingMovement = new InventoryMovement([
+                'inventory_item_id' => $targetItem->id,
+                'user_id' => $userId,
+                'type' => 'transfer_in',
+                'location' => $toLocation,
+                'counterparty_location' => $fromLocation,
+                'counterparty_item_id' => $sourceItem->id,
+                'quantity' => $quantity,
+                'unit_cost' => $unitCost,
+                'total_cost' => $totalCost,
+                'destination_type' => $destinationType,
+                'other_destination_notes' => $notes !== '' ? $notes : null,
+                'responsible_name' => $responsibleName !== '' ? $responsibleName : null,
+            ]);
+
+            if (Schema::hasTable('inventory_movements')) {
+                $outgoingMovement->save();
+                $incomingMovement->save();
+            }
+
+            return [
+                'source_item' => $sourceItem->fresh() ?? $sourceItem,
+                'target_item' => $targetItem->fresh() ?? $targetItem,
+                'outgoing_movement' => $outgoingMovement,
+                'incoming_movement' => $incomingMovement,
+            ];
         });
     }
 }

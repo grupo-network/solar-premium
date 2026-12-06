@@ -21,6 +21,7 @@ import { formatDecimal } from '@/lib/format';
 import {
     Search,
     ArrowUpRight,
+    ArrowLeftRight,
     Edit2,
     Package,
     AlertTriangle,
@@ -61,11 +62,18 @@ function buildPageNumbers(current: number, total: number): Array<number | 'ellip
     return pages;
 }
 
+export type InventoryLocation = 'internal' | 'external';
+
+export function getLocationLabel(location?: InventoryLocation | string | null): string {
+    return location === 'external' ? 'Equipe externa' : 'Almoxarifado interno';
+}
+
 export interface InventoryItemData {
     id: number;
     description: string;
     category: string;
     unit: string;
+    location: InventoryLocation;
     current_quantity: number;
     minimum_quantity: number;
     average_unit_cost: number;
@@ -77,14 +85,18 @@ export interface InventoryItemData {
 
 interface InventoryDataGridProps {
     items: InventoryItemData[];
+    location: InventoryLocation;
     onOpenNewMovement: (itemId: number) => void;
+    onOpenTransfer: (item: InventoryItemData) => void;
     onEditItem: (item: InventoryItemData) => void;
     onViewHistory: (item: InventoryItemData) => void;
 }
 
 export function InventoryDataGrid({
     items,
+    location,
     onOpenNewMovement,
+    onOpenTransfer,
     onEditItem,
     onViewHistory,
 }: InventoryDataGridProps) {
@@ -159,10 +171,17 @@ export function InventoryDataGrid({
             );
     }, [items, searchTerm, selectedCategory, statusFilter]);
 
-    // Volta para a página 1 quando filtros ou tamanho de página mudam
+    // Volta para a página 1 quando filtros, aba ou tamanho de página mudam
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedCategory, statusFilter, pageSize]);
+    }, [searchTerm, selectedCategory, statusFilter, pageSize, location]);
+
+    // Reseta filtro de categoria caso a aba mude e a categoria selecionada não exista nela
+    useEffect(() => {
+        if (selectedCategory !== 'todos' && !categories.includes(selectedCategory)) {
+            setSelectedCategory('todos');
+        }
+    }, [location, categories, selectedCategory]);
 
     const totalFiltered = filteredItems.length;
     const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
@@ -264,7 +283,11 @@ export function InventoryDataGrid({
                 ref={tableTopRef}
                 tabIndex={0}
                 role="region"
-                aria-label="Catálogo de insumos"
+                aria-label={
+                    location === 'external'
+                        ? 'Catálogo de insumos sob custódia da equipe externa'
+                        : 'Catálogo de insumos do almoxarifado interno'
+                }
                 className="rounded-xl border border-border-subtle/50 bg-surface-container-low overflow-x-auto shadow-xs"
             >
                 <Table className="w-full">
@@ -294,7 +317,7 @@ export function InventoryDataGrid({
                             <TableHead className="text-center text-xs text-on-surface-variant font-medium">
                                 Estado de estoque
                             </TableHead>
-                            <TableHead className="w-24 text-right text-xs text-on-surface-variant font-medium pr-4">
+                            <TableHead className="w-36 text-right text-xs text-on-surface-variant font-medium pr-4">
                                 Ações
                             </TableHead>
                         </TableRow>
@@ -306,9 +329,15 @@ export function InventoryDataGrid({
                                 <TableCell colSpan={9} className="h-44 text-center">
                                     <div className="flex flex-col items-center justify-center gap-2 text-on-surface-variant">
                                         <Package className="w-8 h-8 opacity-40" />
-                                        <p className="text-sm font-medium">Nenhum insumo localizado</p>
+                                        <p className="text-sm font-medium">
+                                            {location === 'external'
+                                                ? 'Nenhum insumo sob custódia da equipe externa'
+                                                : 'Nenhum insumo localizado'}
+                                        </p>
                                         <p className="text-xs text-on-surface-variant/70">
-                                            Ajuste os filtros ou realize o primeiro cadastro de material
+                                            {location === 'external'
+                                                ? 'Ajuste os filtros, cadastre um material ou transfira insumos do almoxarifado interno'
+                                                : 'Ajuste os filtros ou realize o primeiro cadastro de material'}
                                         </p>
                                     </div>
                                 </TableCell>
@@ -414,6 +443,24 @@ export function InventoryDataGrid({
 
                                         <TableCell className="text-right pr-4">
                                             <div className="flex items-center justify-end gap-1.5 opacity-90 group-hover:opacity-100">
+                                                <Button
+                                                    variant="glass"
+                                                    size="icon"
+                                                    className="w-7 h-7"
+                                                    title={
+                                                        location === 'internal'
+                                                            ? 'Transferir para Equipe externa'
+                                                            : 'Devolver para Almoxarifado interno'
+                                                    }
+                                                    aria-label={
+                                                        location === 'internal'
+                                                            ? `Transferir ${item.description} para Equipe externa`
+                                                            : `Devolver ${item.description} para Almoxarifado interno`
+                                                    }
+                                                    onClick={() => onOpenTransfer(item)}
+                                                >
+                                                    <ArrowLeftRight className="w-3.5 h-3.5 text-tertiary" />
+                                                </Button>
                                                 <Button
                                                     variant="glass"
                                                     size="icon"
@@ -618,6 +665,14 @@ export function InventoryDataGrid({
                                             </th>
                                             <td className="py-2 px-3 text-right font-mono text-on-surface">
                                                 #{previewItem.id}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th className="py-2 px-3 text-left font-medium text-on-surface-variant">
+                                                Custódia / estoque
+                                            </th>
+                                            <td className="py-2 px-3 text-right text-on-surface">
+                                                {getLocationLabel(previewItem.location)}
                                             </td>
                                         </tr>
                                         <tr>

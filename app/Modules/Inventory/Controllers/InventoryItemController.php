@@ -35,7 +35,7 @@ class InventoryItemController extends Controller
             ->orderByRaw('LOWER(description) ASC')
             ->orderBy('id')
             ->get()
-            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
+            ->map(fn (InventoryItem $item): array => self::serializeItem($item))
             ->values();
 
         $projects = Project::query()
@@ -65,6 +65,10 @@ class InventoryItemController extends Controller
     {
         $query = InventoryItem::query();
 
+        if ($request->filled('location') && in_array($request->query('location'), InventoryItem::LOCATIONS, true)) {
+            $query->where('location', (string) $request->query('location'));
+        }
+
         if ($request->filled('category')) {
             $query->where('category', $request->query('category'));
         }
@@ -87,7 +91,7 @@ class InventoryItemController extends Controller
             ->orderByRaw('LOWER(description) ASC')
             ->orderBy('id')
             ->get()
-            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
+            ->map(fn (InventoryItem $item): array => self::serializeItem($item))
             ->values();
 
         return response()->json($items);
@@ -120,6 +124,7 @@ class InventoryItemController extends Controller
             'description' => 'required|string|max:255',
             'category' => 'required|string|max:100',
             'unit' => 'required|string|max:20',
+            'location' => 'nullable|in:internal,external',
             'minimum_quantity' => 'nullable|numeric|min:0',
             'average_unit_cost' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
@@ -137,6 +142,7 @@ class InventoryItemController extends Controller
             'description' => $validated['description'],
             'category' => $validated['category'],
             'unit' => $validated['unit'],
+            'location' => $validated['location'] ?? InventoryItem::LOCATION_INTERNAL,
             'current_quantity' => 0.0,
             'minimum_quantity' => (float) ($validated['minimum_quantity'] ?? 0.0),
             'average_unit_cost' => (float) ($validated['average_unit_cost'] ?? 0.0),
@@ -149,7 +155,7 @@ class InventoryItemController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo cadastrado com sucesso.',
-                'item' => $this->serializeItem($freshItem),
+                'item' => self::serializeItem($freshItem),
             ], 201);
         }
 
@@ -207,7 +213,14 @@ class InventoryItemController extends Controller
         $item->update($updatePayload);
 
         if ($shouldDeletePrevious && filled($previousPath) && $previousPath !== $item->thumbnail_path) {
-            $this->imageService->deleteThumbnail($previousDisk, $previousPath);
+            $stillReferenced = InventoryItem::query()
+                ->where('id', '!=', $item->id)
+                ->where('thumbnail_path', $previousPath)
+                ->exists();
+
+            if (! $stillReferenced) {
+                $this->imageService->deleteThumbnail($previousDisk, $previousPath);
+            }
         }
 
         $freshItem = $item->fresh() ?? $item;
@@ -215,7 +228,7 @@ class InventoryItemController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'message' => 'Insumo atualizado com sucesso.',
-                'item' => $this->serializeItem($freshItem),
+                'item' => self::serializeItem($freshItem),
             ]);
         }
 
@@ -228,10 +241,12 @@ class InventoryItemController extends Controller
     public function import(Request $request, InventoryStockService $stockService): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
+            'location' => 'nullable|in:internal,external',
             'items' => 'required|array|min:1',
             'items.*.description' => 'required|string|max:255',
             'items.*.category' => 'nullable|string|max:100',
             'items.*.unit' => 'nullable|string|max:20',
+            'items.*.location' => 'nullable|in:internal,external',
             'items.*.current_quantity' => 'nullable|numeric|min:0',
             'items.*.minimum_quantity' => 'nullable|numeric|min:0',
             'items.*.average_unit_cost' => 'nullable|numeric|min:0',
@@ -239,8 +254,10 @@ class InventoryItemController extends Controller
             'items.*.image_url' => 'nullable|string|max:2048',
         ]);
 
+        $location = (string) ($validated['location'] ?? InventoryItem::LOCATION_INTERNAL);
         $descriptions = array_values(array_unique(array_column($validated['items'], 'description')));
         $existingThumbnails = InventoryItem::query()
+            ->where('location', $location)
             ->whereIn('description', $descriptions)
             ->get(['description', 'thumbnail_disk', 'thumbnail_path'])
             ->keyBy('description');
@@ -281,17 +298,24 @@ class InventoryItemController extends Controller
             $preparedItems[] = $row;
         }
 
-        $importedCount = $stockService->importBatch($preparedItems);
+        $importedCount = $stockService->importBatch($preparedItems, $location);
 
         foreach ($thumbnailsToCleanup as $staleThumbnail) {
-            $this->imageService->deleteThumbnail($staleThumbnail['disk'], $staleThumbnail['path']);
+            $stillReferenced = InventoryItem::query()
+                ->where('thumbnail_path', $staleThumbnail['path'])
+                ->exists();
+
+            if (! $stillReferenced) {
+                $this->imageService->deleteThumbnail($staleThumbnail['disk'], $staleThumbnail['path']);
+            }
         }
 
-        $items = InventoryItem::whereIn('description', $descriptions)
+        $items = InventoryItem::where('location', $location)
+            ->whereIn('description', $descriptions)
             ->orderByRaw('LOWER(description) ASC')
             ->orderBy('id')
             ->get()
-            ->map(fn (InventoryItem $item): array => $this->serializeItem($item))
+            ->map(fn (InventoryItem $item): array => self::serializeItem($item))
             ->values();
 
         if ($request->wantsJson()) {
@@ -358,13 +382,14 @@ class InventoryItemController extends Controller
     }
 
     /**
-     * Padroniza o payload JSON/Inertia de um insumo incluindo URL da thumbnail.
+     * Padroniza o payload JSON/Inertia de um insumo incluindo localização e URL da thumbnail.
      *
      * @return array{
      *     id: int,
      *     description: string,
      *     category: string,
      *     unit: string,
+     *     location: string,
      *     current_quantity: float,
      *     minimum_quantity: float,
      *     average_unit_cost: float,
@@ -374,13 +399,14 @@ class InventoryItemController extends Controller
      *     created_at: ?string
      * }
      */
-    protected function serializeItem(InventoryItem $item): array
+    public static function serializeItem(InventoryItem $item): array
     {
         return [
             'id' => $item->id,
             'description' => $item->description,
             'category' => $item->category,
             'unit' => $item->unit,
+            'location' => (string) ($item->location ?: InventoryItem::LOCATION_INTERNAL),
             'current_quantity' => (float) $item->current_quantity,
             'minimum_quantity' => (float) $item->minimum_quantity,
             'average_unit_cost' => (float) $item->average_unit_cost,

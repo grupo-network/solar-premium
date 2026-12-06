@@ -134,6 +134,7 @@ Route::prefix('api')->group(function () {
     Route::post('inventory/import', [InventoryItemController::class, 'import'])->name('api.inventory.items.import');
     Route::get('inventory/movements', [InventoryMovementController::class, 'index'])->name('api.inventory.movements.index');
     Route::post('inventory/movements', [InventoryMovementController::class, 'store'])->name('api.inventory.movements.store');
+    Route::post('inventory/transfers', [InventoryMovementController::class, 'transfer'])->name('api.inventory.transfers.store');
 
     // Ferramentaria e Termos de Responsabilidade
     Route::get('tools', [ToolController::class, 'index'])->name('api.tools.index');

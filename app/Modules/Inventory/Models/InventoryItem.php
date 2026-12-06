@@ -8,12 +8,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class InventoryItem extends Model
 {
+    public const LOCATION_INTERNAL = 'internal';
+
+    public const LOCATION_EXTERNAL = 'external';
+
+    /** @var array<int, string> */
+    public const LOCATIONS = [
+        self::LOCATION_INTERNAL,
+        self::LOCATION_EXTERNAL,
+    ];
+
     protected $table = 'inventory_items';
 
     protected $fillable = [
         'description',
         'category',
         'unit',
+        'location',
         'current_quantity',
         'minimum_quantity',
         'average_unit_cost',

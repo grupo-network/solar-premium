@@ -31,6 +31,8 @@ Confirme os manifests e as fronteiras principais antes de completar o modelo gen
 | Estrutura | Schema/migration | `database/migrations/2026_11_27_000001_add_thumbnail_to_inventory_items_table.php` |
 | Estrutura | Schema/migration | `database/migrations/2026_11_29_160119_add_responsible_engineer_name_and_project_activities_table.php` |
 | Estrutura | Schema/migration | `database/migrations/2026_11_29_163454_create_project_module_settings_table.php` |
+| Estrutura | Schema/migration | `database/migrations/2026_12_02_000001_add_thumbnail_to_tools_table.php` |
+| Estrutura | Schema/migration | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
 
 ## Estruturas detectadas
 
@@ -88,6 +90,9 @@ Confirme os manifests e as fronteiras principais antes de completar o modelo gen
 | projects | Tabela | id:id, responsible_engineer_name:string, project_id:foreignId, user_id:foreignId, type:string, description:text, responsible_engineer_name:dropColumn | project_id, user_id | `database/migrations/2026_11_29_160119_add_responsible_engineer_name_and_project_activities_table.php` |
 | project_activities | Tabela | id:id, responsible_engineer_name:string, project_id:foreignId, user_id:foreignId, type:string, description:text, responsible_engineer_name:dropColumn | project_id, user_id | `database/migrations/2026_11_29_160119_add_responsible_engineer_name_and_project_activities_table.php` |
 | project_module_settings | Tabela | id:id, scope_key:string, kanban_columns:json, default_checklist:json, homologation_stages:json, distributors:json, field_teams:json, installation_types:json, attachment_categories:json, card_display:json, updated_by:foreignId | updated_by | `database/migrations/2026_11_29_163454_create_project_module_settings_table.php` |
+| tools | Tabela | thumbnail_disk:string, thumbnail_path:string, thumbnail_source_url:text | Não detectadas | `database/migrations/2026_12_02_000001_add_thumbnail_to_tools_table.php` |
+| inventory_items | Tabela | location:string, counterparty_location:string, counterparty_item_id:foreignId, responsible_name:string, inventory_movements_location_type_index:dropIndex, counterparty_item_id:dropConstrainedForeignId, inventory_items_location_category_index:dropIndex, location:dropColumn | counterparty_item_id | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
+| inventory_movements | Tabela | location:string, counterparty_location:string, counterparty_item_id:foreignId, responsible_name:string, inventory_movements_location_type_index:dropIndex, counterparty_item_id:dropConstrainedForeignId, inventory_items_location_category_index:dropIndex, location:dropColumn | counterparty_item_id | `database/migrations/2026_12_06_181049_add_location_and_transfer_fields_to_inventory_tables.php` |
 <!-- specsfy:database:end -->
 
 ## Decisões, ownership e retenção

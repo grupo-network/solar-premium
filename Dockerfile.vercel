@@ -60,6 +60,10 @@ RUN mkdir -p storage/framework/cache/data \
 # =====================================================================
 FROM dunglas/frankenphp:1-php8.5 AS runtime
 
+ARG APP_VERSION=""
+ARG APP_COMMIT=""
+ARG GITHUB_REPOSITORY="grupo-network/solar-premium"
+
 WORKDIR /app
 
 RUN install-php-extensions pdo_pgsql pgsql gd bcmath intl zip opcache \
@@ -84,6 +88,9 @@ RUN mkdir -p storage/framework/cache/data \
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
+    APP_VERSION=${APP_VERSION} \
+    APP_COMMIT=${APP_COMMIT} \
+    GITHUB_REPOSITORY=${GITHUB_REPOSITORY} \
     TELESCOPE_ENABLED=false \
     LOG_CHANNEL=stderr \
     SESSION_DRIVER=cookie \
